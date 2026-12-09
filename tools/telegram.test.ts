@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { configurarWebhook, verificarBot } from "./telegram";
+import { PERMISOS } from "../supabase/functions/telegram-bot/portero.ts";
+import { configurarMenu, configurarWebhook, MENU, menusPorAlcance, verificarBot } from "./telegram";
 
 const TOKEN = "123456:TOKEN-DE-PRUEBA";
 type Pedido = { url: string; metodo?: string; cuerpo?: Record<string, unknown> };
@@ -51,5 +52,45 @@ describe("configurarWebhook", () => {
   it("exige una URL https", async () => {
     const { f } = falso({ ok: true });
     await expect(configurarWebhook({ token: TOKEN, url: "http://inseguro", secreto: "S" }, f)).rejects.toThrow(/https/i);
+  });
+});
+
+describe("menú de comandos", () => {
+  const nombres = (l: { command: string }[]) => l.map((c) => c.command).sort();
+
+  it("cada comando del bot tiene su texto, y no sobra ninguno", () => {
+    expect(Object.keys(MENU).sort()).toEqual(["start", ...Object.keys(PERMISOS)].sort());
+  });
+
+  it("los textos cumplen las reglas de Telegram (nombre en minúsculas, descripción de 3 a 256 letras)", () => {
+    for (const [c, d] of Object.entries(MENU)) {
+      expect(c).toMatch(/^[a-z0-9_]{1,32}$/);
+      expect(d.length).toBeGreaterThanOrEqual(3);
+      expect(d.length).toBeLessThanOrEqual(256);
+    }
+  });
+
+  it("cada uno ve solo lo que puede usar", () => {
+    const m = menusPorAlcance();
+    expect(nombres(m.todos)).toEqual(["cancelar", "chatid", "flota", "jornada", "requerimiento", "start"]);
+    expect(nombres(m.adminsDeGrupo)).toEqual([...nombres(m.todos), "asignar", "editar", "quitar"].sort());
+    expect(nombres(m.dueño)).toEqual(["start", ...Object.keys(PERMISOS)].sort());
+  });
+
+  it("carga los tres menús en Telegram con su alcance", async () => {
+    const { f, pedidos } = falso({ ok: true, result: true });
+    await configurarMenu({ token: TOKEN, chatDueño: 42 }, f);
+    expect(pedidos.map((p) => p.url)).toEqual(Array(3).fill(`https://api.telegram.org/bot${TOKEN}/setMyCommands`));
+    expect(pedidos.map((p) => p.cuerpo?.scope)).toEqual([
+      { type: "default" }, { type: "all_chat_administrators" }, { type: "chat", chat_id: 42 },
+    ]);
+    expect((pedidos[2].cuerpo?.commands as unknown[]).length).toBe(11);
+  });
+
+  it("si Telegram rechaza el menú, el error no muestra el token", async () => {
+    const { f } = falso({ ok: false, description: "Bad Request: commands too long" }, false);
+    const error = await configurarMenu({ token: TOKEN, chatDueño: 42 }, f).catch((e: Error) => e);
+    expect((error as Error).message).toMatch(/commands too long/);
+    expect((error as Error).message).not.toContain(TOKEN);
   });
 });

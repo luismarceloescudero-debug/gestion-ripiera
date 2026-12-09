@@ -7,7 +7,7 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { aplicarSql } from "./aplicar-sql";
 import { prepararDespliegue } from "./preparar-despliegue";
-import { configurarWebhook, verificarBot } from "./telegram";
+import { configurarMenu, configurarWebhook, verificarBot } from "./telegram";
 
 const RAIZ = join(import.meta.dirname, "..");
 const PASOS: Record<string, string> = {
@@ -15,7 +15,7 @@ const PASOS: Record<string, string> = {
   secreto: "Genera el secreto del webhook y lo guarda en .env",
   base: "Aplica las migraciones, el seed y las politicas a tu base de Supabase",
   bot: "Despliega la funcion del bot y carga sus secretos en Supabase",
-  telegram: "Verifica el token del bot y conecta el webhook de Telegram",
+  telegram: "Verifica el token del bot, conecta el webhook y carga el menu de comandos",
 };
 
 const falta = (...claves: string[]) => claves.filter((c) => !process.env[c]?.trim());
@@ -85,11 +85,13 @@ async function main(paso: string | undefined) {
       return;
     }
     case "telegram": {
-      exigir("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "SUPABASE_PROJECT_REF");
+      exigir("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "SUPABASE_PROJECT_REF", "TELEGRAM_ADMIN_CHAT_ID");
       const { usuario } = await verificarBot(process.env.TELEGRAM_BOT_TOKEN!);
       console.log(`Token válido: el bot es @${usuario}`);
       await configurarWebhook({ token: process.env.TELEGRAM_BOT_TOKEN!, url: urlBot(), secreto: process.env.TELEGRAM_WEBHOOK_SECRET! });
       console.log(`Webhook conectado a ${urlBot()}`);
+      await configurarMenu({ token: process.env.TELEGRAM_BOT_TOKEN!, chatDueño: Number(process.env.TELEGRAM_ADMIN_CHAT_ID) });
+      console.log("Menú de comandos cargado (al escribir / aparece la lista).");
       return;
     }
     default:
