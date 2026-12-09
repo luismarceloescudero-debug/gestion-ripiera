@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nuevaDb } from "../tests/db/helpers";
 import type { Llm } from "../core/interprete";
-import { importarChat, parsearLineas } from "./importar-chat";
+import { buscarPersona, importarChat, parsearLineas, personaId } from "./importar-chat";
 
 const CHAT = [
   "5/2/2026, 9:47 p. m. - Los mensajes y las llamadas están cifrados de extremo a extremo.",
@@ -118,5 +118,36 @@ describe("parsearLineas con el formato corto (año de 2 cifras y reloj de 24 h)"
 
   it("no guarda avisos del sistema, mensajes eliminados ni mensajes vacios", () => {
     expect(parsearLineas(CORTO).map((x) => x.texto.split("\n")[0])).toEqual(["Parte de prueba 17/3/2026", "Zaranda 12 viajes"]);
+  });
+});
+
+describe("buscarPersona con un autor que es un telefono", () => {
+  async function conAna(telefono: string) {
+    const db = await nuevaDb();
+    const ana = (await db.query<{ id: string }>("insert into personas(nombre, telefono) values ('Ana Test', $1) returning id", [telefono])).rows[0].id;
+    return { db, ana };
+  }
+
+  it("reconoce a la persona que tiene ese mismo telefono cargado", async () => {
+    const { db, ana } = await conAna("+54 9 261 555-0101");
+    expect(await buscarPersona(db, "+54 9 261 555-0101")).toBe(ana);
+  });
+
+  it("compara los ultimos 10 digitos, sin importar como se escribio el telefono", async () => {
+    const { db, ana } = await conAna("261 5550101");
+    expect(await buscarPersona(db, "+54 9 261 555-0101")).toBe(ana);
+  });
+
+  it("no crea una persona nueva para ese autor", async () => {
+    const { db, ana } = await conAna("+54 9 261 555-0101");
+    expect(await personaId(db, "+54 9 261 555-0101")).toBe(ana);
+    expect((await db.query("select id from personas")).rows).toHaveLength(1);
+  });
+
+  it("un telefono distinto o uno corto no se confunde con Ana", async () => {
+    const { db } = await conAna("+54 9 261 555-0101");
+    expect(await buscarPersona(db, "+54 9 261 555-0202")).toBeNull();
+    await db.query("insert into personas(nombre, telefono) values ('Beto Test', '0101')");
+    expect(await buscarPersona(db, "+0101")).toBeNull();
   });
 });
