@@ -207,3 +207,4 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Tests del menú después | `vitest run tools/telegram.test.ts` y `tsc --noEmit` | 11 de 11 en verde, sin errores de tipos |
 | Menú cargado | `npm run configurar telegram` y `getMyCommands` por alcance | 6, 9 y 11 comandos, con `/jornada` y `/flota` primero |
 | Topes del menú | `npm run plan -- medir` | 2/8 archivos, 53/300 líneas (tope del plan: 80) |
+| El dueño ve el menú | Escribe `/` en el chat con arenita | «Sí, aparece» (09/12) |
