@@ -13,6 +13,9 @@ const porPlanta = async (db: Db, sql: string) => Object.fromEntries((await filas
 const DE_JORNADA = (col: string, tabla: string) =>
   `select p.nombre as planta, sum(${col})::text as v from ${tabla} t join jornadas j on j.id = t.jornada_id join plantas p on p.id = j.planta_id group by 1`;
 
+const tnDia = async (db: Db, planta: string, fecha: string) =>
+  Number((await filas<{ tn: string }>(db, `select (resumen_diario(id, '${fecha}') ->> 'tn_producidas') as tn from plantas where nombre = '${planta}'`))[0].tn);
+
 /** Deja la base como estaba en produccion antes del cambio: una sola planta "Dibaco" con un dia cargado y la tn sin calcular. */
 async function comoAntes(db: Db) {
   await db.exec(`
@@ -36,18 +39,18 @@ describe("una base nueva", () => {
     expect(await filas(db, "select 1 from materiales where nombre = 'tierra de embanque'")).toHaveLength(1);
   });
 
-  it("calcula sola las tn: palada = 2 m3, 1,55 tn/m3; no pisa una tn informada ni inventa la de las bateas", async () => {
+  it("las tn se calculan al sumar (resumen_diario): palada = 2 m3 x 1,55; m3 x 1,55; tn tal cual; las bateas no suman. La fila no guarda tn", async () => {
     const db = await nuevaDb();
     await db.exec(`
       insert into jornadas(planta_id, fecha) select id, '2026-03-11' from plantas where nombre = 'Tecmaq';
       insert into produccion(jornada_id, material_id, cantidad, unidad, tn)
         select j.id, m.id, x.c, x.u, x.tn from jornadas j, materiales m,
-        (values (10::numeric, 'paladas', null::numeric), (10, 'm3', null), (10, 'tn', null), (4, 'bateas', null), (10, 'paladas', 99)) as x(c, u, tn)
+        (values (10::numeric, 'paladas', null::numeric), (10, 'm3', null), (4, 'tn', 4), (4, 'bateas', null), (1, 'paladas', 9)) as x(c, u, tn)
         where m.nombre = 'barro';
     `);
-    expect((await filas<{ u: string; tn: string | null }>(db, "select unidad as u, tn::text as tn from produccion order by unidad, tn"))).toEqual([
-      { u: "bateas", tn: null }, { u: "m3", tn: "15.5" }, { u: "paladas", tn: "31" }, { u: "paladas", tn: "99" }, { u: "tn", tn: "10" },
-    ]);
+    // 31 + 15,5 + 4 + 0 + 9 (la fila que ya trae su tn la conserva)
+    expect(await tnDia(db, "Tecmaq", "2026-03-11")).toBe(59.5);
+    expect(await filas(db, "select 1 from produccion where tn is null and unidad = 'paladas'")).toHaveLength(1);
   });
 });
 
@@ -60,7 +63,8 @@ describe("la base de producción con la planta Dibaco", () => {
     expect((await filas<{ id: string }>(db, "select id from plantas where nombre = 'Dibacco PA07'"))[0].id).toBe(idAntes);
     expect(await filas(db, "select 1 from plantas where nombre = 'Dibaco'")).toHaveLength(0);
     expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA07": "5.5", "Dibacco PA04": "5.5" });
-    expect(await porPlanta(db, DE_JORNADA("tn", "produccion"))).toEqual({ "Dibacco PA07": "17.05", "Dibacco PA04": "17.05" });
+    expect(await tnDia(db, "Dibacco PA07", "2026-03-10")).toBe(17.05);
+    expect(await tnDia(db, "Dibacco PA04", "2026-03-10")).toBe(17.05);
     expect(await porPlanta(db, DE_JORNADA("bateas", "despachos"))).toEqual({ "Dibacco PA07": "3.5", "Dibacco PA04": "3.5" });
     expect(await porPlanta(db, DE_JORNADA("viajes", "despachos"))).toEqual({ "Dibacco PA07": "2", "Dibacco PA04": "3" });
     expect(await porPlanta(db, DE_JORNADA("1", "paradas"))).toEqual({ "Dibacco PA07": "1", "Dibacco PA04": "1" });
@@ -88,18 +92,6 @@ describe("la base de producción con la planta Dibaco", () => {
     await db.exec(MIGRACION);
     expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA07": "5.5", "Dibacco PA04": "5.5" });
     expect(await filas(db, "select 1 from jornadas")).toHaveLength(2);
-  });
-});
-
-describe("corregir una producción", () => {
-  it("si cambia la cantidad y no se toca la tn, la tn se recalcula", async () => {
-    const db = await nuevaDb();
-    await db.exec(`
-      insert into jornadas(planta_id, fecha) select id, '2026-03-12' from plantas where nombre = 'Tecmaq';
-      insert into produccion(jornada_id, material_id, cantidad, unidad) select j.id, m.id, 10, 'paladas' from jornadas j, materiales m where m.nombre = 'barro';
-      update produccion set cantidad = 20;
-    `);
-    expect(await filas(db, "select tn::text as tn from produccion")).toEqual([{ tn: "62" }]);
   });
 });
 

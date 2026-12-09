@@ -28,8 +28,10 @@ describe("cargarPartes", () => {
       "select p.nombre as planta, j.fecha::text as fecha, j.horas_jornada::text as horas, j.informo_persona_id as informo from jornadas j join plantas p on p.id = j.planta_id")).rows;
     expect(j).toEqual([{ planta: "Tecmaq", fecha: "2026-03-10", horas: "11.5", informo: null }]);
     const pr = (await db.query<{ cantidad: string; unidad: string; tn: string | null }>("select cantidad::text, unidad, tn::text from produccion")).rows;
-    // 99 paladas x 2 m3 x 1,55 tn/m3
-    expect(pr).toEqual([{ cantidad: "99", unidad: "paladas", tn: "306.9" }]);
+    expect(pr).toEqual([{ cantidad: "99", unidad: "paladas", tn: null }]);
+    // Las tn salen al sumar: 99 paladas x 2 m3 x 1,55 tn/m3
+    const tn = (await db.query<{ tn: string }>("select resumen_diario(id, '2026-03-10') ->> 'tn_producidas' as tn from plantas where nombre = 'Tecmaq'")).rows[0].tn;
+    expect(Number(tn)).toBe(306.9);
     const pa = (await db.query<{ desde: string; hasta: string; motivo: string }>(
       "select to_char(desde at time zone 'America/Argentina/Mendoza', 'HH24:MI') as desde, to_char(hasta at time zone 'America/Argentina/Mendoza', 'HH24:MI') as hasta, motivo::text from paradas")).rows;
     expect(pa).toEqual([{ desde: "10:00", hasta: "11:30", motivo: "rotura" }]);
@@ -101,7 +103,8 @@ describe("cargarPartes en las dos plantas Dibacco", () => {
     const r = await cargarPartes(db, propuesta(...DIA), DOS);
     expect(r.nuevas).toEqual({ stock_diario: 2, produccion: 2, despachos: 2, jornadas: 2, paradas: 2, consumos: 1, movimientos: 1 });
     expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA07": "49.5", "Dibacco PA04": "49.5" });
-    expect(await porPlanta(db, DE_JORNADA("tn", "produccion"))).toEqual({ "Dibacco PA07": "153.45", "Dibacco PA04": "153.45" });
+    expect(await porPlanta(db, "select nombre as planta, resumen_diario(id, '2026-03-10') ->> 'tn_producidas' as v from plantas where nombre like 'Dibacco%'"))
+      .toEqual({ "Dibacco PA07": "153.45", "Dibacco PA04": "153.45" });
     expect(await porPlanta(db, DE_JORNADA("bateas", "despachos"))).toEqual({ "Dibacco PA07": "6", "Dibacco PA04": "6" });
     expect(await porPlanta(db, DE_JORNADA("1", "paradas"))).toEqual({ "Dibacco PA07": "1", "Dibacco PA04": "1" });
     expect(await porPlanta(db, DE_JORNADA("cantidad", "consumos"))).toEqual({ "Dibacco PA07": "120" });
