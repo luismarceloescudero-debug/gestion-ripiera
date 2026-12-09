@@ -28,7 +28,8 @@ describe("cargarPartes", () => {
       "select p.nombre as planta, j.fecha::text as fecha, j.horas_jornada::text as horas, j.informo_persona_id as informo from jornadas j join plantas p on p.id = j.planta_id")).rows;
     expect(j).toEqual([{ planta: "Tecmaq", fecha: "2026-03-10", horas: "11.5", informo: null }]);
     const pr = (await db.query<{ cantidad: string; unidad: string; tn: string | null }>("select cantidad::text, unidad, tn::text from produccion")).rows;
-    expect(pr).toEqual([{ cantidad: "99", unidad: "paladas", tn: null }]);
+    // 99 paladas x 2 m3 x 1,55 tn/m3
+    expect(pr).toEqual([{ cantidad: "99", unidad: "paladas", tn: "306.9" }]);
     const pa = (await db.query<{ desde: string; hasta: string; motivo: string }>(
       "select to_char(desde at time zone 'America/Argentina/Mendoza', 'HH24:MI') as desde, to_char(hasta at time zone 'America/Argentina/Mendoza', 'HH24:MI') as hasta, motivo::text from paradas")).rows;
     expect(pa).toEqual([{ desde: "10:00", hasta: "11:30", motivo: "rotura" }]);
@@ -54,7 +55,7 @@ describe("cargarPartes", () => {
 
   it("sin parte de horario la jornada nueva queda de 12 h", async () => {
     const db = await nuevaDb();
-    await cargarPartes(db, propuesta(DIA[0], DIA[1]), "Dibaco");
+    await cargarPartes(db, propuesta(DIA[0], DIA[1]), "Dibacco PA04");
     expect((await db.query<{ h: string }>("select horas_jornada::text as h from jornadas")).rows).toEqual([{ h: "12" }]);
   });
 
@@ -85,5 +86,46 @@ describe("cargarPartes", () => {
     const db = await nuevaDb();
     await expect(cargarPartes(db, propuesta(...DIA), "Planta Test")).rejects.toThrow(/planta/i);
     expect(await contar(db, "jornadas")).toBe(0);
+  });
+});
+
+describe("cargarPartes en las dos plantas Dibacco", () => {
+  const DOS = ["Dibacco PA07", "Dibacco PA04"];
+  const porPlanta = async (db: Awaited<ReturnType<typeof nuevaDb>>, sql: string) =>
+    Object.fromEntries((await db.query<{ planta: string; v: string }>(sql)).rows.map((x) => [x.planta, x.v]));
+  const DE_JORNADA = (col: string, tabla: string) =>
+    `select p.nombre as planta, sum(${col})::text as v from ${tabla} t join jornadas j on j.id = t.jornada_id join plantas p on p.id = j.planta_id group by 1`;
+
+  it("reparte producción y despachos 50/50; jornada, paradas y stock van a las dos; gasoil y viajes una sola vez", async () => {
+    const db = await nuevaDb();
+    const r = await cargarPartes(db, propuesta(...DIA), DOS);
+    expect(r.nuevas).toEqual({ stock_diario: 2, produccion: 2, despachos: 2, jornadas: 2, paradas: 2, consumos: 1, movimientos: 1 });
+    expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA07": "49.5", "Dibacco PA04": "49.5" });
+    expect(await porPlanta(db, DE_JORNADA("tn", "produccion"))).toEqual({ "Dibacco PA07": "153.45", "Dibacco PA04": "153.45" });
+    expect(await porPlanta(db, DE_JORNADA("bateas", "despachos"))).toEqual({ "Dibacco PA07": "6", "Dibacco PA04": "6" });
+    expect(await porPlanta(db, DE_JORNADA("1", "paradas"))).toEqual({ "Dibacco PA07": "1", "Dibacco PA04": "1" });
+    expect(await porPlanta(db, DE_JORNADA("cantidad", "consumos"))).toEqual({ "Dibacco PA07": "120" });
+    expect(await porPlanta(db, "select p.nombre as planta, sum(m3)::text as v from stock_diario s join plantas p on p.id = s.planta_id group by 1"))
+      .toEqual({ "Dibacco PA07": "410", "Dibacco PA04": "410" });
+    expect(await porPlanta(db, "select p.nombre as planta, horas_jornada::text as v from jornadas j join plantas p on p.id = j.planta_id"))
+      .toEqual({ "Dibacco PA07": "11.5", "Dibacco PA04": "11.5" });
+    expect(await contar(db, "movimientos")).toBe(1);
+  });
+
+  it("lo que el mensaje dice de qué planta es va entero a esa", async () => {
+    const db = await nuevaDb();
+    await cargarPartes(db, propuesta(
+      { tabla: "produccion", fecha: "2026-03-10", material: "ripio 6/25", cantidad: 30, planta: "PA04" },
+      { tabla: "despachos", fecha: "2026-03-10", material: "arena lavada", bateas: 5, planta: "PA07" },
+    ), DOS);
+    expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA04": "30" });
+    expect(await porPlanta(db, DE_JORNADA("bateas", "despachos"))).toEqual({ "Dibacco PA07": "5" });
+  });
+
+  it("repetir la carga en las dos plantas da 0 filas nuevas", async () => {
+    const db = await nuevaDb();
+    await cargarPartes(db, propuesta(...DIA), DOS);
+    const r = await cargarPartes(db, propuesta(...DIA), DOS, { simular: true });
+    expect(Object.values(r.nuevas).reduce((a, n) => a + n, 0)).toBe(0);
   });
 });
