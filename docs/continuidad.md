@@ -183,3 +183,23 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Las 3 diferencias más importantes:** (1) el bot hace escribir el horario de la parada y vuelve a preguntar la planta en el texto libre; (2) CORREGIR descarta todo en vez de dejar corregir; (3) Hoy no dice «N h produjo · M h paró», no tiene el aviso de datos de ejemplo y el ejemplo usa 10 h y «PC-950». Después: gastos y movimientos (etapa 3).
 - **Falta:** un plan propio (skill `ciclo`) por cada arreglo. Los videos son del 19-20/11: donde chocan con decisiones posteriores (12 h, CF-27, clima y detalle por hora en Hoy) manda la decisión.
 - **No rehacer:** no subir cuadros ni videos al repo; los cuadros se sacan de nuevo con `ffmpeg -vf "fps=1/3,...,tile=6x1"` en el scratchpad.
+
+## 09/12/2026 - Bot redesplegado (refactor del 03/12 en producción)
+- Pedido del dueño: «redesplegá el bot con la skill ciclo». Plan: `docs/planes/2026-12-09-redespliegue-bot.md` (`revisar` → `OK`).
+- **Hallazgo:** el primer `npm run configurar bot` falló con `status 'INACTIVE'`: Supabase gratis había **pausado** el proyecto `ripiera` por 7 días sin uso. O sea, el bot **no estaba contestando**, no "seguía andando igual". Se restauró por la API de gestión (gratis, sin borrar datos, unos 3 minutos) y el segundo deploy salió bien. El otro proyecto de la cuenta (`gestion-ripiera`) sigue pausado: no se tocó.
+- **Hecho:** función `telegram-bot` desplegada desde `main` (`d67cdd7`) con 23 archivos, secretos cargados, webhook conectado a `@ripiera_bot`.
+- **Falta:** la prueba a mano en Telegram (`/jornada` y `/flota`), pedida al dueño.
+- **Ojo:** si el bot pasa 7 días sin mensajes, Supabase lo vuelve a pausar. Cómo restaurar: `docs/despliegue.md`, «Si algo falla».
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Valores de `.env` | `npm run configurar revisar` | 7 de 7 `listo` (sin mostrarlos) |
+| Proyecto prendido | API de gestión, `POST /restore` y `GET /projects/<ref>` | `INACTIVE` → `COMING_UP` → `ACTIVE_HEALTHY` (12:29 UTC) |
+| Despliegue | `npm run configurar bot` | `Deployed Functions` y `Bot desplegado en …/telegram-bot` |
+| Telegram | `npm run configurar telegram` y `getWebhookInfo` | Token válido, webhook a la función, 0 pendientes, sin errores |
+| La función arranca | `POST` sin secreto a la URL del bot | `401 no autorizado` (rechaza a desconocidos) |
+| `.deploy` al día | `vitest run tools/preparar-despliegue.test.ts` | «.deploy local esta al dia» en verde; 9 de 10 (el de fines de línea falla solo en Windows desde el 20/11) |
+| Sin código nuevo | `npm run plan -- medir` | 0/8 archivos, 0/300 líneas |
+
+**No verificado:** que `/jornada` y `/flota` contesten en Telegram (necesita que el dueño escriba al bot).

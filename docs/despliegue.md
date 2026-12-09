@@ -46,6 +46,7 @@ Estado: el código está probado con datos de ejemplo. Falta conectarlo a un Sup
 ## Si algo falla
 
 - `npm run configurar revisar` dice qué falta.
+- **`status 'INACTIVE'` al desplegar** (o el bot no contesta nada): en el plan gratis Supabase **pausa** el proyecto después de 7 días sin uso. 👤 supabase.com/dashboard → tu proyecto → **Restore project** (gratis, no borra datos; tarda unos 3 minutos) y después `npm run configurar bot`. Pasó el 09/12/2026.
 - El bot se despliega desde `.deploy/` (carpeta generada que copia `core/` adentro de la función; no se versiona).
 - **Sin probar todavía en Deno** (no está instalado acá): si el despliegue o el primer mensaje fallan, lo más probable es un detalle de `index.ts` o de los imports. Pasame el mensaje de error (sin claves) y lo arreglo.
 - Volver atrás: el código con `git revert`; la base con una migración nueva.
