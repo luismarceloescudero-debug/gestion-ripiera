@@ -235,3 +235,29 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
   out.filas.push(...sumas.values());
   return out;
 }
+
+/** Texto para leer en la consola: dia por dia lo que se cargaria, despues los avisos, lo no reconocido y el total por tabla. */
+export function formatear(p: Propuesta): string {
+  const dias = [...new Set([...p.filas.map((f) => f.fecha), ...p.asistencia.map((a) => a.fecha)])].sort();
+  const out: string[] = [];
+  for (const dia of dias) {
+    const de = <T extends Fila["tabla"]>(t: T) => p.filas.filter((f): f is Extract<Fila, { tabla: T }> => f.fecha === dia && f.tabla === t);
+    const fila = (titulo: string, partes: string[]) => { if (partes.length) out.push(`  ${titulo}: ${partes.join(" · ")}`); };
+    out.push(corta(dia));
+    fila("Stock (m3)", de("stock_diario").map((f) => `${f.material} ${f.m3}`));
+    fila("Producción (paladas)", de("produccion").map((f) => `${f.material} ${f.cantidad}`));
+    fila("Despacho (bateas)", de("despachos").map((f) => `${f.material} ${f.bateas}`));
+    fila("Jornada", de("jornadas").map((f) => `${f.horas} h`));
+    fila("Paradas", de("paradas").map((f) => `${f.desde}-${f.hasta} ${f.motivo} («${f.nota.slice(0, 60)}»)`));
+    fila("Consumos", de("consumos").map((f) => `${f.tipo} ${f.cantidad} ${f.unidad} (${f.nota})`));
+    fila("Viajes", de("movimientos").map((f) => `${f.origen} ${f.destino} ${f.cantidad}`));
+    fila("Asistencia (no se guarda)", p.asistencia.filter((a) => a.fecha === dia).map((a) => a.texto));
+  }
+  const listar = (titulo: string, xs: string[]) => { if (xs.length) out.push("", titulo, ...xs.map((x) => `  - ${x}`)); };
+  listar("Avisos (no se cargan o hay que revisar):", p.avisos);
+  listar("Sin reconocer:", p.sinReconocer);
+  const porTabla = new Map<string, number>();
+  for (const f of p.filas) porTabla.set(f.tabla, (porTabla.get(f.tabla) ?? 0) + 1);
+  out.push("", `Filas propuestas: ${p.filas.length} (${[...porTabla].map(([t, n]) => `${t} ${n}`).join(", ")})`);
+  return out.join("\n");
+}

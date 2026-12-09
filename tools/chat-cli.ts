@@ -6,17 +6,27 @@ import { cargarChatCrudo } from "./chat-crudo";
 import type { Db } from "./db";
 import { etiquetar, listarEtiquetas } from "./etiquetas";
 import { formatearInforme, informarChat } from "./informe-chat";
+import { parsearLineas } from "./importar-chat";
+import { formatear, proponer } from "./partes";
+import { readFileSync } from "node:fs";
 
 const USO = `Uso: npm run chat <paso>
   cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
   simular [ruta]                             muestra que cargaria, sin escribir nada en la base
+  partes <ruta>                              reconoce los partes diarios y muestra las filas que propone, sin tocar la base
   informe                                    cuenta lo que hay en el chat
   etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
   etiquetas                                  lista las etiquetas`;
 
 async function main(args: string[]) {
   const [paso, ...resto] = args;
-  if (!paso || !["cargar", "simular", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  if (!paso || !["cargar", "simular", "partes", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  if (paso === "partes") {
+    if (!resto[0]) throw new Error("Falta la ruta del chat.");
+    console.log(formatear(proponer(parsearLineas(readFileSync(resto[0], "utf8")))));
+    console.log("Prueba sin guardar: la base no cambió.");
+    return;
+  }
   if (!process.env.DATABASE_URL?.trim()) { console.error("Falta DATABASE_URL en .env"); process.exit(1); }
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
   const db: Db = { query: async (t, p) => ({ rows: (await sql.unsafe(t, (p ?? []) as never[])) as never[] }) };
