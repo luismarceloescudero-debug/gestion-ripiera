@@ -252,3 +252,10 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Chat viejo | `npm run chat simular datos-reales/chat-whatsapp.txt` | 499 leídos, 0 nuevos, 0 personas nuevas |
 | Chat de Producción Planta | `npm run chat simular datos-reales/chat-produccion-planta-2026-12-09/produccion-planta.txt` | 95 leídos, 0 nuevos, 0 personas nuevas |
 | Topes | `npm run plan -- medir` | 1/8 archivos, 11/300 líneas (tope del plan: 30) |
+
+## 09/12/2026 - La app para probar en el celular y la compu (GitHub Pages)
+- Pedido del dueño: «¿ya tenemos la app para probar?» y después «publicar». Plan: `docs/planes/2026-12-09-app-para-probar.md` (`revisar` → `OK`).
+- **Estado encontrado:** la app de `main` arma bien su versión web; con Supabase pide mail y clave (pantalla Ingresar) y sin Supabase muestra datos de ejemplo. Supabase: proyecto activo, registro abierto **apagado** y 1 usuario creado (revisado por la API de gestión y la base, sin imprimir claves).
+- **Hecho:** `.github/workflows/pages.yml` publica la app en `https://luismarceloescudero-debug.github.io/gestion-ripiera/` en cada cambio de `app/` o `core/` en `main`; `app/app.config.js` pone la subcarpeta con `EXPO_BASE_URL` (sin la variable no cambia nada). Pasos en `docs/despliegue.md` (C.4).
+- **No rehacer:** en Git Bash de Windows, `EXPO_BASE_URL=/gestion-ripiera` se convierte en `C:/Program Files/Git/gestion-ripiera`; armarla a mano desde PowerShell. Las capturas de Hoy necesitan unos 4 s de espera (animaciones) o salen en blanco.
+- **Visto en las capturas (para otra tarea):** en la compu la escena de Hoy ocupa toda la pantalla y el «1850 tn» se monta sobre «ARENA LAVADA».
