@@ -259,3 +259,16 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Hecho:** `.github/workflows/pages.yml` publica la app en `https://luismarceloescudero-debug.github.io/gestion-ripiera/` en cada cambio de `app/` o `core/` en `main`; `app/app.config.js` pone la subcarpeta con `EXPO_BASE_URL` (sin la variable no cambia nada). Pasos en `docs/despliegue.md` (C.4).
 - **No rehacer:** en Git Bash de Windows, `EXPO_BASE_URL=/gestion-ripiera` se convierte en `C:/Program Files/Git/gestion-ripiera`; armarla a mano desde PowerShell. Las capturas de Hoy necesitan unos 4 s de espera (animaciones) o salen en blanco.
 - **Visto en las capturas (para otra tarea):** en la compu la escena de Hoy ocupa toda la pantalla y el «1850 tn» se monta sobre «ARENA LAVADA».
+- **Publicada el 09/12** (PR 13): Pages prendido con origen GitHub Actions y variables `PAGES_ACTIVO`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` cargadas en el repo. El usuario de la app es el mail del dueño; todavía no entró nunca. La app no maneja el enlace de «recuperar clave» (`detectSessionInUrl: false`): si el dueño no recuerda la clave, hay que resolverlo en otra tarea.
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Plan | `npm run plan -- revisar` | `OK` |
+| Versión web en subcarpeta | `expo export --platform web` con `EXPO_BASE_URL` (PowerShell) | Sin errores, rutas `/gestion-ripiera/_expo/...` |
+| Capturas locales | Playwright con 4 s de espera, celular y compu | Ingreso (real) y Hoy (ejemplo) sin errores de consola |
+| Topes | `npm run plan -- medir` | 2/8 archivos, 59/300 líneas |
+| CI del PR 13 | `gh pr checks 13 --watch` | `verificar` pass |
+| Publicación | `gh run watch` de «Publicar app web» | Completa |
+| Enlace | `curl -sI https://luismarceloescudero-debug.github.io/gestion-ripiera/` | `HTTP/1.1 200 OK`; capturas: pantalla Ingresar en celular y compu, sin errores |
+| Ingreso con datos reales | — | **Sin verificar**: necesita la clave del dueño |
