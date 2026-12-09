@@ -36,7 +36,7 @@ Estado: en curso
 
 ## Hitos
 
-### 1. Reconocedor y prueba sin guardar
+### 1. Reconocedor y prueba sin guardar (hecho 09/12)
 
 - Comprueba: `node node_modules/vitest/vitest.mjs run tools/partes.test.ts` → verde; `npm run chat partes <ruta>` → filas por día y avisos
 
