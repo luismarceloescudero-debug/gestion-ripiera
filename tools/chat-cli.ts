@@ -7,31 +7,45 @@ import type { Db } from "./db";
 import { etiquetar, listarEtiquetas } from "./etiquetas";
 import { formatearInforme, informarChat } from "./informe-chat";
 import { parsearLineas } from "./importar-chat";
-import { formatear, proponer } from "./partes";
+import { formatear, proponer, type Propuesta } from "./partes";
+import { cargarPartes, formatearCarga } from "./partes-carga";
 import { readFileSync } from "node:fs";
 
 const USO = `Uso: npm run chat <paso>
   cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
   simular [ruta]                             muestra que cargaria, sin escribir nada en la base
-  partes <ruta>                              reconoce los partes diarios y muestra las filas que propone, sin tocar la base
+  partes <ruta> [planta]                     reconoce los partes diarios y muestra las filas que propone, sin tocar la base
+                                             (con la planta, cuenta tambien cuales ya estan en la base)
+  partes-cargar <ruta> <planta>              carga esos partes en la planta elegida, sin duplicar
   informe                                    cuenta lo que hay en el chat
   etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
   etiquetas                                  lista las etiquetas`;
 
 async function main(args: string[]) {
   const [paso, ...resto] = args;
-  if (!paso || !["cargar", "simular", "partes", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
-  if (paso === "partes") {
+  if (!paso || !["cargar", "simular", "partes", "partes-cargar", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  let propuesta: Propuesta | undefined;
+  if (paso === "partes" || paso === "partes-cargar") {
     if (!resto[0]) throw new Error("Falta la ruta del chat.");
-    console.log(formatear(proponer(parsearLineas(readFileSync(resto[0], "utf8")))));
-    console.log("Prueba sin guardar: la base no cambió.");
-    return;
+    if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: Tecmaq, Dibaco o \"Lavado de arena\".");
+    propuesta = proponer(parsearLineas(readFileSync(resto[0], "utf8")));
+    console.log(formatear(propuesta));
+    if (!resto[1]) { console.log("Prueba sin guardar: la base no cambió."); return; }
   }
   if (!process.env.DATABASE_URL?.trim()) { console.error("Falta DATABASE_URL en .env"); process.exit(1); }
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
-  const db: Db = { query: async (t, p) => ({ rows: (await sql.unsafe(t, (p ?? []) as never[])) as never[] }) };
+  const db: Db = {
+    query: async (t, p) => ({ rows: (await sql.unsafe(t, (p ?? []) as never[])) as never[] }),
+    // Todo o nada: si una fila falla, no queda nada a medias.
+    transaccion: (fn) => sql.begin((tx) => fn({ query: async (t, p) => ({ rows: (await tx.unsafe(t, (p ?? []) as never[])) as never[] }) })) as never,
+  };
   try {
-    if (paso === "cargar" || paso === "simular") {
+    if (paso === "partes" || paso === "partes-cargar") {
+      const simular = paso === "partes";
+      console.log("");
+      console.log(formatearCarga(await cargarPartes(db, propuesta!, resto[1], { simular }), simular));
+      if (simular) console.log("Prueba sin guardar: la base no cambió.");
+    } else if (paso === "cargar" || paso === "simular") {
       const r = await cargarChatCrudo(resto[0] ?? "datos-reales/chat-whatsapp.txt", db, { simular: paso === "simular" });
       if (paso === "simular") console.log("Prueba sin guardar: la base no cambió.");
       console.log(`Mensajes leídos: ${r.mensajes}. Nuevos: ${r.nuevos}. Personas distintas: ${r.personas.length}. Personas nuevas: ${r.personasNuevas.length}${r.personasNuevas.length ? ` (${r.personasNuevas.join(", ")})` : ""}.`);
