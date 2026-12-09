@@ -27,7 +27,7 @@ Estado: el código está probado con datos de ejemplo. Falta conectarlo a un Sup
 6. ⚙️ `npm run configurar secreto` — genera el secreto del webhook.
 7. ⚙️ `npm run configurar revisar` — te dice qué valores faltan, sin mostrarlos.
 8. ⚙️ `npm run configurar bot` — despliega el bot en Supabase y le carga sus claves.
-9. ⚙️ `npm run configurar telegram` — comprueba el token y conecta Telegram con el bot.
+9. ⚙️ `npm run configurar telegram` — comprueba el token, conecta Telegram con el bot y carga el **menú de comandos** (lo que aparece al escribir «/»). Cada uno ve lo que puede usar: todos ven `/jornada`, `/flota`, `/requerimiento`, `/cancelar`, `/chatid` y `/start`. Los administradores de un grupo suman `/editar`, `/asignar` y `/quitar`. En el chat privado del dueño aparecen también `/importar` y `/invitar`. Los textos están en `MENU` (`tools/telegram.ts`). Si sumás un comando y no le escribís su texto, no compila. Cambiaste un texto: volvé a correr este paso.
 
 ## C. Probar
 
