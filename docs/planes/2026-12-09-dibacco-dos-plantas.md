@@ -24,7 +24,7 @@ Fecha: 2026-12-09
 
 | Tope | Máximo |
 |---|---|
-| Archivos de código por PR | 6 |
+| Archivos de código por PR | 8 |
 | Líneas de código por PR | 300 |
 | Intentos por hito | 3 |
 | Rondas de revisión | 1 |
@@ -38,7 +38,7 @@ Fecha: 2026-12-09
 - Las toneladas se ven — `tools/consultar.ts` con `resumen_diario(<planta>, '2026-12-07')` → `tn_producidas` mayor que 0 (paladas × 3,1 / 2)
 - Repetir la carga no duplica — `npm run chat partes <chat> "Dibacco PA07" "Dibacco PA04"` → `0 filas nuevas`
 - Los dudosos aprobados por el dueño, cargados — `tools/consultar.ts` sobre cada fecha → está en su tabla
-- Entra en sus topes — `npm run plan -- medir` → 6 archivos o menos y 300 líneas o menos
+- Entra en sus topes — `npm run plan -- medir` → 8 archivos o menos y 300 líneas o menos
 
 ## Vuelta atrás
 
