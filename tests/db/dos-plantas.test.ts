@@ -90,3 +90,23 @@ describe("la base de producción con la planta Dibaco", () => {
     expect(await filas(db, "select 1 from jornadas")).toHaveLength(2);
   });
 });
+
+describe("corregir una producción", () => {
+  it("si cambia la cantidad y no se toca la tn, la tn se recalcula", async () => {
+    const db = await nuevaDb();
+    await db.exec(`
+      insert into jornadas(planta_id, fecha) select id, '2026-03-12' from plantas where nombre = 'Tecmaq';
+      insert into produccion(jornada_id, material_id, cantidad, unidad) select j.id, m.id, 10, 'paladas' from jornadas j, materiales m where m.nombre = 'barro';
+      update produccion set cantidad = 20;
+    `);
+    expect(await filas(db, "select tn::text as tn from produccion")).toEqual([{ tn: "62" }]);
+  });
+});
+
+describe("el bot", () => {
+  it("ofrece las mismas plantas que hay en la base", async () => {
+    const { PLANTAS } = await import("../../core/checklist");
+    const db = await nuevaDb();
+    expect([...PLANTAS].sort()).toEqual((await filas<{ nombre: string }>(db, "select nombre from plantas")).map((x) => x.nombre).sort());
+  });
+});

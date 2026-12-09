@@ -19,10 +19,10 @@ describe("esquema de la ripiera", () => {
     expect(r.rows).toEqual([{ ejes: 5, tope: 42 }, { ejes: 6, tope: 45 }]);
   });
 
-  it("hay 7 materiales iniciales y 3 plantas", async () => {
+  it("hay 8 materiales iniciales (con tierra de embanque) y 4 plantas (las dos Dibacco)", async () => {
     const db = await nuevaDb();
-    expect((await db.query<{ n: number }>("select count(*)::int n from materiales")).rows[0].n).toBe(7);
-    expect((await db.query<{ n: number }>("select count(*)::int n from plantas")).rows[0].n).toBe(3);
+    expect((await db.query<{ n: number }>("select count(*)::int n from materiales")).rows[0].n).toBe(8);
+    expect((await db.query<{ n: number }>("select count(*)::int n from plantas")).rows[0].n).toBe(4);
   });
 
   it("el update_id de Telegram no se puede repetir", async () => {

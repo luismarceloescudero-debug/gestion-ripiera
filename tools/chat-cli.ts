@@ -14,9 +14,10 @@ import { readFileSync } from "node:fs";
 const USO = `Uso: npm run chat <paso>
   cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
   simular [ruta]                             muestra que cargaria, sin escribir nada en la base
-  partes <ruta> [planta]                     reconoce los partes diarios y muestra las filas que propone, sin tocar la base
+  partes <ruta> [planta...]                  reconoce los partes diarios y muestra las filas que propone, sin tocar la base
                                              (con la planta, cuenta tambien cuales ya estan en la base)
-  partes-cargar <ruta> <planta>              carga esos partes en la planta elegida, sin duplicar
+  partes-cargar <ruta> <planta> [planta...]  carga esos partes sin duplicar; con varias plantas reparte la produccion y los
+                                             despachos en partes iguales (ej.: "Dibacco PA07" "Dibacco PA04")
   informe                                    cuenta lo que hay en el chat
   etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
   etiquetas                                  lista las etiquetas`;
@@ -27,7 +28,7 @@ async function main(args: string[]) {
   let propuesta: Propuesta | undefined;
   if (paso === "partes" || paso === "partes-cargar") {
     if (!resto[0]) throw new Error("Falta la ruta del chat.");
-    if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: Tecmaq, Dibaco o \"Lavado de arena\".");
+    if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: Tecmaq, \"Lavado de arena\" o las dos Dibacco: \"Dibacco PA07\" \"Dibacco PA04\".");
     propuesta = proponer(parsearLineas(readFileSync(resto[0], "utf8")));
     console.log(formatear(propuesta));
     if (!resto[1]) { console.log("Prueba sin guardar: la base no cambió."); return; }
@@ -43,7 +44,7 @@ async function main(args: string[]) {
     if (paso === "partes" || paso === "partes-cargar") {
       const simular = paso === "partes";
       console.log("");
-      console.log(formatearCarga(await cargarPartes(db, propuesta!, resto[1], { simular }), simular));
+      console.log(formatearCarga(await cargarPartes(db, propuesta!, resto.slice(1), { simular }), simular));
       if (simular) console.log("Prueba sin guardar: la base no cambió.");
     } else if (paso === "cargar" || paso === "simular") {
       const r = await cargarChatCrudo(resto[0] ?? "datos-reales/chat-whatsapp.txt", db, { simular: paso === "simular" });

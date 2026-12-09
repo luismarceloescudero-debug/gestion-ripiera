@@ -60,14 +60,14 @@ describe("guardarEventos", () => {
     expect(await n(db, "select count(*)::int n from paradas")).toBe(0);
   });
 
-  it("las toneladas quedan vacias salvo que la unidad ya sea tn", async () => {
+  it("la base calcula las toneladas: 190 paladas x 2 m3 x 1,55 tn/m3; en tn quedan tal cual", async () => {
     const { db, base } = await armar();
     await guardarEventos(db, { ...base, eventos: [
       { tipo: "produccion", material: "ripio 6/25", cantidad: 190, unidad: "paladas" },
       { tipo: "produccion", material: "arena lavada", cantidad: 12, unidad: "tn" },
     ] });
     const r = await db.query<{ tn: string | null; unidad: string }>("select tn, unidad from produccion order by unidad");
-    expect(r.rows).toEqual([{ tn: null, unidad: "paladas" }, { tn: "12", unidad: "tn" }]);
+    expect(r.rows).toEqual([{ tn: "589", unidad: "paladas" }, { tn: "12", unidad: "tn" }]);
   });
 
   it("es atomico: si un evento revienta a la mitad no queda nada guardado (ni la jornada)", async () => {

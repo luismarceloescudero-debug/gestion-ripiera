@@ -47,28 +47,28 @@ describe("pasos", () => {
   });
 
   it("con la planta elegida pregunta la primera hora que falta", async () => {
-    const sal = await pasoJornada(sinBase, enPlanta, "dibaco", ctx);
-    expect(sal.guardar).toMatchObject({ modo: "completar", planta: "Dibaco", faltan: ["desde", "hasta"] });
+    const sal = await pasoJornada(sinBase, enPlanta, "dibacco pa07", ctx);
+    expect(sal.guardar).toMatchObject({ modo: "completar", planta: "Dibacco PA07", faltan: ["desde", "hasta"] });
     expect(sal.mensajes[0].texto).toContain("(desde)");
   });
 
   it("una hora mal escrita se vuelve a pedir", async () => {
-    const completar: EstadoJornada = { modo: "completar", planta: "Dibaco", eventos: [parada], faltan: ["desde"], fecha: FECHA };
+    const completar: EstadoJornada = { modo: "completar", planta: "Dibacco PA07", eventos: [parada], faltan: ["desde"], fecha: FECHA };
     const sal = await pasoJornada(sinBase, completar, "a las dos", ctx);
     expect(sal.guardar).toBeUndefined();
     expect(sal.mensajes[0].texto).toContain("No entendí la hora");
   });
 
   it("con todas las horas muestra el resumen para confirmar", async () => {
-    const completar: EstadoJornada = { modo: "completar", planta: "Dibaco", eventos: [parada], faltan: ["desde"], fecha: FECHA };
+    const completar: EstadoJornada = { modo: "completar", planta: "Dibacco PA07", eventos: [parada], faltan: ["desde"], fecha: FECHA };
     const sal = await pasoJornada(sinBase, completar, "9:30", ctx);
-    expect(sal.guardar).toMatchObject({ modo: "confirmar", planta: "Dibaco" });
+    expect(sal.guardar).toMatchObject({ modo: "confirmar", planta: "Dibacco PA07" });
     expect(sal.guardar?.modo === "confirmar" && sal.guardar.eventos[0]).toMatchObject({ desde: "09:30" });
     expect(sal.mensajes[0].texto).toContain("¿Está bien?");
   });
 
   it("CORREGIR cierra sin guardar y otra respuesta vuelve a preguntar", async () => {
-    const confirmar: EstadoJornada = { modo: "confirmar", planta: "Dibaco", eventos: [produccion], fecha: FECHA };
+    const confirmar: EstadoJornada = { modo: "confirmar", planta: "Dibacco PA07", eventos: [produccion], fecha: FECHA };
     const corregir = await pasoJornada(sinBase, confirmar, "CORREGIR", ctx);
     expect(corregir.cerrar).toBe(true);
     expect(corregir.mensajes[0].texto).toContain("no guardé nada");

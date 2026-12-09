@@ -23,72 +23,98 @@ function intervalo(fecha: string, desde: string, hasta: string): [string, string
   return [d.toISOString(), h.toISOString()];
 }
 
-export async function cargarPartes(db: Db, p: Propuesta, planta: string, op: { simular?: boolean } = {}): Promise<ResultadoCarga> {
+/**
+ * `plantas`: una o varias. Con varias (las dos Dibacco), produccion y despachos se reparten en partes iguales, salvo que el
+ * parte diga de cual es (entonces va entero a esa); jornada, paradas y stock van a todas; los consumos (gasoil del generador,
+ * agua del regador) a la primera, una sola vez. Los viajes de camion no tienen planta: van una vez.
+ */
+export async function cargarPartes(db: Db, p: Propuesta, plantas: string | string[], op: { simular?: boolean } = {}): Promise<ResultadoCarga> {
+  const nombres = Array.isArray(plantas) ? plantas : [plantas];
   const correr = async (tx: Db): Promise<ResultadoCarga> => {
     const escribir = !op.simular;
     const r: ResultadoCarga = { nuevas: cero(), yaEstaban: cero(), avisos: [] };
-    const plantaId = (await tx.query<{ id: string; nombre: string }>("select id, nombre from plantas")).rows.find((x) => norm(x.nombre) === norm(planta))?.id;
-    if (!plantaId) throw new Error(`Planta desconocida: ${planta}. Tiene que ser una de las cargadas en la base.`);
+    const enBase = (await tx.query<{ id: string; nombre: string }>("select id, nombre from plantas")).rows;
+    const elegidas = nombres.map((n) => {
+      const x = enBase.find((b) => norm(b.nombre) === norm(n));
+      if (!x) throw new Error(`Planta desconocida: ${n}. Tiene que ser una de las cargadas en la base.`);
+      return x;
+    });
     const mats = (await tx.query<{ id: string; nombre: string }>("select id, nombre from materiales")).rows;
     const material = (f: Fila & { material: string }) => {
       const id = mats.find((m) => norm(m.nombre) === norm(f.material))?.id;
       if (!id) r.avisos.push(`${corta(f.fecha)} ${f.tabla}: el material «${f.material}» no está en la base: no se carga`);
       return id;
     };
+    /** Parte de la cantidad que le toca a una planta: entera si el parte la nombra, 0 si nombra otra, si no partes iguales. */
+    const parte = (f: { planta?: string }, nombre: string) => {
+      const duena = f.planta && elegidas.find((e) => norm(e.nombre).includes(norm(f.planta!)));
+      return duena ? (duena.nombre === nombre ? 1 : 0) : 1 / elegidas.length;
+    };
 
     for (const fecha of [...new Set(p.filas.map((f) => f.fecha))].sort()) {
       const del = <T extends Tabla>(t: T) => p.filas.filter((f): f is Extract<Fila, { tabla: T }> => f.fecha === fecha && f.tabla === t);
-
-      // Jornada: se crea si hace falta (horas del parte de horario, o 12); la que ya existe no se cambia.
       const horas = del("jornadas").at(-1)?.horas;
-      const necesita = horas !== undefined || DE_JORNADA.some((t) => del(t).length > 0);
-      let jornadaId = (await tx.query<{ id: string }>("select id from jornadas where planta_id = $1 and fecha = $2 and turno = 'dia'", [plantaId, fecha])).rows[0]?.id;
-      const existia = Boolean(jornadaId);
-      if (necesita && existia) r.yaEstaban.jornadas++;
-      if (necesita && !existia) {
-        r.nuevas.jornadas++;
-        if (escribir) jornadaId = (await tx.query<{ id: string }>(
-          "insert into jornadas(planta_id, fecha, turno, horas_jornada) values ($1, $2, 'dia', $3) returning id", [plantaId, fecha, horas ?? HORAS_POR_DEFECTO])).rows[0].id;
-      }
 
-      for (const t of DE_JORNADA) {
-        const filas = del(t);
-        if (!filas.length) continue;
-        const previas = existia ? (await tx.query<{ n: number }>(`select count(*)::int as n from ${t} where jornada_id = $1`, [jornadaId])).rows[0].n : 0;
-        if (previas > 0) {
-          r.yaEstaban[t] += filas.length;
-          r.avisos.push(`${corta(fecha)} ${t}: la jornada ya tenía ${previas} fila(s): no se carga de nuevo`);
-          continue;
+      for (const [i, planta] of elegidas.entries()) {
+        const principal = i === 0;
+        // Lo que le toca a esta planta ese dia, por tabla de la jornada.
+        const suyas = {
+          produccion: del("produccion").filter((f) => parte(f, planta.nombre) > 0),
+          despachos: del("despachos").filter((f) => parte(f, planta.nombre) > 0),
+          paradas: del("paradas"),
+          consumos: principal ? del("consumos") : [],
+        };
+        // Jornada: se crea si hace falta (horas del parte de horario, o 12); la que ya existe no se cambia.
+        const necesita = horas !== undefined || DE_JORNADA.some((t) => suyas[t].length > 0);
+        let jornadaId = (await tx.query<{ id: string }>("select id from jornadas where planta_id = $1 and fecha = $2 and turno = 'dia'", [planta.id, fecha])).rows[0]?.id;
+        const existia = Boolean(jornadaId);
+        if (necesita && existia) r.yaEstaban.jornadas++;
+        if (necesita && !existia) {
+          r.nuevas.jornadas++;
+          if (escribir) jornadaId = (await tx.query<{ id: string }>(
+            "insert into jornadas(planta_id, fecha, turno, horas_jornada) values ($1, $2, 'dia', $3) returning id", [planta.id, fecha, horas ?? HORAS_POR_DEFECTO])).rows[0].id;
         }
-        for (const f of filas) {
-          let sql: string;
-          let valores: unknown[];
-          if (f.tabla === "produccion" || f.tabla === "despachos") {
-            const mid = material(f);
-            if (!mid) continue;
-            [sql, valores] = f.tabla === "produccion"
-              ? ["insert into produccion(jornada_id, material_id, cantidad, unidad) values ($1, $2, $3, 'paladas')", [mid, f.cantidad]]
-              : ["insert into despachos(jornada_id, material_id, bateas) values ($1, $2, $3)", [mid, f.bateas]];
-          } else if (f.tabla === "paradas") {
-            sql = "insert into paradas(jornada_id, desde, hasta, motivo, nota) values ($1, $2, $3, $4, $5)";
-            valores = [...intervalo(fecha, f.desde, f.hasta), f.motivo, f.nota];
-          } else {
-            sql = "insert into consumos(jornada_id, tipo, cantidad, unidad, nota) values ($1, $2, $3, $4, $5)";
-            valores = [f.tipo, f.cantidad, f.unidad, f.nota];
+
+        for (const t of DE_JORNADA) {
+          const filas = suyas[t];
+          if (!filas.length) continue;
+          const previas = existia ? (await tx.query<{ n: number }>(`select count(*)::int as n from ${t} where jornada_id = $1`, [jornadaId])).rows[0].n : 0;
+          if (previas > 0) {
+            r.yaEstaban[t] += filas.length;
+            r.avisos.push(`${corta(fecha)} ${t} (${planta.nombre}): la jornada ya tenía ${previas} fila(s): no se carga de nuevo`);
+            continue;
           }
-          r.nuevas[t]++;
-          if (escribir) await tx.query(sql, [jornadaId, ...valores]);
+          for (const f of filas) {
+            let sql: string;
+            let valores: unknown[];
+            if (f.tabla === "produccion" || f.tabla === "despachos") {
+              const mid = material(f);
+              if (!mid) continue;
+              const k = parte(f, planta.nombre);
+              [sql, valores] = f.tabla === "produccion"
+                ? ["insert into produccion(jornada_id, material_id, cantidad, unidad) values ($1, $2, $3, 'paladas')", [mid, f.cantidad * k]]
+                : ["insert into despachos(jornada_id, material_id, bateas) values ($1, $2, $3)", [mid, f.bateas * k]];
+            } else if (f.tabla === "paradas") {
+              sql = "insert into paradas(jornada_id, desde, hasta, motivo, nota) values ($1, $2, $3, $4, $5)";
+              valores = [...intervalo(fecha, f.desde, f.hasta), f.motivo, f.nota];
+            } else {
+              sql = "insert into consumos(jornada_id, tipo, cantidad, unidad, nota) values ($1, $2, $3, $4, $5)";
+              valores = [f.tipo, f.cantidad, f.unidad, f.nota];
+            }
+            r.nuevas[t]++;
+            if (escribir) await tx.query(sql, [jornadaId, ...valores]);
+          }
         }
-      }
 
-      // Stock: uno por planta, dia y material (la base lo exige).
-      for (const f of del("stock_diario")) {
-        const mid = material(f);
-        if (!mid) continue;
-        const ya = (await tx.query("select 1 from stock_diario where planta_id = $1 and fecha = $2 and material_id = $3", [plantaId, fecha, mid])).rows.length > 0;
-        if (ya) { r.yaEstaban.stock_diario++; continue; }
-        r.nuevas.stock_diario++;
-        if (escribir) await tx.query("insert into stock_diario(planta_id, fecha, material_id, m3) values ($1, $2, $3, $4)", [plantaId, fecha, mid, f.m3]);
+        // Stock: la foto del patio, la misma en cada planta; uno por planta, dia y material (la base lo exige).
+        for (const f of del("stock_diario")) {
+          const mid = material(f);
+          if (!mid) continue;
+          const ya = (await tx.query("select 1 from stock_diario where planta_id = $1 and fecha = $2 and material_id = $3", [planta.id, fecha, mid])).rows.length > 0;
+          if (ya) { r.yaEstaban.stock_diario++; continue; }
+          r.nuevas.stock_diario++;
+          if (escribir) await tx.query("insert into stock_diario(planta_id, fecha, material_id, m3) values ($1, $2, $3, $4)", [planta.id, fecha, mid, f.m3]);
+        }
       }
 
       // Viajes de cada camion: uno por dia, camion y destino.
