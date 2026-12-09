@@ -54,10 +54,19 @@ const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLow
 /** Clave para reconocer a la misma persona entre exportaciones: sin tildes, mayusculas ni la empresa al final (HSV, Hormiserv). */
 const clavePersona = (nombre: string) => sinTildes(nombre).replace(/( (hsv|hormiserv))+$/, "");
 
-/** Persona ya guardada con ese nombre o con el mismo escrito de otra forma; si hay varias, la que no lleva la empresa. */
+/** Ultimos 10 digitos de un telefono (sin +54 9 ni separadores); null si tiene menos. */
+const claveTelefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : null; };
+
+/** Persona ya guardada con ese nombre, con el mismo escrito de otra forma (si hay varias, la que no lleva la empresa) o, si el autor es un telefono ("+54 9 ..."), la que tiene ese telefono cargado. */
 export async function buscarPersona(db: Db, nombre: string): Promise<string | null> {
   const e = await db.query<{ id: string }>("select id from personas where nombre = $1 limit 1", [nombre]);
   if (e.rows[0]) return e.rows[0].id;
+  const tel = nombre.startsWith("+") ? claveTelefono(nombre) : null;
+  if (tel) {
+    const conTel = (await db.query<{ id: string; telefono: string }>("select id, telefono from personas where telefono is not null order by nombre")).rows;
+    const p = conTel.find((x) => claveTelefono(x.telefono) === tel);
+    if (p) return p.id;
+  }
   const k = clavePersona(nombre);
   const iguales = (await db.query<{ id: string; nombre: string }>("select id, nombre from personas order by nombre")).rows.filter((p) => clavePersona(p.nombre) === k);
   return (iguales.find((p) => sinTildes(p.nombre) === k) ?? iguales[0])?.id ?? null;
