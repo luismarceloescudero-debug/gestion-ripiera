@@ -237,3 +237,18 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Con el chat del 09/12:** 245 filas propuestas (stock 37, producción 63, despachos 34, paradas 24, consumos 32, jornadas 14, viajes 41), 15 avisos y 1 mensaje sin reconocer.
 - **Falta (hito 2, PR aparte porque el 1 ya usa 275 de 300 líneas):** `tools/partes-carga.ts`: elegir la planta (no se adivina: la elige el dueño), crear jornadas con sus horas, escribir todo en una transacción sin duplicar (`stock_diario` único por planta, fecha y material; si la jornada ya tiene filas de esa tabla, no se carga) y `npm run chat partes-cargar <ruta> <planta>`. Viajes a `movimientos` (`origen` = interno, `destino`, `unidad = 'viajes'`). Después: mostrarle al dueño la prueba y esperar su OK antes de escribir en producción.
 - **No rehacer:** no copiar textos del chat a tests. Los tests de `app/` no cargan en un worktree sin `npm ci` dentro de `app/`: no es un fallo del cambio.
+
+## 09/12/2026 - Autor del chat que es un número de teléfono
+- Problema: tras unir en la base la ficha de un número con la persona que tiene ese mismo teléfono cargado, re-simular el chat viejo daba «Nuevos: 98, Personas nuevas: 1»: el importador reconocía a la persona por nombre, no por teléfono, y volver a cargarlo habría duplicado mensajes. Plan: `docs/planes/2026-12-09-autor-por-telefono.md` (`revisar` → `OK`).
+- **Hecho:** `buscarPersona` (`tools/importar-chat.ts`), si el autor empieza con «+», busca la persona con el mismo teléfono comparando los últimos 10 dígitos (sin `+54 9`, espacios ni guiones). Un teléfono con menos de 10 dígitos no se compara. 4 tests con datos inventados («Ana Test», `+54 9 261 555-0101`), vistos en rojo antes del código.
+- **No rehacer:** el chat viejo NO se volvió a cargar (no hacía falta: la simulación da 0 nuevos).
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Línea base (antes del arreglo) | `npm run chat simular datos-reales/chat-whatsapp.txt` | 98 nuevos, 1 persona nueva (el número) |
+| Tests nuevos en rojo | `vitest run tools/importar-chat.test.ts` | 3 fallan, 10 pasan |
+| Tests después | `vitest run tools/importar-chat.test.ts tools/chat-crudo.test.ts` | 20 de 20 |
+| Chat viejo | `npm run chat simular datos-reales/chat-whatsapp.txt` | 499 leídos, 0 nuevos, 0 personas nuevas |
+| Chat de Producción Planta | `npm run chat simular datos-reales/chat-produccion-planta-2026-12-09/produccion-planta.txt` | 95 leídos, 0 nuevos, 0 personas nuevas |
+| Topes | `npm run plan -- medir` | 1/8 archivos, 11/300 líneas (tope del plan: 30) |
