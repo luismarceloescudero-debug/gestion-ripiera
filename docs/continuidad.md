@@ -162,3 +162,18 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Primer plan real: `docs/planes/2026-12-09-skill-ciclo.md`.
 - **PR 14 sin mergear:** GitHub no corrió la CI por un problema de cobro de la cuenta («recent account payments have failed or your spending limit needs to be increased»). En local: tipos OK; todos los tests en verde salvo los dos de `preparar-despliegue` que también fallan en `main` en Windows.
 - **Para el próximo trabajo** (por ejemplo, el redespliegue del bot o Ritmo en Hoy): arrancar con la skill `ciclo`.
+
+## 09/12/2026 - Repo público nuevo (historia privada en `gestion-ripiera-archivo`)
+- **Hecho:** a pedido del dueño el repo pasó a público para tener CI gratis y por la filosofía de código abierto. Como la historia vieja tenía datos reales (ver la sección anterior), no se cambió la visibilidad del repo viejo: se renombró a `gestion-ripiera-archivo` (privado, con toda la historia y los PRs 1 a 15) y se creó `gestion-ripiera` público con `main` en un solo commit (`015713f`). CI en verde en el primer push.
+- PR 14 (skill `ciclo`) y PR 15 (datos inventados) entraron en ese commit y se cerraron en el archivo.
+- En la carpeta local: `origin` es el repo público y `archivo` el viejo. Las ramas viejas (`feat/core-jornada`, `claude/jolly-dewdney-1db4fd`, `claude/video-v3-opus-67f843`, `worktree-demo-*`, `claude/dreamy-liskov-f18555`) siguen la historia vieja y apuntan a `archivo`.
+- **Guardia:** `.git/hooks/pre-push` (local, no versionado) bloquea cualquier push al repo público de una rama que tenga la raíz de la historia vieja (`111626b`).
+- **No rehacer:** no subir ramas viejas a `origin`. Para seguir una de ellas: rama nueva desde `origin/main` y traer los cambios con `git diff archivo/main...<rama> | git apply` o `git cherry-pick`, revisando que no traigan datos reales. Datos personales reales nunca en tests ni en docs.
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Árbol publicado sin los datos reales | `git grep` de los valores viejos y revisión de binarios y planilla | Ninguno; planilla en blanco; sin `datos-reales/` ni `privado/` |
+| CI del repo público | `gh run watch` del primer push | `success` (tipos y todos los tests en Linux) |
+| Guardia anti-fuga | `pre-push` con rama vieja → público, commit nuevo → público, rama vieja → archivo | Bloquea, pasa, pasa |
+| Repo viejo | `gh repo view` | `gestion-ripiera-archivo`, `PRIVATE` |
