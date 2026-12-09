@@ -36,3 +36,5 @@ revoke select on requerimientos from authenticated;
 grant select (id, fecha_objetivo, planta_hormigon, concepto, material, viajes, m3_hormigon, creada_en) on requerimientos to authenticated;
 
 grant execute on function resumen_diario(uuid, date) to authenticated;
+-- Cuenta de toneladas (pura, sin datos): la usa resumen_diario y la puede usar la app.
+grant execute on function tn_de(numeric, text, numeric) to authenticated;

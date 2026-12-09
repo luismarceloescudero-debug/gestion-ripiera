@@ -19,7 +19,7 @@ Fecha: 2026-12-09
   - Stock va a las dos con el mismo valor: es la foto del patio, no se suma entre plantas.
   - Gasoil del generador y agua del regador van una sola vez, a PA07: son consumos del patio y no se pueden contar dos veces.
   - Viajes de camiones (`movimientos`) no tienen planta: una sola vez, como hoy.
-- Toneladas: una palada son 2 m3 y la densidad del esquema del dueño es 1,55 tn/m3 (18.853,6 tn / 12.163,6 m3 en PA07; 8.811,9 / 5.685,1 en PA04): 3,1 tn por palada. La base las calcula sola al guardar (vale también para el bot).
+- Toneladas: una palada son 2 m3 y la densidad del esquema del dueño es 1,55 tn/m3 (18.853,6 tn / 12.163,6 m3 en PA07; 8.811,9 / 5.685,1 en PA04): 3,1 tn por palada. Las tn se calculan al sumar (pedido del dueño: «calcular después en los totales»), no se guardan fila por fila: `tn_de` en la base, usada por `resumen_diario` (vale también para lo que carga el bot). Mostrar la equivalencia en la app y calcularla en Historia es un PR de `app/` aparte, con capturas.
 - Los partes dudosos se cargan solo con lo que apruebe el dueño
 
 | Tope | Máximo |
