@@ -272,3 +272,10 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Publicación | `gh run watch` de «Publicar app web» | Completa |
 | Enlace | `curl -sI https://luismarceloescudero-debug.github.io/gestion-ripiera/` | `HTTP/1.1 200 OK`; capturas: pantalla Ingresar en celular y compu, sin errores |
 | Ingreso con datos reales | — | **Sin verificar**: necesita la clave del dueño |
+
+## 09/12/2026 - Partes diarios, hito 2: la carga en la base
+- Pedido del dueño: «Sí, cargar partes». Plan: `docs/planes/2026-12-09-partes-diarios.md` (hito 2).
+- **Hecho:** `tools/partes-carga.ts` (`cargarPartes`): crea la jornada de la planta elegida si falta (horas del parte de horario, si no 12), escribe stock, producción (en paladas), despachos, paradas, consumos y viajes en una transacción y sin duplicar; con `simular` solo cuenta. CLI: `npm run chat partes <ruta> <planta>` (prueba contra la base) y `partes-cargar <ruta> <planta>`. 8 tests con PGlite vistos en rojo antes del código.
+- **Prueba sin guardar contra la base real (09/12):** chat de Producción Planta (17/11 al 07/12) → 246 filas nuevas y 15 avisos (lo dudoso no se carga). El chat viejo (16/02 al 17/11) → 925 filas pero 467 avisos: no conviene cargarlo sin revisar.
+- **Falta:** que el dueño elija la planta y dé el OK para escribir en producción. La app muestra la producción en toneladas: con paladas, Hoy e Historia van a mostrar 0 tn hasta saber cuántas tn lleva una palada.
+- **No rehacer:** la base estaba vacía de jornadas, producción y stock al 09/12; cargar dos veces no duplica (test y conteo `Ya estaban`).
