@@ -217,6 +217,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Carga hecha** con el OK del dueño («Sí, cargalos», 09/12): 94 mensajes nuevos, 0 personas nuevas; repetirla da 0 nuevos. El chat en la base pasó de 515 a 609 mensajes `importado`.
 - **Falta:** reconocer los partes diarios para pasar los números a sus tablas (stock, producción, despachos, paradas, gasoil); hoy quedan como texto (`importado`).
 - **No rehacer:** no copiar textos del chat a tests; los tests usan «Ana Test HSV» y parecidos.
+- **Persona repetida unida** (pedido del dueño, 09/12): una misma persona tenía dos fichas, una con DNI y otra creada por el chat viejo con la empresa al final del nombre. Sus 57 mensajes pasaron a la ficha con DNI y la repetida se borró (no tenía DNI, teléfono, Telegram ni etiquetas), en una sola transacción y anotado en `cambios_admin`. Volver a simular los dos chats da 0 nuevos y 0 personas nuevas. Nombres en `privado/continuidad.md`.
 
 ### Evidencia (09/12/2026)
 | Qué se probó | Cómo | Resultado |
