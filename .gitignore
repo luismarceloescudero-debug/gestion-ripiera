@@ -14,3 +14,4 @@ privado/
 *.zip
 Chat de WhatsApp*
 .deploy/
+supabase/.temp/
