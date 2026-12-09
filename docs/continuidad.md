@@ -177,3 +177,9 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | CI del repo público | `gh run watch` del primer push | `success` (tipos y todos los tests en Linux) |
 | Guardia anti-fuga | `pre-push` con rama vieja → público, commit nuevo → público, rama vieja → archivo | Bloquea, pasa, pasa |
 | Repo viejo | `gh repo view` | `gestion-ripiera-archivo`, `PRIVATE` |
+
+## 09/12/2026 - Comportamiento de la app según los videos
+- **Hecho:** se miraron `ripiera.mp4`, `app-real.mp4` y `trabajo1-liviano.mp4` (carpeta local `video-ripiera/out/`, fuera de git) con cuadros de `ffmpeg` y el guion de `scripts/preparar*.py`. Spec medible en `docs/specs/comportamiento-app.md`: cada comportamiento con video y segundo, cómo se comprueba (test o captura) y una tabla ya está / distinto / falta con `archivo:línea`. Plan: `docs/planes/2026-12-09-comportamiento-app.md`. No se tocó código.
+- **Las 3 diferencias más importantes:** (1) el bot hace escribir el horario de la parada y vuelve a preguntar la planta en el texto libre; (2) CORREGIR descarta todo en vez de dejar corregir; (3) Hoy no dice «N h produjo · M h paró», no tiene el aviso de datos de ejemplo y el ejemplo usa 10 h y «PC-950». Después: gastos y movimientos (etapa 3).
+- **Falta:** un plan propio (skill `ciclo`) por cada arreglo. Los videos son del 19-20/11: donde chocan con decisiones posteriores (12 h, CF-27, clima y detalle por hora en Hoy) manda la decisión.
+- **No rehacer:** no subir cuadros ni videos al repo; los cuadros se sacan de nuevo con `ffmpeg -vf "fps=1/3,...,tile=6x1"` en el scratchpad.
