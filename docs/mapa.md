@@ -30,6 +30,7 @@ Dónde vive cada pieza y qué hace.
 | `docs/plantillas/plantilla-importacion.xlsx` | Planilla en blanco para completar y mandar con `/importar` |
 | `.claude/skills/ciclo/` | Skill `ciclo`: todo cambio o algo desde cero arranca con un plan de tarea, carriles y criterio de término (topes, frenos, plantilla) |
 | `tools/revisar-plan.ts` | `npm run plan -- revisar <plan.md>` revisa un plan; `npm run plan -- medir` mide el cambio contra los topes (`TOPES`, fuente única) |
+| `docs/specs/comportamiento-app.md` | Cómo debería comportarse la app según los videos de `video-ripiera/out/`, medible, y su comparación con la app de hoy |
 | `docs/planes/` | Un plan por trabajo, `AAAA-MM-DD-<nombre>.md`, con `Estado: hecho` al cerrar |
 | `core/informe-chat.ts` | Informe del chat de WhatsApp como lógica pura y su versión anónima (solo conteos) para la app |
 | `docs/decisiones.md` | Registro de decisiones (del dueño y de Claude) para poder volver a revisarlas |
