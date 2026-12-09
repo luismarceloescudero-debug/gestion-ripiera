@@ -36,6 +36,7 @@ Dónde vive cada pieza y qué hace.
 | `docs/decisiones.md` | Registro de decisiones (del dueño y de Claude) para poder volver a revisarlas |
 | `core/checklist.ts` | Máquina de pasos del checklist con botones |
 | `tools/chat-crudo.ts`, `informe-chat.ts`, `etiquetas.ts`, `chat-cli.ts` | Carga del chat sin IA (con prueba sin guardar: `simular`), informe de conteos y etiquetas de texto libre; se usan con `npm run chat <paso>` (con tests) |
+| `tools/partes.ts` | Reconocedor sin IA de los partes diarios del grupo de producción (stock, paladas, bateas, horario y paradas, gasoil, viajes por camión, agua, asistencia): propone filas y avisa lo dudoso; `npm run chat partes <ruta>` lo muestra sin tocar la base (con tests) |
 | `tools/importar-*.ts` | Importadores de equipos, pesadas y chat de WhatsApp |
 | `tools/configurar-cli.ts` | Comando `npm run configurar <paso>`: aplica la base, despliega el bot y conecta Telegram |
 | `tools/aplicar-sql.ts`, `telegram.ts`, `preparar-despliegue.ts` | Piezas de ese comando (con tests) |
