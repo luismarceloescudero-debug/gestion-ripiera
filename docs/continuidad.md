@@ -189,7 +189,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Hallazgo:** el primer `npm run configurar bot` falló con `status 'INACTIVE'`: Supabase gratis había **pausado** el proyecto `ripiera` por 7 días sin uso. O sea, el bot **no estaba contestando**, no "seguía andando igual". Se restauró por la API de gestión (gratis, sin borrar datos, unos 3 minutos) y el segundo deploy salió bien. El otro proyecto de la cuenta (`gestion-ripiera`) sigue pausado: no se tocó.
 - **Hecho:** función `telegram-bot` desplegada desde `main` (`d67cdd7`) con 23 archivos, secretos cargados, webhook conectado a `@ripiera_bot`.
 - **Prueba en Telegram hecha** por el dueño (09/12, 09:45 hora local): `/jornada` pregunta las horas de la jornada con botones (10, 12 y 14 h) y `/flota` muestra los tipos de equipo con su conteo del día. El bot se llama «arenita» (`@ripiera_bot`); «Planta_Aridos» es otro bot, que no sale de este repo.
-- **Falta (opcional):** el menú de comandos de Telegram está vacío (`getMyCommands` → nada): al tocar «/» no se sugiere ningún comando. El código nunca llama a `setMyCommands`.
+- **Menú de comandos agregado** (pedido del dueño, «Sí»): antes estaba vacío (el código nunca llamaba a `setMyCommands`). Ahora `npm run configurar telegram` lo carga en tres alcances: todos (6 comandos), administradores de grupo (9) y chat del dueño (11). `/importar` y `/invitar` no aparecen en grupos porque tienen datos personales. Los textos están en `MENU` (`tools/telegram.ts`), atados por tipo a `PERMISOS`. Plan: `docs/planes/2026-12-09-menu-comandos-bot.md`. No tocó la función, así que no hubo que redesplegar.
 - **Ojo:** si el bot pasa 7 días sin mensajes, Supabase lo vuelve a pausar. Cómo restaurar: `docs/despliegue.md`, «Si algo falla».
 
 ### Evidencia (09/12/2026)
@@ -203,3 +203,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | `.deploy` al día | `vitest run tools/preparar-despliegue.test.ts` | «.deploy local esta al dia» en verde; 9 de 10 (el de fines de línea falla solo en Windows desde el 20/11) |
 | Sin código nuevo | `npm run plan -- medir` | 0/8 archivos, 0/300 líneas |
 | Bot en Telegram | El dueño manda `/jornada` y `/flota` a @ripiera_bot | Contestan: botones de horas y tipos de equipo |
+| Tests del menú en rojo antes del código | `vitest run tools/telegram.test.ts` sin `MENU` | 5 fallan («is not a function»), 5 pasan |
+| Tests del menú después | `vitest run tools/telegram.test.ts` y `tsc --noEmit` | 11 de 11 en verde, sin errores de tipos |
+| Menú cargado | `npm run configurar telegram` y `getMyCommands` por alcance | 6, 9 y 11 comandos, con `/jornada` y `/flota` primero |
+| Topes del menú | `npm run plan -- medir` | 2/8 archivos, 53/300 líneas (tope del plan: 80) |
