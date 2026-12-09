@@ -188,7 +188,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Pedido del dueño: «redesplegá el bot con la skill ciclo». Plan: `docs/planes/2026-12-09-redespliegue-bot.md` (`revisar` → `OK`).
 - **Hallazgo:** el primer `npm run configurar bot` falló con `status 'INACTIVE'`: Supabase gratis había **pausado** el proyecto `ripiera` por 7 días sin uso. O sea, el bot **no estaba contestando**, no "seguía andando igual". Se restauró por la API de gestión (gratis, sin borrar datos, unos 3 minutos) y el segundo deploy salió bien. El otro proyecto de la cuenta (`gestion-ripiera`) sigue pausado: no se tocó.
 - **Hecho:** función `telegram-bot` desplegada desde `main` (`d67cdd7`) con 23 archivos, secretos cargados, webhook conectado a `@ripiera_bot`.
-- **Falta:** la prueba a mano en Telegram (`/jornada` y `/flota`), pedida al dueño.
+- **Prueba en Telegram hecha** por el dueño (09/12, 09:45 hora local): `/jornada` pregunta las horas de la jornada con botones (10, 12 y 14 h) y `/flota` muestra los tipos de equipo con su conteo del día. El bot se llama «arenita» (`@ripiera_bot`); «Planta_Aridos» es otro bot, que no sale de este repo.
+- **Falta (opcional):** el menú de comandos de Telegram está vacío (`getMyCommands` → nada): al tocar «/» no se sugiere ningún comando. El código nunca llama a `setMyCommands`.
 - **Ojo:** si el bot pasa 7 días sin mensajes, Supabase lo vuelve a pausar. Cómo restaurar: `docs/despliegue.md`, «Si algo falla».
 
 ### Evidencia (09/12/2026)
@@ -201,5 +202,4 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | La función arranca | `POST` sin secreto a la URL del bot | `401 no autorizado` (rechaza a desconocidos) |
 | `.deploy` al día | `vitest run tools/preparar-despliegue.test.ts` | «.deploy local esta al dia» en verde; 9 de 10 (el de fines de línea falla solo en Windows desde el 20/11) |
 | Sin código nuevo | `npm run plan -- medir` | 0/8 archivos, 0/300 líneas |
-
-**No verificado:** que `/jornada` y `/flota` contesten en Telegram (necesita que el dueño escriba al bot).
+| Bot en Telegram | El dueño manda `/jornada` y `/flota` a @ripiera_bot | Contestan: botones de horas y tipos de equipo |
