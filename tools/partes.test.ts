@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsearLineas } from "./importar-chat";
-import { proponer, type Fila } from "./partes";
+import { formatear, proponer, type Fila } from "./partes";
 
 // Datos inventados: nombres "Test" y numeros que no salen del chat real.
 const chat = (...lineas: string[]) => proponer(parsearLineas(lineas.join("\n")));
@@ -30,7 +30,7 @@ describe("stock en m3", () => {
 
   it("un material repetido no se carga y avisa", () => {
     const r = chat("11/03/26 19:00 - Ana Test HSV: Stock materiales", "300m3 arena lavada", "1100m3 6/25", "2100m3 arena lavada");
-    expect(de(r.filas, "stock_diario").map((f) => f.material)).toEqual(["ripio 6/25"]);
+    expect(de(r.filas, "stock_diario").map((f) => "material" in f && f.material)).toEqual(["ripio 6/25"]);
     expect(r.avisos.join("\n")).toMatch(/11\/03.*arena lavada.*repetid/i);
   });
 });
@@ -233,5 +233,18 @@ describe("asistencia y charla", () => {
     const r = chat("12/03/26 19:00 - Ana Test HSV: buenas tardes a todos");
     expect(r.filas).toEqual([]);
     expect(r.sinReconocer).toEqual(["12/03 Ana Test HSV: buenas tardes a todos"]);
+  });
+});
+
+describe("formatear", () => {
+  it("muestra dia por dia lo que se cargaria, la asistencia, los avisos y el total por tabla", () => {
+    const txt = formatear(chat(
+      "11/03/26 19:00 - Ana Test HSV: Stock materiales", "300m3 arena lavada", "1100m3 6/25",
+      "11/03/26 19:01 - Ana Test HSV: Asistencia", "Propio completo",
+      "11/03/26 19:05 - Eli Test HSV: Camión vl 9 20 viajes saranda", "5 viajes acopio", "Total 28 viajes",
+    ));
+    expect(txt).toContain("11/03\n  Stock (m3): arena lavada 300 · ripio 6/25 1100\n  Asistencia (no se guarda): Propio completo");
+    expect(txt).toMatch(/Avisos.*\n.*total 28/);
+    expect(txt).toContain("Filas propuestas: 2 (stock_diario 2)");
   });
 });
