@@ -1,0 +1,41 @@
+// Comando para el chat y las etiquetas. Uso: npm run chat <cargar|informe|etiquetar|etiquetas>
+// Lee DATABASE_URL de .env (que git ignora) y NUNCA la imprime.
+import postgres from "postgres";
+import { parsearEtiquetar } from "./chat-args";
+import { cargarChatCrudo } from "./chat-crudo";
+import type { Db } from "./db";
+import { etiquetar, listarEtiquetas } from "./etiquetas";
+import { formatearInforme, informarChat } from "./informe-chat";
+
+const USO = `Uso: npm run chat <paso>
+  cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
+  informe                                    cuenta lo que hay en el chat
+  etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
+  etiquetas                                  lista las etiquetas`;
+
+async function main(args: string[]) {
+  const [paso, ...resto] = args;
+  if (!paso || !["cargar", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  if (!process.env.DATABASE_URL?.trim()) { console.error("Falta DATABASE_URL en .env"); process.exit(1); }
+  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  const db: Db = { query: async (t, p) => ({ rows: (await sql.unsafe(t, (p ?? []) as never[])) as never[] }) };
+  try {
+    if (paso === "cargar") {
+      const r = await cargarChatCrudo(resto[0] ?? "datos-reales/chat-whatsapp.txt", db);
+      console.log(`Mensajes leídos: ${r.mensajes}. Nuevos: ${r.nuevos}. Personas distintas: ${r.personas.length}.`);
+    } else if (paso === "informe") {
+      console.log(formatearInforme(await informarChat(db)));
+    } else if (paso === "etiquetas") {
+      for (const e of await listarEtiquetas(db)) console.log(`${e.tipo} ${e.destino}: ${e.texto}${e.grupo ? ` [${e.grupo}]` : ""}`);
+    } else {
+      const e = parsearEtiquetar(resto);
+      await etiquetar(db, e.tipo === "equipo" ? { equipo: e.destino } : { persona: e.destino }, e.texto, e.grupo);
+      console.log("Etiqueta guardada.");
+    }
+  } finally { await sql.end(); }
+}
+
+main(process.argv.slice(2)).catch((e: unknown) => {
+  console.error((e instanceof Error ? e.message : "Error inesperado.").replace(/postgres(ql)?:\/\/\S+/g, "<url>"));
+  process.exit(1);
+});

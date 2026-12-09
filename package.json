@@ -1,0 +1,22 @@
+{
+  "name": "gestion-ripiera",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tipos": "tsc --noEmit",
+    "configurar": "tsx --env-file=.env tools/configurar-cli.ts",
+    "chat": "tsx --env-file=.env tools/chat-cli.ts",
+    "plan": "tsx tools/revisar-plan.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@types/node": "^26.6.6",
+    "postgres": "^4.1.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
+  }
+}

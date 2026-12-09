@@ -1,0 +1,116 @@
+import { estadoCarga, topeGuiaTn, type EstadoCarga } from "../../../core/tn";
+import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/informe-chat";
+import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
+
+export type Planta = { id: string; nombre: string };
+export type ResumenDia = {
+  horas_jornada: number; horas_produccion: number; horas_parada: number;
+  paradas_por_motivo: Record<string, number>;
+  tn_producidas: number; tn_previstas: number;
+  stock: { material: string; m3: number | null; tn: number | null }[];
+  roturas_abiertas: { equipo: string; estado: string; desde: string }[];
+};
+export type EstadoEquipo = "operativo" | "en_reparacion" | "fuera_de_servicio";
+export type EquipoFila = {
+  id: string; interno: string; tipo: string; marca: string | null; modelo: string | null;
+  dominio: string | null; ubicacion: string | null; estado: EstadoEquipo;
+};
+export type PesadaDb = { numero: number; producto: string; patente: string; chofer: string; neto_kg: number; apertura: string };
+export type GuiaDb = { patente: string; ejes: 5 | 6; fecha: string };
+export type PesadaFila = {
+  numero: number; producto: string; patente: string; chofer: string; netoKg: number; apertura: string;
+  ejes: 5 | 6 | null; tope: number | null; estado: EstadoCarga | "sin_guia";
+};
+export type RevisarFila = { id: string; texto: string; recibido_en: string; confianza: number | null };
+export type ProduccionDia = { fecha: string; tn: number };
+/** Una carga hecha sobre un equipo desde el bot (/flota). */
+export type RegistroDb = { equipo_id: string; fecha: string; tipo: string; cantidad: number | null; servicio: string | null; km: number | null; horas: number | null; creada_en: string };
+export type FlotaFila = {
+  id: string; interno: string; tipo: string; hoy: boolean; ultimaCarga: string | null;
+  ultimoKm: number | null; ultimasHoras: number | null; ultimoService: { servicio: string; fecha: string } | null;
+};
+export type ParadaMotivo = { motivo: string; horas: number };
+/** Filas tal como llegan de la base (los numeric pueden venir como texto). */
+type Num = number | string | null;
+export type RequerimientoDb = { planta_hormigon: string; concepto: "requerido" | "en_planta"; material: string | null; viajes: Num; m3_hormigon: Num; creada_en: string };
+export type RecetaDb = { material: string; m3_por_m3: number | string };
+export type ProduccionDiaDb = { material: string; cantidad: number | string; unidad: string };
+export type MensajeChatDb = { texto: string; recibido_en: string; persona_id: string | null };
+
+/** Todo lo que la app lee. Tiene dos implementaciones: Supabase y datos de ejemplo. */
+export interface Consultas {
+  plantas(): Promise<Planta[]>;
+  resumenDia(plantaId: string, fecha: string): Promise<ResumenDia>;
+  produccionPorDia(plantaId: string, desde: string, hasta: string): Promise<ProduccionDia[]>;
+  paradasPorMotivo(plantaId: string, desde: string, hasta: string): Promise<ParadaMotivo[]>;
+  equipos(filtro?: { ubicacion?: string; soloConProblemas?: boolean }): Promise<EquipoFila[]>;
+  pesadas(dia: string): Promise<PesadaFila[]>;
+  aRevisar(): Promise<RevisarFila[]>;
+  flota(): Promise<FlotaFila[]>;
+  /** Lo que informaron las plantas de hormigon para ese dia, con los viajes calculados y comparados con lo producido. */
+  requerimiento(fecha: string): Promise<DiaRequerimiento>;
+  /** Informe del chat de WhatsApp, solo con cantidades (sin nombres ni textos). */
+  chat(): Promise<InformeAnonimo>;
+}
+
+const aNum = (v: Num): number | null => (v === null ? null : Number(v));
+
+export function armarRequerimientoDia(reqs: RequerimientoDb[], recetas: RecetaDb[], produccion: ProduccionDiaDb[]): DiaRequerimiento {
+  return armarDia(
+    reqs.map((r) => ({ planta: r.planta_hormigon, concepto: r.concepto, material: r.material, viajes: aNum(r.viajes), m3Hormigon: aNum(r.m3_hormigon), creada: r.creada_en })),
+    recetas.map((r) => ({ material: r.material, m3PorM3: Number(r.m3_por_m3) })),
+    produccion.map((p) => ({ material: p.material, cantidad: Number(p.cantidad), unidad: p.unidad })),
+  );
+}
+
+/** El autor entra como id (no como nombre) y se descarta al anonimizar: la app solo muestra cantidades. */
+export function armarChat(mensajes: MensajeChatDb[], internos: string[]): InformeAnonimo {
+  return anonimizar(armarInforme(mensajes.map((m) => ({ texto: m.texto, recibido_en: m.recibido_en, autor: m.persona_id })), internos));
+}
+
+/** Cruza cada pesada con la guia de su patente (la mas reciente que no sea posterior) y la compara con el tope por ejes. */
+export function armarPesadas(pesadas: PesadaDb[], guias: GuiaDb[]): PesadaFila[] {
+  return pesadas.map((p) => {
+    const dia = p.apertura.slice(0, 10);
+    const g = guias
+      .filter((x) => x.patente.toUpperCase() === p.patente.toUpperCase() && x.fecha <= dia)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+    const base = { numero: p.numero, producto: p.producto, patente: p.patente, chofer: p.chofer, netoKg: p.neto_kg, apertura: p.apertura };
+    return g
+      ? { ...base, ejes: g.ejes, tope: topeGuiaTn(g.ejes), estado: estadoCarga(p.neto_kg, g.ejes) }
+      : { ...base, ejes: null, tope: null, estado: "sin_guia" as const };
+  });
+}
+
+/** Estado de la flota: por equipo, si tuvo carga hoy, la ultima carga, el ultimo km y horas y el ultimo service. Ordenado por tipo e interno. */
+export function armarFlota(equipos: { id: string; interno: string; tipo: string }[], registros: RegistroDb[], hoyFecha: string): FlotaFila[] {
+  const reciente = (a: RegistroDb, b: RegistroDb) => b.fecha.localeCompare(a.fecha) || b.creada_en.localeCompare(a.creada_en);
+  return equipos
+    .map((e): FlotaFila => {
+      const mios = registros.filter((r) => r.equipo_id === e.id).sort(reciente);
+      const km = mios.find((r) => r.km !== null);
+      const horas = mios.find((r) => r.horas !== null);
+      const service = mios.find((r) => r.tipo === "service" && r.servicio);
+      return {
+        id: e.id, interno: e.interno, tipo: e.tipo, hoy: mios.some((r) => r.fecha === hoyFecha), ultimaCarga: mios[0]?.fecha ?? null,
+        ultimoKm: km?.km ?? null, ultimasHoras: horas?.horas ?? null,
+        ultimoService: service ? { servicio: service.servicio!, fecha: service.fecha } : null,
+      };
+    })
+    .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.interno.localeCompare(b.interno));
+}
+
+/** Trae todas las filas de una consulta por paginas (Supabase devuelve como maximo 1000 por pedido). Corta cuando una pagina viene incompleta o al llegar al maximo. */
+export async function traerTodo<T>(pedir: (desde: number, hasta: number) => Promise<T[]>, tam = 1000, maxPaginas = 20): Promise<T[]> {
+  const todo: T[] = [];
+  for (let i = 0; i < maxPaginas; i++) {
+    const fila = await pedir(i * tam, i * tam + tam - 1);
+    todo.push(...fila);
+    if (fila.length < tam) break;
+  }
+  return todo;
+}
+
+/** Fecha de hoy (YYYY-MM-DD) en hora de Mendoza. */
+export const hoy = (ahora = new Date()): string =>
+  new Date(ahora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);

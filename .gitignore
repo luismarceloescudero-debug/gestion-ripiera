@@ -1,0 +1,16 @@
+.env
+.env.*
+datos-reales/
+node_modules/
+.superpowers/
+.expo/
+dist/
+video-ripiera/out/
+video-ripiera/cuadros/
+video-ripiera/node_modules/
+*.mp4
+privado/
+!.env.example
+*.zip
+Chat de WhatsApp*
+.deploy/

@@ -1,0 +1,92 @@
+import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, type Consultas, type RegistroDb, type EquipoFila, type GuiaDb, type PesadaDb } from "./consultas";
+
+// Datos de EJEMPLO inventados para ver la app sin base de datos. No son datos reales.
+const PLANTAS = [
+  { id: "demo-tecmaq", nombre: "Tecmaq" },
+  { id: "demo-dibaco", nombre: "Dibaco" },
+  { id: "demo-lavado", nombre: "Lavado de arena" },
+];
+
+const EQUIPOS: EquipoFila[] = [
+  { id: "1", interno: "CINTA DE LAVADO", tipo: "PLANTA", marca: null, modelo: null, dominio: null, ubicacion: "San Juan", estado: "en_reparacion" },
+  { id: "2", interno: "PC-950", tipo: "PALA CARGADORA FRONTAL SOBRE RUEDAS", marca: "CAT", modelo: "950", dominio: null, ubicacion: "San Juan", estado: "fuera_de_servicio" },
+  { id: "3", interno: "BA-05", tipo: "BATEA", marca: "GUERRA", modelo: "AG/SR/BSCG", dominio: "AAA111", ubicacion: "Mendoza", estado: "operativo" },
+  { id: "4", interno: "BA-14", tipo: "BATEA", marca: "RANDON", modelo: "SR.BA.03", dominio: "BBB222", ubicacion: "Mendoza", estado: "operativo" },
+  { id: "5", interno: "GE-03", tipo: "GRUPO ELECTROGENO", marca: null, modelo: null, dominio: null, ubicacion: "San Juan", estado: "operativo" },
+];
+
+const PESADAS: PesadaDb[] = [
+  { numero: 90001, producto: "RIPIO 06/20", patente: "AAA111", chofer: "Juan Perez", neto_kg: 30780, apertura: "2026-11-17T10:41:00-03:00" },
+  { numero: 90002, producto: "ARENA LAVADA", patente: "BBB222", chofer: "Ana Gomez", neto_kg: 41900, apertura: "2026-11-17T11:05:00-03:00" },
+  { numero: 90003, producto: "RIPIO 06/20", patente: "CCC333", chofer: "Luis Sosa", neto_kg: 45600, apertura: "2026-11-17T12:30:00-03:00" },
+  { numero: 90004, producto: "ESTABILIZADO", patente: "DDD444", chofer: "Paz Ruiz", neto_kg: 36200, apertura: "2026-11-17T14:10:00-03:00" },
+];
+const GUIAS: GuiaDb[] = [
+  { patente: "AAA111", ejes: 5, fecha: "2026-11-01" },
+  { patente: "BBB222", ejes: 5, fecha: "2026-11-01" },
+  { patente: "CCC333", ejes: 6, fecha: "2026-11-01" },
+];
+
+const dias = (desde: string, hasta: string): string[] => {
+  const out: string[] = [];
+  for (let t = Date.parse(`${desde}T12:00:00Z`); t <= Date.parse(`${hasta}T12:00:00Z`); t += 86400000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+};
+
+export const consultasDemo: Consultas = {
+  async plantas() { return PLANTAS; },
+  async resumenDia() {
+    return {
+      horas_jornada: 10, horas_produccion: 6, horas_parada: 4,
+      paradas_por_motivo: { clima: 3, rotura: 1 },
+      tn_producidas: 1850, tn_previstas: 2200,
+      stock: [{ material: "arena lavada", m3: 850, tn: null }, { material: "ripio 6/25", m3: 3700, tn: null }, { material: "arena comun", m3: 2200, tn: null }],
+      roturas_abiertas: [{ equipo: "CINTA DE LAVADO", estado: "en_reparacion", desde: "2026-11-17T16:00:00-03:00" }, { equipo: "PC-950", estado: "fuera_de_servicio", desde: "2026-11-16T08:00:00-03:00" }],
+    };
+  },
+  async produccionPorDia(_p, desde, hasta) {
+    return dias(desde, hasta).map((fecha, i) => ({ fecha, tn: 1200 + ((i * 337) % 1100) }));
+  },
+  async paradasPorMotivo() {
+    return [{ motivo: "clima", horas: 18 }, { motivo: "rotura", horas: 9.5 }, { motivo: "cambio_mallas", horas: 6 }, { motivo: "mantenimiento", horas: 4 }];
+  },
+  async equipos(filtro) {
+    return EQUIPOS.filter((e) => (!filtro?.ubicacion || e.ubicacion === filtro.ubicacion) && (!filtro?.soloConProblemas || e.estado !== "operativo"));
+  },
+  async pesadas() { return armarPesadas(PESADAS, GUIAS); },
+  async flota() {
+    const hoyFecha = hoy();
+    const r = (equipo: string, tipo: string, extra: Partial<RegistroDb> = {}): RegistroDb => ({ equipo_id: equipo, fecha: hoyFecha, tipo, cantidad: null, servicio: null, km: null, horas: null, creada_en: `${hoyFecha}T12:00:00Z`, ...extra });
+    return armarFlota(EQUIPOS, [
+      r(EQUIPOS[0].id, "combustible", { cantidad: 120 }), r(EQUIPOS[0].id, "lectura", { km: 85000, horas: 3200 }),
+      r(EQUIPOS[1]?.id ?? EQUIPOS[0].id, "service", { servicio: "Frenos", fecha: "2026-11-10" }),
+    ], hoyFecha);
+  },
+  async requerimiento(fecha) {
+    // Datos inventados (no son las recetas reales): una planta pide 300 m3 de hormigon y otra 80.
+    const creada = `${fecha}T00:00:00Z`;
+    return armarRequerimientoDia(
+      [
+        { planta_hormigon: "Hormigonera Norte (ejemplo)", concepto: "requerido", material: null, viajes: null, m3_hormigon: 300, creada_en: creada },
+        { planta_hormigon: "Hormigonera Sur (ejemplo)", concepto: "requerido", material: null, viajes: null, m3_hormigon: 80, creada_en: creada },
+        { planta_hormigon: "Hormigonera Sur (ejemplo)", concepto: "en_planta", material: "granza", viajes: 4, m3_hormigon: null, creada_en: creada },
+      ],
+      [{ material: "Arena lavada", m3_por_m3: 0.5 }, { material: "Ripio 6/30", m3_por_m3: 0.7 }, { material: "granza", m3_por_m3: 0.2 }],
+      fecha <= hoy() ? [{ material: "arena lavada", cantidad: 9, unidad: "bateas" }, { material: "ripio 6/30", cantidad: 160, unidad: "m3" }] : [],
+    );
+  },
+  async chat() {
+    // Mensajes inventados, solo para ver la pantalla.
+    const m = (texto: string, dia: string, persona: string | null) => ({ texto, recibido_en: `${dia}T13:00:00Z`, persona_id: persona });
+    return armarChat([
+      m("salen 5 bateas con la BA-05", "2026-10-02", "a"), m("paro por lluvia", "2026-10-02", "b"), m("hormigon para manana", "2026-10-03", "a"),
+      m("stock de arena 800", "2026-11-03", "c"), m("se rompio la BA-14", "2026-11-04", "a"), m("cargue 120 litros", "2026-11-04", "b"),
+    ], EQUIPOS.map((e) => e.interno));
+  },
+  async aRevisar() {
+    return [
+      { id: "r1", texto: "Planta tecmaq sin produccion por cambio de mallas", recibido_en: "2026-11-17T18:00:00-03:00", confianza: 0.5 },
+      { id: "r2", texto: "Cat 950 fuera de servicio desde el comienzo del turno (filtros)", recibido_en: "2026-11-16T10:47:00-03:00", confianza: 0.6 },
+    ];
+  },
+};

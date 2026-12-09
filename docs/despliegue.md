@@ -1,0 +1,52 @@
+# Puesta en marcha: Supabase y Telegram
+
+Estado: el código está probado con datos de ejemplo. Falta conectarlo a un Supabase real y a Telegram. Los pasos con 👤 los hacés vos (cuentas y claves); los que dicen ⚙️ se corren con un solo comando y no muestran ninguna clave.
+
+**Regla de oro:** las claves van **solo** en el archivo `.env` (git lo ignora). Nunca en el chat, en el repo ni en una captura.
+
+## A. Supabase (la base de datos)
+
+1. 👤 Entrá a supabase.com, creá la cuenta y un proyecto nuevo (nombre `ripiera`, región cercana, y **guardá la contraseña de la base**).
+2. 👤 Apagá el registro abierto: *Authentication → Sign In / Providers → Email* → desactivá **Allow new users to sign up**. Si queda prendido, cualquiera que consiga la clave pública puede registrarse y leer todo.
+3. 👤 Copiá `.env.example` a `.env` y completá:
+   - `SUPABASE_PROJECT_REF`: *Project Settings → General → Reference ID*.
+   - `DATABASE_URL`: botón *Connect* → *Session pooler* → URI (reemplazá `[YOUR-PASSWORD]` por la contraseña del paso 1).
+   - `SUPABASE_ACCESS_TOKEN`: supabase.com/dashboard/account/tokens → *Generate new token*.
+4. ⚙️ `npm run configurar base` — crea las tablas, los datos iniciales y las reglas de acceso. Se puede repetir: no vuelve a aplicar lo que ya está.
+5. 👤 En *Authentication → Users* creá a mano los usuarios de la app (mail y clave). Sin usuario no se ve ningún dato.
+
+## B. Telegram (el bot)
+
+1. 👤 En Telegram hablale a **@BotFather**: `/newbot` → poné nombre y usuario → guardá el **token** en `.env` (`TELEGRAM_BOT_TOKEN`).
+2. 👤 A @BotFather: `/setprivacy` → elegí tu bot → **Disable**. Sin esto, en un grupo el bot no recibe mensajes comunes como "190" y el checklist se traba.
+3. 👤 Hablale a **@userinfobot**, te contesta tu ID numérico → guardalo en `.env` como `TELEGRAM_ADMIN_CHAT_ID`. Esa persona aprueba a los demás.
+4. 👤 Creá un grupo de prueba de Telegram y agregá al bot.
+5. 👤 Elegí quién interpreta los mensajes escritos (alcanza con uno):
+   - **Claude** (por defecto): clave en console.anthropic.com → *API keys* → `.env` como `ANTHROPIC_API_KEY` (con `LLM_PROVIDER=claude`).
+   - **DeepSeek**: clave en platform.deepseek.com → *API keys* → `.env` como `DEEPSEEK_API_KEY`, y poné `LLM_PROVIDER=deepseek`. Opcional: `LLM_MODEL` con el nombre del modelo (si queda vacío usa `deepseek-chat`). Tené en cuenta que los textos de los reportes viajan a los servidores del proveedor que elijas.
+6. ⚙️ `npm run configurar secreto` — genera el secreto del webhook.
+7. ⚙️ `npm run configurar revisar` — te dice qué valores faltan, sin mostrarlos.
+8. ⚙️ `npm run configurar bot` — despliega el bot en Supabase y le carga sus claves.
+9. ⚙️ `npm run configurar telegram` — comprueba el token y conecta Telegram con el bot.
+
+## C. Probar
+
+1. En el grupo de prueba cada persona toca `/start`. El bot la vincula por nombre **pero no la habilita**: el administrador recibe un mensaje con los botones **Habilitar** y **Rechazar**.
+2. Ya habilitada: `/jornada` (checklist con botones), un texto libre como "ripio 17 bateas quedaron 5", y `/cancelar`.
+3. Datos de arranque: equipos y pesadas con `tools/importar-equipos.ts` y `importar-pesadas.ts` (los Excel van en `datos-reales/`, que git ignora). El chat de WhatsApp se carga **sin IA** con `npm run chat cargar` (por defecto `datos-reales/chat-whatsapp.txt`; se puede repetir sin duplicar) y se mira con `npm run chat informe`. Para interpretarlo con IA después, `tools/importar-chat.ts` necesita la clave del proveedor.
+   - Etiquetas de texto libre: `npm run chat etiquetar equipo "TR-18" "CONJUNTO HABITUAL 5 EJES 2+3" "TR18+BA15"` (el grupo es el cuarto argumento, opcional; npm no deja pasar `--grupo`), `npm run chat etiquetar persona "<nombre>" "CHOFER"` y `npm run chat etiquetas` para listarlas.
+   - `npm run configurar base` vuelve a aplicar `politicas.sql` cada vez: así toda tabla nueva queda protegida.
+4. App: copiá `app/.env.example` a `app/.env` con la URL y la clave *anon* de Supabase (*Project Settings → API*) y corré `cd app && npx expo start --web`. Sin esos valores muestra datos de ejemplo.
+5. **/flota** (desde el 19/11): en el grupo de prueba escribí `/flota` → elegís el tipo → el equipo → combustible, aceite, service, km y horas, o rotura → "↩ Volver a flota" para cargar otro. Mismo checklist de siempre con `/jornada`. La app suma la pestaña **Flota** (solo lectura).
+6. **/editar** (desde el 19/11, solo administradores): `/editar` → Servicios, Choferes y personal, Equipos o Etiquetas → elegís uno o **➕ Agregar** → cada cambio pide **SÍ / CORREGIR**. `/asignar administrador <DNI o nombre>` y `/quitar administrador <DNI o nombre>` designan o sacan administradores (el dueño y los administradores del grupo de Telegram ya lo son). Los DNI y teléfonos cargalos por el chat privado con el bot, no en el grupo. Cada cambio queda en la tabla `cambios_admin` (antes y después). **Administrador del grupo:** para que quien figure como administrador del grupo de Telegram pueda usar `/editar`, agregá el bot al grupo, escribí `/chatid` en el grupo, copiá ese número a `.env` como `TELEGRAM_GROUP_CHAT_ID` y corré `npm run configurar bot`. Sin eso, solo valen el dueño y los designados con `/asignar`.
+7. **Requerimiento de plantas de hormigón** (desde el 19/11): sumá al grupo a las plantas de hormigón (cada una con `/start` y habilitada como siempre). Al final del día escriben, por ejemplo: "Mañana tiro 300 m3 de hormigón. Tengo 5 viajes de granza". El bot lo muestra y pide **SÍ / CORREGIR**; no pregunta "¿de qué planta?" (eso es de las plantas de la ripiera). **Antes**, cargá las recetas: `/editar` → Recetas de hormigón → ➕ Agregar → material y cuántos m3 de ese material lleva cada m3 de hormigón (por ejemplo Arena lavada, 0,5). Sin recetas el bot guarda los m3 pero avisa que no calculó viajes. `/requerimiento` muestra el de hoy contra lo producido y el de mañana. La app suma las pestañas **Hormigón** (requerimiento vs. producción) y **Chat** (resumen del chat de WhatsApp, solo conteos). Para probar la app sin Supabase: `cd app`, `EXPO_PUBLIC_DEMO=1 node node_modules/expo/bin/cli export --platform web --output-dir <carpeta>` y servir esa carpeta (se probó el 19/11: las pantallas nuevas se ven con datos de ejemplo).
+8. **/importar e invitaciones** (desde el 19/11, solo administradores y solo por el chat privado con el bot): completá la planilla (`docs/plantillas/plantilla-importacion.xlsx`, o la que armó el proyecto con la base actual) → mandásela al bot con el texto `/importar` como leyenda del archivo → el bot muestra qué va a hacer (nuevos, actualizados, errores con número de fila) → **SÍ** aplica todo o nada. Las personas con `Invitar = SI` y sin Telegram reciben un código: el bot te da un enlace por persona (si cargaste su teléfono, abre WhatsApp con el mensaje listo; si no, el enlace de Telegram para mandárselo vos). Quien toca el enlace y "Iniciar" queda vinculado y habilitado sin que tengas que aprobar. Cada enlace sirve una vez y vence a los 7 días; `/invitar <DNI o nombre>` genera uno nuevo. **Borrá la planilla y los mensajes con enlaces del chat cuando termines** (tienen DNI y teléfonos). Opcional: `TELEGRAM_BOT_USERNAME` en `.env` (si falta, el bot lo averigua solo).
+9. Dos semanas de uso en el grupo de prueba, mirando "A revisar", antes de pasar al grupo real.
+
+## Si algo falla
+
+- `npm run configurar revisar` dice qué falta.
+- El bot se despliega desde `.deploy/` (carpeta generada que copia `core/` adentro de la función; no se versiona).
+- **Sin probar todavía en Deno** (no está instalado acá): si el despliegue o el primer mensaje fallan, lo más probable es un detalle de `index.ts` o de los imports. Pasame el mensaje de error (sin claves) y lo arreglo.
+- Volver atrás: el código con `git revert`; la base con una migración nueva.
+- Tests: `npx vitest run` (usa una base en memoria, no necesita Docker ni Supabase).

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripiera: 3 mejoras de cómo está armado el bot</title>
+<style>
+  :root { --fondo:#f7f4ee; --tinta:#1f1d1a; --suave:#5f5a52; --malo:#c2410c; --bueno:#15803d; --caja:#fff; --borde:#d6cfc2; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#16140f; --tinta:#f1ece2; --suave:#b5ad9f; --malo:#fb923c; --bueno:#4ade80; --caja:#24211b; --borde:#3d382f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:17px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; line-height:1.2; margin: 8px 0 6px; }
+  .bajada { color: var(--suave); margin: 0 0 24px; }
+  section { background: var(--caja); border:1px solid var(--borde); border-radius: 14px; padding: 18px 16px; margin: 0 0 20px; }
+  h2 { font-size: 1.25rem; margin: 0 0 6px; }
+  .num { display:inline-block; width:1.7em; height:1.7em; border-radius:50%; background:var(--tinta); color:var(--fondo); text-align:center; font-size:.9em; line-height:1.7em; margin-right:6px; }
+  .que { font-weight: 600; margin: 0 0 10px; }
+  .ayuda { margin: 0 0 14px; }
+  .dibujos { display:grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .dibujos { grid-template-columns: 1fr 1fr; } }
+  figure { margin:0; border:1px dashed var(--borde); border-radius:10px; padding:10px; }
+  figcaption { font-weight:700; font-size:.95rem; margin-bottom:6px; }
+  figcaption.antes { color: var(--malo); } figcaption.despues { color: var(--bueno); }
+  svg { width:100%; height:auto; display:block; }
+  svg text { fill: var(--tinta); font: 13px system-ui, sans-serif; }
+  svg .caja { fill: var(--fondo); stroke: var(--suave); stroke-width:1.5; }
+  svg .mala { fill: none; stroke: var(--malo); stroke-width:2; }
+  svg .buena { fill: none; stroke: var(--bueno); stroke-width:2; }
+  svg .flecha { stroke: var(--suave); stroke-width:1.5; fill:none; marker-end:url(#punta); }
+  svg .rojo { fill: var(--malo); } svg .verde { fill: var(--bueno); }
+  .orden { color: var(--suave); font-size:.95rem; }
+  footer { color: var(--suave); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Bot de la ripiera: 3 mejoras de cómo está armado por dentro</h1>
+<p class="bajada">03/12/2026. Ninguna cambia lo que ve el chofer hoy. Hacen que el bot sea más seguro y que agregarle cosas nuevas sea más rápido y con menos errores. Se hacen en este orden, una por vez.</p>
+
+<svg width="0" height="0" aria-hidden="true"><defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a8276"/></marker></defs></svg>
+
+<section>
+<h2><span class="num">1</span>Una sola “libreta” para la conversación</h2>
+<p class="que">Todo lo que el bot recuerda de cada charla (en qué paso va, qué botón ya se tocó, cuándo vence) pasa a vivir en un solo lugar.</p>
+<p class="ayuda"><b>Cómo te ayuda:</b> hoy esas reglas están repartidas en 31 lugares del archivo central del bot. Por eso pasaron cosas como el “doble toque” que guardaba dos veces. Con una sola libreta, la regla se escribe y se prueba una vez, y el chofer no ve datos repetidos ni conversaciones que se cortan solas.</p>
+<div class="dibujos">
+<figure><figcaption class="antes">Antes</figcaption>
+<svg viewBox="0 0 340 200" role="img" aria-label="Antes: cada parte del bot lee y escribe la memoria por su cuenta">
+  <rect class="caja" x="10" y="10" width="90" height="36" rx="6"/><text x="55" y="33" text-anchor="middle">Parte del día</text>
+  <rect class="caja" x="125" y="10" width="90" height="36" rx="6"/><text x="170" y="33" text-anchor="middle">/flota</text>
+  <rect class="caja" x="240" y="10" width="90" height="36" rx="6"/><text x="285" y="33" text-anchor="middle">/editar</text>
+  <rect class="caja" x="60" y="80" width="90" height="36" rx="6"/><text x="105" y="103" text-anchor="middle">/importar</text>
+  <rect class="caja" x="190" y="80" width="90" height="36" rx="6"/><text x="235" y="103" text-anchor="middle">botones</text>
+  <rect class="caja" x="110" y="150" width="120" height="40" rx="6"/><text x="170" y="175" text-anchor="middle">memoria (base)</text>
+  <path class="mala" d="M55 46 L150 150"/><path class="mala" d="M170 46 L170 150"/><path class="mala" d="M285 46 L190 150"/>
+  <path class="mala" d="M105 116 L150 150"/><path class="mala" d="M235 116 L195 150"/>
+  <text x="250" y="150" class="rojo">31 accesos</text>
+</svg></figure>
+<figure><figcaption class="despues">Después</figcaption>
+<svg viewBox="0 0 340 200" role="img" aria-label="Después: todas las partes pasan por una sola libreta">
+  <rect class="caja" x="10" y="10" width="90" height="36" rx="6"/><text x="55" y="33" text-anchor="middle">Parte del día</text>
+  <rect class="caja" x="125" y="10" width="90" height="36" rx="6"/><text x="170" y="33" text-anchor="middle">/flota</text>
+  <rect class="caja" x="240" y="10" width="90" height="36" rx="6"/><text x="285" y="33" text-anchor="middle">/editar</text>
+  <rect class="caja" x="70" y="78" width="200" height="40" rx="8" stroke-width="2.5" style="stroke:var(--bueno)"/><text x="170" y="103" text-anchor="middle"><tspan font-weight="700">Libreta</tspan> (vence, doble toque)</text>
+  <rect class="caja" x="110" y="150" width="120" height="40" rx="6"/><text x="170" y="175" text-anchor="middle">memoria (base)</text>
+  <path class="flecha" d="M55 46 L120 78"/><path class="flecha" d="M170 46 L170 78"/><path class="flecha" d="M285 46 L220 78"/>
+  <path class="buena" d="M170 118 L170 150"/>
+  <text x="250" y="140" class="verde">1 entrada</text>
+</svg></figure>
+</div>
+</section>
+
+<section>
+<h2><span class="num">2</span>Un solo portero para los comandos</h2>
+<p class="que">Cada comando (/editar, /importar, /flota…) se anota en una tabla que dice quién lo puede usar y si va solo por chat privado. Un portero la lee y deja pasar o no.</p>
+<p class="ayuda"><b>Cómo te ayuda:</b> hoy el “¿es administrador?” se pregunta a mano en 4 lugares. Si mañana se agrega un comando y alguien se olvida la pregunta, cualquier chofer podría editar datos. Con el portero, olvidarse no es posible: el comando nuevo no anda hasta que dice quién lo usa. Además, agregar un comando nuevo es una fila más.</p>
+<div class="dibujos">
+<figure><figcaption class="antes">Antes</figcaption>
+<svg viewBox="0 0 340 190" role="img" aria-label="Antes: cada comando tiene su propia puerta y una puede quedar abierta">
+  <rect class="caja" x="120" y="10" width="100" height="34" rx="6"/><text x="170" y="32" text-anchor="middle">mensaje</text>
+  <rect class="caja" x="10" y="110" width="74" height="34" rx="6"/><text x="47" y="132" text-anchor="middle">/editar</text>
+  <rect class="caja" x="94" y="110" width="74" height="34" rx="6"/><text x="131" y="132" text-anchor="middle">/importar</text>
+  <rect class="caja" x="178" y="110" width="74" height="34" rx="6"/><text x="215" y="132" text-anchor="middle">/asignar</text>
+  <rect class="caja" x="262" y="110" width="70" height="34" rx="6" style="stroke:var(--malo);stroke-dasharray:4 3"/><text x="297" y="132" text-anchor="middle">¿nuevo?</text>
+  <path class="flecha" d="M150 44 L50 108"/><path class="flecha" d="M162 44 L131 108"/><path class="flecha" d="M178 44 L213 108"/><path class="flecha" d="M192 44 L295 108"/>
+  <text x="20" y="90" class="rojo">🔒</text><text x="110" y="90" class="rojo">🔒</text><text x="210" y="90" class="rojo">🔒</text><text x="268" y="90" class="rojo">¿🔒?</text>
+  <text x="170" y="175" text-anchor="middle" class="rojo">4 candados a mano; uno olvidado = puerta abierta</text>
+</svg></figure>
+<figure><figcaption class="despues">Después</figcaption>
+<svg viewBox="0 0 340 190" role="img" aria-label="Después: un portero lee la tabla de permisos antes de cada comando">
+  <rect class="caja" x="120" y="6" width="100" height="32" rx="6"/><text x="170" y="27" text-anchor="middle">mensaje</text>
+  <rect class="caja" x="70" y="56" width="200" height="40" rx="8" stroke-width="2.5" style="stroke:var(--bueno)"/><text x="170" y="81" text-anchor="middle"><tspan font-weight="700">Portero</tspan> + tabla de permisos</text>
+  <rect class="caja" x="10" y="120" width="74" height="34" rx="6"/><text x="47" y="142" text-anchor="middle">/editar</text>
+  <rect class="caja" x="94" y="120" width="74" height="34" rx="6"/><text x="131" y="142" text-anchor="middle">/importar</text>
+  <rect class="caja" x="178" y="120" width="74" height="34" rx="6"/><text x="215" y="142" text-anchor="middle">/asignar</text>
+  <rect class="caja" x="262" y="120" width="70" height="34" rx="6"/><text x="297" y="142" text-anchor="middle">nuevo</text>
+  <path class="flecha" d="M170 38 L170 56"/>
+  <path class="flecha" d="M120 96 L50 118"/><path class="flecha" d="M150 96 L131 118"/><path class="flecha" d="M190 96 L213 118"/><path class="flecha" d="M230 96 L295 118"/>
+  <text x="170" y="180" text-anchor="middle" class="verde">1 candado que no se puede olvidar</text>
+</svg></figure>
+</div>
+</section>
+
+<section>
+<h2><span class="num">3</span>El parte del día en su propia “caja”, como /flota y /editar</h2>
+<p class="que">Las preguntas del parte del día (checklist, ¿de qué planta?, ¿a qué hora?, ¿está bien?) salen del archivo central y pasan a su propio módulo, con la misma forma que ya tienen /flota y /editar.</p>
+<p class="ayuda"><b>Cómo te ayuda:</b> el parte del día es lo que más usan los choferes. Hoy está mezclado con todo lo demás en un archivo de 441 líneas, así que cambiar una pregunta da miedo. Separado, se puede cambiar el texto o el orden de las preguntas y probarlo solo, sin tocar /flota ni /editar. Cambios que pidas a la charla del chofer salen más rápido y con menos sustos.</p>
+<div class="dibujos">
+<figure><figcaption class="antes">Antes</figcaption>
+<svg viewBox="0 0 340 190" role="img" aria-label="Antes: un archivo grande con todo mezclado">
+  <rect class="caja" x="20" y="10" width="300" height="170" rx="10" style="stroke:var(--malo)"/>
+  <text x="170" y="32" text-anchor="middle" font-weight="700">archivo central (441 líneas)</text>
+  <text x="40" y="62">checklist · planta · hora · confirmar</text>
+  <text x="40" y="88">permisos · memoria · /importar</text>
+  <text x="40" y="114">texto libre · invitaciones</text>
+  <rect class="caja" x="40" y="130" width="110" height="34" rx="6"/><text x="95" y="152" text-anchor="middle">/flota (aparte)</text>
+  <rect class="caja" x="180" y="130" width="110" height="34" rx="6"/><text x="235" y="152" text-anchor="middle">/editar (aparte)</text>
+</svg></figure>
+<figure><figcaption class="despues">Después</figcaption>
+<svg viewBox="0 0 340 190" role="img" aria-label="Después: un repartidor chico y tres cajas iguales">
+  <rect class="caja" x="90" y="10" width="160" height="40" rx="8" stroke-width="2.5" style="stroke:var(--bueno)"/><text x="170" y="35" text-anchor="middle">repartidor (chico)</text>
+  <rect class="caja" x="10" y="110" width="100" height="56" rx="8" stroke-width="2.5" style="stroke:var(--bueno)"/><text x="60" y="134" text-anchor="middle" font-weight="700">Parte del día</text><text x="60" y="153" text-anchor="middle">abrir · paso</text>
+  <rect class="caja" x="120" y="110" width="100" height="56" rx="8"/><text x="170" y="134" text-anchor="middle">/flota</text><text x="170" y="153" text-anchor="middle">abrir · paso</text>
+  <rect class="caja" x="230" y="110" width="100" height="56" rx="8"/><text x="280" y="134" text-anchor="middle">/editar</text><text x="280" y="153" text-anchor="middle">abrir · paso</text>
+  <path class="flecha" d="M130 50 L60 108"/><path class="flecha" d="M170 50 L170 108"/><path class="flecha" d="M210 50 L280 108"/>
+  <text x="170" y="184" text-anchor="middle" class="verde">3 cajas con la misma forma</text>
+</svg></figure>
+</div>
+</section>
+
+<p class="orden"><b>Orden:</b> 1 → 2 → 3, un cambio por vez, cada uno con su revisión automática en verde antes de entrar. Lo que ya funciona se prueba igual que antes (los mismos 500+ controles automáticos).</p>
+<footer>Revisión de arquitectura del bot de Telegram (supabase/functions/telegram-bot). La app (pantallas) no se toca acá porque tiene trabajo abierto en otra rama.</footer>
+</main>
+</body>
+</html>

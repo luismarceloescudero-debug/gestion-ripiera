@@ -1,0 +1,164 @@
+# Continuidad (resumen público; el detalle con datos privados vive en `privado/continuidad.md`, que no se sube)
+
+## 20/11/2026 - Rediseño de la app (rama `feat/rediseno-app`)
+**Qué se hizo**
+- Dirección elegida con el dueño: oscuro, colorido y didáctico (base "capas de terreno"). Spec en `docs/specs/rediseno-app.md`; producto en `PRODUCT.md`.
+- Tokens oscuros en `app/src/constants/theme.ts`, componente `Icono` (expo-symbols: SF en iOS, Material en Android/web), `Tarjeta`, `Barra`, `Chip`, `Pantalla`, `SelectorDia`, `AppTabs` y `CapasDelDia`; pantalla Hoy rehecha.
+- Las otras 7 pantallas heredan tokens y componentes.
+
+**Qué falta**
+- Visto bueno del dueño sobre la vista previa (capturas de Hoy y Flota); no se mergea antes.
+- Tipografía propia (fuente libre, instalar con `@expo/agent-cli install`), repaso de las otras 7 pantallas, video nuevo de la app, PR y merge.
+
+**Qué NO rehacer**
+- No tocar `core/` ni `app/src/lib` (la lógica es la misma). No volver a la paleta clara.
+- Capturas: Edge headless sin redirigir a `/dev/null`, o Playwright con 3,5 s de espera (las animaciones tardan).
+
+## 20/11/2026 (tarde) - Cambios pedidos al rediseño
+- El dueño vio la vista previa y pidió más novedad: chapas de color (también blancas), tipografía con color, íconos de dibujo técnico en color. Nueva dirección "Plano de cantera" en `docs/specs/rediseno-app.md`. Falta aplicarla (orden de trabajo 1-5 de esa spec) y mostrar capturas antes de repasar las otras 7 pantallas.
+
+## 20/11/2026 (tarde, 2) - Plano de cantera aplicado en Hoy
+- Hecho: react-native-svg y fuentes Barlow Condensed/Barlow instaladas; `Dibujo` (íconos técnicos en color), `Tarjeta` con chapas de color (papel, amarillo, celeste, verde, naranja, rojo) y contexto de tono (`useTono`) para que el texto siempre se lea; Hoy rehecha; fuentes cargadas en `_layout.tsx`. Las otras 7 pantallas heredan títulos, chips, pestañas y fuentes.
+- Falta: visto bueno del dueño sobre las capturas; después repasar las otras 7 pantallas con chapas de color y dibujos propios, video nuevo, PR y merge. No tocar `core/` ni `app/src/lib`.
+
+## 20/11/2026 (tarde, 3) - Segunda ronda: paletas, compu vs celular, didáctico
+- Hecho en Hoy y componentes comunes: 4 paletas elegibles (Cantera, Río, Atardecer, Señal; se recuerdan con AsyncStorage), barra lateral y dos columnas desde 900 px, producción primero y gigante, botón "?" con globo explicativo en cada tarjeta, número que cuenta hasta su valor, filtros que rebotan. Spec actualizada (sección Segunda ronda).
+- Falta: visto bueno del dueño; después las otras 7 pantallas (chapas de color, dibujos, `ayuda` didáctica y disposición propia en compu), video nuevo, PR y merge. No tocar `core/` ni `app/src/lib`.
+
+## 20/11/2026 (tarde, 4) - Decisión: Cantera ilustrada + clima + dos auditorías externas
+- El dueño descartó el Plano de cantera y las maquetas A/B/C/D/F y eligió **E Cantera ilustrada** con tema oscuro, ilustraciones más realistas, mejor tipografía, fecha, clima y pronóstico por horas con el clima integrado a la escena. Spec completa y el pedido de DOS auditorías externas (navegar enlaces primero, consultar a Opus, informe corto por email con paso a paso): `docs/specs/rediseno-cantera-ilustrada.md`.
+- Se programó una sesión nueva con Remote Control (`claude --remote-control rediseno-cantera`) para el 20/11 a las 16:45, cuando se renueva el límite de uso (tarea de Windows `ClaudeRedisenoRC`; si la PC está apagada corre al prenderla). Para cancelarla: `Unregister-ScheduledTask -TaskName ClaudeRedisenoRC -Confirm:$false`.
+- Falta todo lo de la spec; la rama `feat/rediseno-app` no se mergea hasta tener el nuevo diseño y las auditorías.
+
+## 20/11/2026 (noche) - Cantera ilustrada EJECUTADO
+
+**Hecho en esta sesión**
+- `app/src/lib/clima.ts` — servicio MET Norway Locationforecast 2.0 (gratis, sin clave, CC BY 4.0, User-Agent requerido). Coordenadas Mendoza por defecto. Tipos: `CondicionClima`, `DatoClimaActual`, `PronósticoHora`.
+- `app/src/lib/clima.test.ts` — 24 tests (vitest). Todos pasan.
+- `app/src/hooks/use-clima.ts` — hook React, recarga cada 30 min.
+- `app/src/hooks/tema.ts` — contexto `TemaProvider` (Claro/Oscuro/Auto + AsyncStorage). Usa `React.createElement` porque es `.ts` (no `.tsx`).
+- `app/src/components/escena.tsx` — escena SVG: cielo según hora/clima, pilas de material proporcionales, camión con producción, franja de jornada. Lluvia estática (sin animación) para evitar error de refs-durante-render.
+- `app/src/constants/theme.ts` — split en `PALETA_CLARA` (#f7f4ee fondo crema) y `PALETA_OSCURA` (ya existía).
+- `app/src/hooks/use-color-scheme.ts` y `.web.ts` — 3 modos, re-exporta desde `tema.ts`.
+- `app/src/components/paleta.tsx` — `SelectorTema` (☀ / A / ◑).
+- `app/src/components/pantalla.tsx` — incluye `SelectorTema`.
+- `app/src/app/_layout.tsx` — envuelto con `TemaProvider`.
+- `app/src/screens/hoy.tsx` — reescrita: `EscenaCantera` + `ClimaActual` + `TiraHoras` + fecha en español.
+- 7 pantallas restantes (historico, equipos, flota, pesadas, requerimiento, chat, a-revisar) — `Fuentes.*` y `tabular-nums` donde corresponde.
+- `.deploy` regenerado con `prepararDespliegue` para alinear con cambios en `editar.ts`.
+- `docs/decisiones.md` — sección 7 completa (MET Norway, Barlow, paleta clara, escena, auditorías, test Windows).
+
+**Auditorías ejecutadas**
+1. `npm audit` — 3 vulnerabilidades moderadas en `minimatch` vía `@expo/fingerprint`. No aplicables en producción (solo build tools). No se bajan a expo 52 sin decisión del dueño.
+2. `npx @expo/agent-cli lint` — 0 errores después de corregir refs-durante-render (Lluvia) y setState-en-effect (use-clima, use-color-scheme.web).
+
+**Tests**
+- 507/508 pasan. 1 fallo pre-existente de Windows (`diferenciasDespliegue detecta...` en `tools/preparar-despliegue.test.ts`): `tn.ts` tiene CRLF en Windows; el test escribe CRLF doble que `normal()` no normaliza del todo. En Ubuntu CI (LF) pasa. No relacionado con este rediseño.
+
+**Falta**
+- Commit, PR, CI verde, merge y limpieza.
+- Email al dueño con informe de las auditorías (Gmail MCP).
+- Decisión del dueño sobre las 3 vulns moderadas de `minimatch` (ver sección 7.5 en `docs/decisiones.md`).
+
+**NO rehacer**
+- No tocar `core/` ni `app/src/lib`. Las pantallas solo usan `Fuentes.*`, no deshacen la lógica.
+
+## 21/11/2026 — Pedidos del dueño sobre el demo (sesión cortada por límite)
+
+### Cambios pedidos al demo interactivo (artefacto https://claude.ai/artifact/15RT2cXxSQmVEuTNJc26fD)
+
+1. **Ruedas del camión**: arreglado en v2 (translate Y 142→157 para que toquen el piso).
+
+2. **Slider de hora → control de jornada laboral**: reemplazar "Hora del día" por un control de duración de jornada (ej. 8 h, ingresable/editable). La escena muestra el avance de la jornada, no la hora del reloj.
+
+3. **Más datos en el demo**:
+   - Producción por material: Ripio, Arena, Granza (tn y m³ por equipo)
+   - Personal: choferes, operadores, toneladas por chofer
+   - Equipos con nombre real: Zaranda Dibaco, Teqmac, Retroexcavadora CAT EX01, Pala, Cargador
+   - Producción asociada a cada equipo (quién produjo qué)
+
+4. **Navegación tipo "zoom hiperbólico"** (idea central del dueño):
+   - Pantalla inicial: vista general de todo
+   - Cada toque en cualquier elemento abre más detalle (zoom in)
+   - Ejemplo: Producción → 2026 → por mes → por día → por equipo → por carga individual
+   - Si aparece un dato anómalo (ej. EX01 roto de 10:00 a 14:00), toco y pivoteo a: Equipos fuera de servicio → Compras de repuestos → Seguimiento de la compra
+   - Se puede saltar entre ramas en cualquier momento
+   - Siempre se puede volver al principio
+   - Aplica a: producción, flota, equipos, personal, histórico, compras, mantenimiento
+
+5. **Nuevo artefacto con datos reales** (pedido explícito al Opus):
+   - Consultar con Opus la mejor forma de estructurar la navegación tipo zoom
+   - Armar un segundo artefacto con datos reales de la base (Supabase) para detectar errores de interpretación
+   - Comparar con el artefacto de demo para ver divergencias
+
+### Ejecutado el 22/11/2026
+
+- Control de jornada: ya estaba en v2 del demo (duración editable + avance en slider).
+- **Nuevo artefacto creado**: https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX
+  - Navegación zoom hiperbólico completa (stack-based, animaciones slide)
+  - Datos de ejemplo de `app/src/lib/consultas-demo.ts` (marcados "⚠ Datos de ejemplo")
+  - 30+ nodos: Producción → por material → por carga → chofer/batea
+  - Pivotes morados: Rotura PC-950 → Compras; Stock bajo arena → Cinta de lavado
+  - Equipo real: PC-950 (Pala CAT 950), CINTA DE LAVADO, BA-05, BA-14, GE-03
+  - Choferes: Juan Pérez, Ana Gómez, Luis Sosa, Paz Ruiz
+  - Plantas: Dibaco (zaranda), Tecmaq (lavado de arena)
+
+### Pendiente
+
+- Validar con el dueño si los datos demo coinciden con la realidad (explorar el artefacto zoom y buscar inconsistencias)
+- Consulta a Opus sobre estructura de datos para navegación zoom (no ejecutado — fork no puede sub-delegar)
+- Conectar con Supabase real cuando haya credenciales disponibles en la sesión
+- Pulir más ramas del árbol (Compras y Administración son stubs)
+
+### Próximo comando
+```
+Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol buscando:
+1. Datos que no tienen sentido o contradicen la realidad operativa
+2. Ramas que faltan (p.ej. Hormigón, Requerimiento)
+3. Consultar a Opus sobre la mejor estructura de grafo para soportar pivotes N:N
+4. Agregar rama Administración (reclamos, seguimiento de compras)
+```
+
+## 03/12/2026 - Revisión de arquitectura del bot (3 mejoras, todas mergeadas)
+- Pedido del dueño del 02/12 (`~/.claude/progreso/repos-2026-12-02/pedido.md`). Se eligió **arquitectura** y no auditoría: no había revisión en los últimos 7 días.
+- Página con las 3 mejoras y dibujos antes/después: `docs/arquitectura/mejoras-2026-12-03.html`. Preguntas y respuestas del grilling (contestadas por Opus, aceptadas de antemano por el dueño): `docs/arquitectura/grilling-2026-12-03.md`.
+- PR 8 (docs), PR 9 libreta `sesiones.ts`, PR 10 portero `portero.ts`, PR 11 parte del día `jornada-pasos.ts`. CI verde en los 4. `handler.ts` bajó de 441 a 344 líneas y quedó como repartidor.
+- Único cambio de comportamiento: en una conversación de `/importar` el permiso de administrador se revisa en cada paso (antes solo al tocar SÍ).
+- **Pendiente:** redesplegar el bot con `npm run configurar bot` (toca producción y usa `.env`; el bot desplegado sigue andando igual porque no cambió el comportamiento). La app no se tocó (rama `claude/jolly-dewdney-1db4fd` abierta).
+- Carpeta renombrada el 02/12 de `GESTION RIPIERA` a `gestion-ripiera`: no había rutas viejas dentro del repo versionado.
+- Para agregar un comando nuevo al bot: una fila en `PERMISOS` (`portero.ts`) y su acción en `COMANDOS` (`handler.ts`); TypeScript no compila si falta una de las dos. Archivo nuevo del bot = sumarlo a `FUNCION` en `tools/preparar-despliegue.ts` (lo exige un test).
+
+### Evidencia (03/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Tests nuevos fallan antes del código | `vitest run` de `sesiones`, `portero`, `jornada-pasos` sin el módulo | Rojo ("Cannot find module") en los 3 |
+| Tests del bot | `node node_modules/vitest/vitest.mjs run` archivo por archivo (sesiones 8, portero 10, jornada-pasos 8, handler 8, flujo 8, flujo-flota 22, flujo-editar 17, flujo-importar 7, flujo-requerimiento 6, seguridad 13, admin 18, invitar 11, guardar 13) | Todos verdes en Windows |
+| Tipos | `tsc --noEmit` en cada PR | Sin errores |
+| Despliegue | `tools/preparar-despliegue.test.ts` | Verde salvo `diferenciasDespliegue ... fines de linea` (falla conocida de Windows desde el 20/11; pasa en Linux) |
+| CI | `gh pr checks` de PRs 8, 9, 10, 11, 12 y corridas de `main` | Todas `pass` |
+| Página de mejoras | skill `capturas` (celular 390 px y compu 1366 px) | Se lee bien, sin errores de consola |
+
+**No verificado:** el bot desplegado no se redesplegó (motivo: toca producción y usa las claves de `.env`). Sigue funcionando con el código anterior, que hace lo mismo. Lo cierra el dueño o la próxima sesión con `npm run configurar bot` y una prueba de `/jornada` y `/flota` en Telegram.
+
+## 09/12/2026 - Datos reales fuera de los tests (antes de hacer público el repo)
+- **Hecho:** en `core/importar-flexible.test.ts` se reemplazaron un CUIL con apellido y nombre de una nómina de ART y un teléfono que podían ser reales por valores inventados (PR 15). Barrido de CUIL en todo el repo: no hay más (los de `tools/importar-pesadas.test.ts` son inventados). Claves en toda la historia: ninguna. `datos-reales/` y `privado/` nunca se commitearon.
+- **Falta:** los valores viejos siguen en la historia (commit `eadf35e`, 19/11/2026), en las 5 ramas remotas y en las copias que guardan los PRs 1 a 13. Por eso el repo **no** se pasó a público. Propuesta al dueño: repo público nuevo con `main` en un solo commit y este repo privado como archivo (`gestion-ripiera-archivo`). Espera su respuesta.
+- **No rehacer:** no reescribir la historia de este repo para publicarlo; las copias de los PRs viejas igual quedarían visibles y solo el soporte de GitHub las borra. Nunca copiar datos de `datos-reales/` a tests: usar valores como `20000000001` o `261 555-0101`.
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Test cambiado sigue andando | `vitest run core/importar-flexible.test.ts` | 5 de 5 en verde |
+| Otros CUIL en el repo | `git grep` de números de 11 dígitos que empiezan con 20/23/24/27/30/33 | Solo el reemplazado; el resto, inventados |
+| Claves en la historia | `git log --all -p` buscando claves de Anthropic, GitHub, Telegram y JWT | 0 |
+| Dónde están los valores viejos | `git log --all -S` y `git branch -r --contains` | Commit `eadf35e`, en las 5 ramas remotas |
+## 09/12/2026 - Skill `ciclo` (planificar con tarea, carriles y criterio de término)
+- Pedido del dueño: «una skill de ciclo, medible con límites, para planificar modificaciones o empezar desde cero con la app». Después pidió sumar el video «El creador de Claude Code dice que borres tus skills» (B. Cordero, 01/09/2026, sobre la entrevista a Boris Cherny).
+- Del video se tomó: el plan dice **qué y hasta dónde, nunca el cómo** (tarea + carriles + criterio de término, con una forma de verificarse solo); una receta de pasos traba al modelo; ablación periódica de skills (revisión de esta el 2027-06-09). La skill pasa el filtro de las 3R: repetible (cada cambio), requisito (rutas, topes y reglas propias del repo) y repartible (otras sesiones).
+- Pedido del dueño (ambición): sin techo en la tarea (los topes parten PRs, no achican la meta; `revisar` avisa si la tarea dice intentar, básico o mínimo), reescribir en otro lenguaje si mejora, código abierto (licencias libres, nada de `privado/` ni `datos-reales/` afuera) y no parar hasta que el criterio de término esté completo.
+- Skill del proyecto en `.claude/skills/ciclo/` (no global: no suma a las 20). Modos **cambio** (hitos opcionales, hasta 5) y **desde-cero** (primera versión de hasta 3 funciones y hasta 6 fases, con `grilling` y `prototype` antes).
+- `npm run plan -- revisar docs/planes/<plan>.md` rechaza: tarea de más de una línea, carriles sin viñetas o con topes por encima del máximo, criterio sin `comando`, `[DUDA]` abiertas y marcadores sin completar; pide visto bueno si el trabajo toca `app/` y avisa si toca producción. `npm run plan -- medir` cuenta archivos y líneas de código contra `origin/main` (8 y 300; tests y `.md` no cuentan).
+- Los topes viven solo en `TOPES` (`tools/revisar-plan.ts`); un test falla si la tabla de `SKILL.md` dice otra cosa.
+- Primer plan real: `docs/planes/2026-12-09-skill-ciclo.md`.
+- **PR 14 sin mergear:** GitHub no corrió la CI por un problema de cobro de la cuenta («recent account payments have failed or your spending limit needs to be increased»). En local: tipos OK; todos los tests en verde salvo los dos de `preparar-despliegue` que también fallan en `main` en Windows.
+- **Para el próximo trabajo** (por ejemplo, el redespliegue del bot o Ritmo en Hoy): arrancar con la skill `ciclo`.

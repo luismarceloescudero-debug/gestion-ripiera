@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { nuevaDb } from "../tests/db/helpers";
+import type { Llm } from "../core/interprete";
+import { importarChat, parsearLineas } from "./importar-chat";
+
+const CHAT = [
+  "5/2/2026, 9:47 p. m. - Los mensajes y las llamadas están cifrados de extremo a extremo.",
+  "5/2/2026, 9:49 p. m. - Ana Test: Buenas noches",
+  "Por acá informamos la producción",
+  "5/2/2026, 9:51 p. m. - Beto Test: Ripio 17 bateas. Quedaron 5",
+  "6/2/2026, 1:52 a. m. - Beto Test: ‎IMG-20260212-WA0052.jpg (archivo adjunto)",
+  "6/2/2026, 4:00 p. m. - +54 9 261 000-0000: ok",
+].join("\n");
+
+const llm: Llm = {
+  completarJson: async (_s, u) =>
+    u.includes("Ripio")
+      ? { confianza: 0.9, eventos: [{ tipo: "despacho", material: "ripio 6/25", cantidad: 17 }, { tipo: "stock", material: "ripio 6/25", cantidad: 5 }] }
+      : { confianza: 0.9, eventos: [] },
+};
+
+describe("parsearLineas: mensajes de sistema con dos puntos", () => {
+  it("no crea un autor falso", () => {
+    const txt = [
+      '5/2/2026, 9:49 p. m. - Ana Test: hola',
+      '5/2/2026, 9:50 p. m. - Ana Test cambió el asunto de "A" a "Planta: Norte"',
+      "5/2/2026, 9:51 p. m. - Ana Test añadió a Beto Test: hola",
+      "5/2/2026, 9:52 p. m. - Beto Test: chau",
+    ].join("\n");
+    const m = parsearLineas(txt);
+    expect(m.map((x) => x.autor)).toEqual(["Ana Test", "Beto Test"]);
+  });
+});
+
+describe("parsearLineas", () => {
+  it("ignora el mensaje de sistema, une las lineas de continuacion y marca los adjuntos", () => {
+    const m = parsearLineas(CHAT);
+    expect(m).toHaveLength(4);
+    expect(m[0]).toMatchObject({ autor: "Ana Test", texto: "Buenas noches\nPor acá informamos la producción", adjunto: false });
+    expect(m[2].adjunto).toBe(true);
+  });
+  it("convierte p. m. y a. m. a hora de Mendoza (UTC-3)", () => {
+    const m = parsearLineas(CHAT);
+    expect(m[0].fecha.toISOString()).toBe("2026-02-06T00:49:00.000Z"); // 21:49 -03:00
+    expect(m[2].fecha.toISOString()).toBe("2026-02-06T04:52:00.000Z"); // 01:52 -03:00
+  });
+});
+
+describe("parsearLineas con el formato real de WhatsApp", () => {
+  it("acepta espacios especiales (U+202F y U+00A0) entre hora, p. y m.", () => {
+    const real = "5/2/2026, 9:49\u202fp.\u00a0m. - Ana Test: Buenas noches\n6/2/2026, 1:52\u202fa.\u00a0m. - Beto Test: Hola";
+    const m = parsearLineas(real);
+    expect(m.map((x) => x.autor)).toEqual(["Ana Test", "Beto Test"]);
+    expect(m[0].fecha.toISOString()).toBe("2026-02-06T00:49:00.000Z");
+  });
+});
+
+describe("importarChat", () => {
+  it("guarda los mensajes, crea las personas sin repetir y es idempotente", async () => {
+    const db = await nuevaDb();
+    const ruta = join(mkdtempSync(join(tmpdir(), "rip-")), "chat.txt");
+    writeFileSync(ruta, CHAT, "utf8");
+    await importarChat(ruta, db, llm);
+    const r = await importarChat(ruta, db, llm);
+    expect(r.mensajes).toBe(4);
+    expect(r.personas.sort()).toEqual(["+54 9 261 000-0000", "Ana Test", "Beto Test"]);
+    expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(4);
+    expect((await db.query<{ n: number }>("select count(*)::int n from personas")).rows[0].n).toBe(3);
+  });
+  it("un mensaje con confianza baja va a revisar; uno sin datos no", async () => {
+    const db = await nuevaDb();
+    const ruta = join(mkdtempSync(join(tmpdir(), "rip-")), "chat.txt");
+    writeFileSync(ruta, "5/2/2026, 9:51 p. m. - Beto Test: Ripio 17 bateas\n5/2/2026, 9:52 p. m. - Beto Test: ok gracias", "utf8");
+    const dudoso: Llm = { completarJson: async (_s, u) => (u.includes("Ripio") ? { confianza: 0.4, eventos: [{ tipo: "despacho", material: "ripio 6/25", cantidad: 17 }] } : { confianza: 0.9, eventos: [] }) };
+    const r = await importarChat(ruta, db, dudoso);
+    expect(r.aRevisar).toBe(1);
+  });
+});
+
+describe("fallas del interprete al importar", () => {
+  it("un mensaje que fallo no se guarda como charla: se saltea y la proxima corrida lo procesa", async () => {
+    const db = await nuevaDb();
+    const ruta = join(mkdtempSync(join(tmpdir(), "rip-")), "chat.txt");
+    writeFileSync(ruta, "5/2/2026, 9:51 p. m. - Beto Test: Ripio 17 bateas", "utf8");
+    const roto: Llm = { completarJson: async () => { throw new Error("429"); } };
+    const r1 = await importarChat(ruta, db, roto);
+    expect(r1.fallidos).toBe(1);
+    expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(0);
+    const bueno: Llm = { completarJson: async () => ({ confianza: 0.9, eventos: [{ tipo: "despacho", material: "ripio 6/25", cantidad: 17 }] }) };
+    const r2 = await importarChat(ruta, db, bueno);
+    expect(r2.fallidos).toBe(0);
+    expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(1);
+  });
+});
