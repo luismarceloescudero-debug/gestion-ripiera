@@ -95,3 +95,28 @@ describe("fallas del interprete al importar", () => {
     expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(1);
   });
 });
+
+describe("parsearLineas con el formato corto (año de 2 cifras y reloj de 24 h)", () => {
+  const CORTO = [
+    '5/2/26 21:47 - \u200eAna Test HSV creó el grupo "Planta Prueba".',
+    "17/3/26 20:17 - Ana Test HSV: Parte de prueba 17/3/2026",
+    "7.00 se comienza el turno",
+    "19.05 fin del turno",
+    "18/3/26 07:06 - Beto Test HSV: Se eliminó este mensaje.",
+    "18/3/26 07:08 - Beto Test HSV: Zaranda 12 viajes <Se editó este mensaje.>",
+    "18/3/26 09:27 - \u200eCarla Test HSV te añadió",
+    "18/3/26 09:27 - Carla Test HSV: ",
+  ].join("\n");
+
+  it("lee fecha, hora de 24 h y autor, y une las lineas del parte", () => {
+    const m = parsearLineas(CORTO);
+    expect(m[0]).toMatchObject({ autor: "Ana Test HSV", texto: "Parte de prueba 17/3/2026\n7.00 se comienza el turno\n19.05 fin del turno" });
+    expect(m[0].fecha.toISOString()).toBe("2026-03-17T23:17:00.000Z"); // 20:17 -03:00
+    expect(m[1]).toMatchObject({ autor: "Beto Test HSV", texto: "Zaranda 12 viajes" });
+    expect(m[1].fecha.toISOString()).toBe("2026-03-18T10:08:00.000Z");
+  });
+
+  it("no guarda avisos del sistema, mensajes eliminados ni mensajes vacios", () => {
+    expect(parsearLineas(CORTO).map((x) => x.texto.split("\n")[0])).toEqual(["Parte de prueba 17/3/2026", "Zaranda 12 viajes"]);
+  });
+});
