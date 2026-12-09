@@ -9,20 +9,22 @@ import { formatearInforme, informarChat } from "./informe-chat";
 
 const USO = `Uso: npm run chat <paso>
   cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
+  simular [ruta]                             muestra que cargaria, sin escribir nada en la base
   informe                                    cuenta lo que hay en el chat
   etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
   etiquetas                                  lista las etiquetas`;
 
 async function main(args: string[]) {
   const [paso, ...resto] = args;
-  if (!paso || !["cargar", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  if (!paso || !["cargar", "simular", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
   if (!process.env.DATABASE_URL?.trim()) { console.error("Falta DATABASE_URL en .env"); process.exit(1); }
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
   const db: Db = { query: async (t, p) => ({ rows: (await sql.unsafe(t, (p ?? []) as never[])) as never[] }) };
   try {
-    if (paso === "cargar") {
-      const r = await cargarChatCrudo(resto[0] ?? "datos-reales/chat-whatsapp.txt", db);
-      console.log(`Mensajes leídos: ${r.mensajes}. Nuevos: ${r.nuevos}. Personas distintas: ${r.personas.length}.`);
+    if (paso === "cargar" || paso === "simular") {
+      const r = await cargarChatCrudo(resto[0] ?? "datos-reales/chat-whatsapp.txt", db, { simular: paso === "simular" });
+      if (paso === "simular") console.log("Prueba sin guardar: la base no cambió.");
+      console.log(`Mensajes leídos: ${r.mensajes}. Nuevos: ${r.nuevos}. Personas distintas: ${r.personas.length}. Personas nuevas: ${r.personasNuevas.length}${r.personasNuevas.length ? ` (${r.personasNuevas.join(", ")})` : ""}.`);
     } else if (paso === "informe") {
       console.log(formatearInforme(await informarChat(db)));
     } else if (paso === "etiquetas") {

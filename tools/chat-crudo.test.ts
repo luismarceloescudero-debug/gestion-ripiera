@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cerrarTodas, nuevaDb } from "../tests/db/helpers";
 import { cargarChatCrudo } from "./chat-crudo";
+import type { Db } from "./db";
 
 afterAll(cerrarTodas);
 
@@ -64,5 +65,44 @@ describe("cargarChatCrudo", () => {
     expect(await cargarChatCrudo(ruta, db)).toMatchObject({ mensajes: 3, nuevos: 3 });
     expect(await cargarChatCrudo(ruta, db)).toMatchObject({ mensajes: 3, nuevos: 0 });
     expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(3);
+  });
+});
+
+describe("cargarChatCrudo: el mismo autor con otro nombre en otra exportacion", () => {
+  function escribir(nombre: string, lineas: string[]): string {
+    const ruta = join(mkdtempSync(join(tmpdir(), "chat-")), nombre);
+    writeFileSync(ruta, lineas.join("\n"), "utf8");
+    return ruta;
+  }
+  const VIEJO = escribir("viejo.txt", ["17/3/2026, 8:17 p. m. - Ana Test: Parte 17/3", "17/3/2026, 8:20 p. m. - Dario Tést: Stock 10"]);
+  const NUEVO = escribir("nuevo.txt", [
+    "17/3/26 20:17 - Ana Test HSV: Parte 17/3",
+    "18/3/26 18:00 - Ana Test HSV: Parte 18/3",
+    "18/3/26 18:05 - DARIO TEST HSV: Stock 12",
+    "18/3/26 18:10 - Eva Test HSV: Asistencia",
+    "18/3/26 18:15 - Fede Test HSV: Viajes 3",
+  ]);
+  const personas = async (db: Db) => (await db.query<{ nombre: string }>("select nombre from personas order by nombre")).rows.map((r) => r.nombre);
+
+  it("usa la persona que ya existe: sin HSV, sin importar tildes ni mayusculas, y prefiere el nombre limpio", async () => {
+    const db = await nuevaDb();
+    await cargarChatCrudo(VIEJO, db);
+    await db.query("insert into personas(nombre) values ('Eva Test'), ('Eva Test Hormiserv')");
+    const r = await cargarChatCrudo(NUEVO, db);
+    expect(r).toMatchObject({ mensajes: 5, nuevos: 4, personasNuevas: ["Fede Test HSV"] });
+    expect(await personas(db)).toEqual(["Ana Test", "Dario Tést", "Eva Test", "Eva Test Hormiserv", "Fede Test HSV"]);
+    const eva = await db.query<{ nombre: string }>("select p.nombre from mensajes_originales m join personas p on p.id = m.persona_id where m.texto = 'Asistencia'");
+    expect(eva.rows[0].nombre).toBe("Eva Test");
+  });
+
+  it("simular cuenta lo que entraria sin escribir nada en la base", async () => {
+    const db = await nuevaDb();
+    await cargarChatCrudo(VIEJO, db);
+    const antes = await personas(db);
+    const r = await cargarChatCrudo(NUEVO, db, { simular: true });
+    expect(r).toMatchObject({ mensajes: 5, nuevos: 4, personasNuevas: ["Eva Test HSV", "Fede Test HSV"] });
+    expect(await personas(db)).toEqual(antes);
+    expect((await db.query<{ n: number }>("select count(*)::int n from mensajes_originales")).rows[0].n).toBe(2);
+    expect(await cargarChatCrudo(NUEVO, db)).toMatchObject({ nuevos: 4 });
   });
 });
