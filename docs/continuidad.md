@@ -301,7 +301,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Densidad:** 1,55 tn/m3, confirmada por el dueño el 09/12 (en el esquema hay otra celda con 1700 sin nombre: no se usa). El dueño pidió «calcular después en los totales y agregar equivalencias visible»: por eso las tn no se guardan por fila (primero se había hecho un disparador que las guardaba; se cambió antes de mergear).
 - **Falta (otro PR, toca `app/`):** Historia suma `produccion.tn` en la app (`produccionPorDia`): tiene que calcular con la misma cuenta; y mostrar a la vista «1 palada = 2 m3 ≈ 3,1 tn». Lleva capturas en celular y compu y el visto bueno del dueño.
 - **Dudosos:** el dueño aprobó cargar los 12 como se propusieron (09/12). Script con datos reales en `privado/dudosos.ts` (no sube): prueba sin guardar por defecto, `--cargar` para escribir, sin duplicar.
-- **Falta (en curso):** aplicar `0011` en producción (`npm run configurar base`), cargar los dudosos, redesplegar el bot (el dueño dijo que sí) y comprobar `resumen_diario`. Hasta redesplegar, el botón «Dibaco» del bot da error.
+- **Hecho en producción (09/12):** `0011` aplicada (`npm run configurar base`); la planta `Dibaco` pasó a `Dibacco PA07` y se creó `Dibacco PA04`, 15 jornadas cada una, 2.750,5 paladas cada una; equipos PA07 y PA04 cargados. Los 12 dudosos, cargados (26 filas) con `privado/dudosos.ts --cargar`. Bot redesplegado (`npm run configurar bot`) con los botones de las dos plantas.
+- **Para cargas futuras:** `npm run chat partes-cargar <ruta> "Dibacco PA07" "Dibacco PA04"`.
 - **No rehacer:** la migración ya parte las cantidades a la mitad; no volver a cargar el chat en `Dibaco` (ya no existe). La prueba de la migración contra la base real se hace dentro de una transacción deshecha (`privado/probar-0011.ts`).
 
 ### Evidencia (09/12/2026, hasta ahora)
@@ -312,4 +313,13 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Todo el repo | `vitest run` y `npm run tipos` | 581 pasan; fallan solo los 4 de `app/` (sin `app/node_modules`) y el de fines de línea conocido; tipos sin errores |
 | Topes | `npm run plan -- medir` | 7/8 archivos, 220/300 líneas |
 | Migración contra la base real, sin guardar | `privado/probar-0011.ts` (transacción deshecha) | 5.501 paladas → 2.750,5 por planta, 8.526,55 tn en cada una; 15 jornadas cada una; equipos PA07 DB900 y PA04 DB600 |
-| Carga en producción | — | **Pendiente**: espera la CI del PR 17 |
+| CI del PR 17 | `gh pr checks 17 --watch` | `verificar` pass; mergeado con `--rebase` |
+| Migración en producción | `npm run configurar base` | `Aplicados: migrations/0011_dibacco_dos_plantas.sql, politicas.sql` |
+| Recargar el chat no duplica | `npm run chat partes <chat> "Dibacco PA07" "Dibacco PA04"` | `0 filas nuevas`; ya estaban jornadas 30, stock 74, producción 126, despachos 72, paradas 48, consumos 32, viajes 41 |
+| Dudosos, prueba sin guardar | `privado/dudosos.ts` | 26 filas nuevas |
+| Dudosos, carga real y repetición | `privado/dudosos.ts --cargar` y otra vez sin `--cargar` | 26 cargadas; después `0 filas nuevas`, ya estaban 26 |
+| Toneladas que ve la app (Hoy) | `resumen_diario(<planta>, '2026-12-07')` | 840,10 tn en cada planta (542 paladas ÷ 2 × 3,1) |
+| Parada del 04/12 | `resumen_diario(<planta>, '2026-12-04')` | 3,25 h paradas en cada planta (incluye la hora aproximada) |
+| Equipos | `tools/consultar.ts` | PA07 DIBACCO DB900 en Dibacco PA07; PA04 DIBACCO DB600 en Dibacco PA04 |
+| Bot | `npm run configurar bot` | `Deployed Functions.`; el paquete trae `PLANTAS = [Tecmaq, Dibacco PA07, Dibacco PA04, Lavado de arena]` |
+| Ver las tn en la app con usuario | — | **Sin verificar**: necesita la clave del dueño. Historia todavía suma `produccion.tn` (vacía): muestra 0 hasta el PR de `app/` |
