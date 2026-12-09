@@ -293,3 +293,22 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | No duplica | repetir `npm run chat partes <chat> Dibaco` | `0 filas nuevas`; ya estaban 246 |
 | Lo que lee la app | `resumen_diario(Dibaco, 07/12)` | 12 h, 0,83 h parada, stock de 3 materiales, 0 tn |
 | Ver los datos en la app con usuario | — | **Sin verificar**: necesita la clave del dueño |
+
+## 09/12/2026 - Dos plantas Dibacco (PA07 y PA04), 50/50, y toneladas por palada
+- Pedido del dueño: «son dos plantas, 50/50 por ahora, y salvo que se indique expresamente en los mensajes»; «las paladas son todas de 2 m3»; PA07 es DIBACCO DB900 y PA04 DIBACCO DB600. Plan: `docs/planes/2026-12-09-dibacco-dos-plantas.md` (`revisar` → `OK`).
+- **Decisión (qué se reparte):** producción y despachos, mitad y mitad (salvo que el mensaje nombre PA07/DB900 o PA04/DB600: va entero a esa); jornada, paradas y stock, en las dos (paró el patio entero; el stock es la foto del patio); gasoil del generador y agua del regador, una sola vez en PA07 (consumos del patio: no se cuentan dos veces); viajes de camiones, una vez (no tienen planta).
+- **Hecho en código (PR 17):** migración `0011` (renombra `Dibaco` → `Dibacco PA07` con el mismo id, crea `Dibacco PA04`, equipos PA07/PA04, reparte lo cargado, material `tierra de embanque`, disparador que calcula `produccion.tn`: palada × 2 m3 × 1,55 tn/m3, m3 × 1,55); `cargarPartes` acepta varias plantas; el bot ofrece las dos plantas (test: la lista del bot = la de la base); `tools/consultar.ts` de solo lectura.
+- **Densidad:** 1,55 tn/m3, confirmada por el dueño el 09/12 (en el esquema hay otra celda con 1700 sin nombre: no se usa).
+- **Dudosos:** el dueño aprobó cargar los 12 como se propusieron (09/12). Script con datos reales en `privado/dudosos.ts` (no sube): prueba sin guardar por defecto, `--cargar` para escribir, sin duplicar.
+- **Falta (en curso):** aplicar `0011` en producción (`npm run configurar base`), cargar los dudosos, redesplegar el bot (el dueño dijo que sí) y comprobar `resumen_diario`. Hasta redesplegar, el botón «Dibaco» del bot da error.
+- **No rehacer:** la migración ya parte las cantidades a la mitad; no volver a cargar el chat en `Dibaco` (ya no existe). La prueba de la migración contra la base real se hace dentro de una transacción deshecha (`privado/probar-0011.ts`).
+
+### Evidencia (09/12/2026, hasta ahora)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Plan | `npm run plan -- revisar` | `OK` |
+| Tests nuevos en rojo | `vitest run tools/partes-carga.test.ts tools/partes.test.ts tests/db/dos-plantas.test.ts` | 8 fallan antes del código; después 42/42 |
+| Todo el repo | `vitest run` y `npm run tipos` | 581 pasan; fallan solo los 4 de `app/` (sin `app/node_modules`) y el de fines de línea conocido; tipos sin errores |
+| Topes | `npm run plan -- medir` | 7/8 archivos, 220/300 líneas |
+| Migración contra la base real, sin guardar | `privado/probar-0011.ts` (transacción deshecha) | 5.501 paladas → 2.750,5 por planta, 8.526,55 tn en cada una; 15 jornadas cada una; equipos PA07 DB900 y PA04 DB600 |
+| Carga en producción | — | **Pendiente**: espera la CI del PR 17 |
