@@ -208,3 +208,11 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Menú cargado | `npm run configurar telegram` y `getMyCommands` por alcance | 6, 9 y 11 comandos, con `/jornada` y `/flota` primero |
 | Topes del menú | `npm run plan -- medir` | 2/8 archivos, 53/300 líneas (tope del plan: 80) |
 | El dueño ve el menú | Escribe `/` en el chat con arenita | «Sí, aparece» (09/12) |
+
+## 09/12/2026 - Chat de Producción Planta exportado el 09/12
+- Pedido del dueño: «sumo chat exportado de la producción diaria». Plan: `docs/planes/2026-12-09-chat-produccion-planta.md` (`revisar` → `OK`). Detalle con nombres: `privado/continuidad.md`.
+- **Qué trae:** solo texto (sin fotos ni audios), del 17/11 al 09/12/2026, 95 mensajes útiles de 6 personas. Son los partes diarios del grupo: stock en m3 por material, asistencia, paladas producidas y bateas despachadas por material, parte horario de la planta (arranque, paradas y motivo, litros de gasoil del generador), viajes de los camiones (zaranda, acopio, destape) y viajes de agua del regador.
+- **Hallazgos:** (1) este teléfono exporta la fecha corta (`17/11/26 20:17`) y el lector solo entendía `17/11/2026, 8:17 p. m.`: habría cargado 0 mensajes. (2) Los autores llevan «HSV» al final y en la base ya estaban sin eso: se habrían creado personas repetidas. Arreglado los dos, con tests. También se saltean los mensajes eliminados y vacíos.
+- **Nuevo:** `npm run chat simular [ruta]` muestra qué entraría (mensajes nuevos y personas nuevas) sin escribir en la base. Contra la base real: 94 nuevos, 0 personas nuevas; el chat viejo da 0 nuevos (no duplica).
+- **Falta:** la carga real (`npm run chat cargar <ruta>`) espera el OK del dueño. Después: reconocer los partes diarios para pasar los números a sus tablas (stock, producción, despachos, paradas, gasoil); hoy quedan como texto (`importado`).
+- **No rehacer:** no copiar textos del chat a tests; los tests usan «Ana Test HSV» y parecidos.
