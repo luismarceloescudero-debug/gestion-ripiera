@@ -77,6 +77,10 @@ describe("menú de comandos", () => {
     expect(nombres(m.dueño)).toEqual(["start", ...Object.keys(PERMISOS)].sort());
   });
 
+  it("lo más usado aparece primero", () => {
+    expect(menusPorAlcance().todos.map((c) => c.command).slice(0, 2)).toEqual(["jornada", "flota"]);
+  });
+
   it("carga los tres menús en Telegram con su alcance", async () => {
     const { f, pedidos } = falso({ ok: true, result: true });
     await configurarMenu({ token: TOKEN, chatDueño: 42 }, f);

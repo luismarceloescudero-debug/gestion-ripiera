@@ -30,14 +30,14 @@ export async function configurarWebhook(p: { token: string; url: string; secreto
   if (!r.ok) throw new Error(`Telegram rechazó el webhook: ${r.descripcion}`);
 }
 
-/** Lo que muestra Telegram al escribir "/". Un comando nuevo en PERMISOS sin su texto aca no compila. */
+/** Lo que muestra Telegram al escribir "/", en este orden (lo mas usado primero). Un comando nuevo en PERMISOS sin su texto aca no compila. */
 export const MENU: Record<"start" | NombreComando, string> = {
-  start: "Vincularte con tu nombre",
   jornada: "Cargar el parte del día",
   flota: "Cargar combustible, aceite, service o rotura de un equipo",
   requerimiento: "Ver el requerimiento de hormigón de hoy y de mañana",
   cancelar: "Dejar lo que estás cargando",
   chatid: "Ver el número de este chat",
+  start: "Vincularte con tu nombre",
   editar: "Cambiar servicios, choferes, equipos, etiquetas o recetas",
   asignar: "Designar administrador: /asignar administrador <DNI o nombre>",
   quitar: "Sacar administrador: /quitar administrador <DNI o nombre>",
@@ -49,11 +49,10 @@ type Comando = { command: string; description: string };
 
 /** Cada uno ve solo lo que puede usar: los de datos personales (soloPrivado) no se muestran en grupos. */
 export function menusPorAlcance(): { todos: Comando[]; adminsDeGrupo: Comando[]; dueño: Comando[] } {
-  const lista = (incluir: (n: NombreComando) => boolean) => [
-    { command: "start", description: MENU.start },
-    ...(Object.keys(PERMISOS) as NombreComando[]).filter(incluir).map((n) => ({ command: n, description: MENU[n] })),
-  ];
   const regla = (n: NombreComando): { quien: string; soloPrivado?: boolean } => PERMISOS[n];
+  const lista = (incluir: (n: NombreComando) => boolean) => (Object.keys(MENU) as (keyof typeof MENU)[])
+    .filter((n) => n === "start" || incluir(n))
+    .map((n) => ({ command: n, description: MENU[n] }));
   return {
     todos: lista((n) => regla(n).quien === "todos"),
     adminsDeGrupo: lista((n) => !regla(n).soloPrivado),
