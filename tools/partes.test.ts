@@ -65,13 +65,28 @@ describe("produccion en paladas y despacho en bateas", () => {
       { tabla: "despachos", fecha: "2026-03-12", material: "arena lavada", bateas: 12 },
       { tabla: "despachos", fecha: "2026-03-12", material: "ripio 6/25", bateas: 5 },
       { tabla: "despachos", fecha: "2026-03-12", material: "6.38", bateas: 3 },
+      { tabla: "despachos", fecha: "2026-03-12", material: "tierra de embanque", bateas: 1 },
     ]);
   });
 
   it("avisa el material desconocido y el que aparece dos veces", () => {
-    const avisos = chat(...PARTE).avisos.join("\n");
-    expect(avisos).toMatch(/t embanque/i);
+    const avisos = chat(...PARTE, "  2 BATEAS GRANZA TEST.").avisos.join("\n");
+    expect(avisos).toMatch(/granza test.*material desconocido/i);
+    expect(avisos).not.toMatch(/embanque/i);
     expect(avisos).toMatch(/barro.*dos veces/i);
+  });
+
+  it("una línea que nombra la planta (PA07/DB900 o PA04/DB600) manda lo que sigue entero a esa planta", () => {
+    const r = chat(
+      "12/03/26 18:40 - Beto Test HSV: JUEVES 12/03/2026.", "PRODUCCIÓN.", "40 PAL.A.LAVADA.",
+      "Planta PA07", "20 PAL.RIPIO 6/25.", "DB 600", "10 PAL.RIPIO 6/25.", "DESPACHO.", "pa04", "3 BATEAS A.LAVADA.",
+    );
+    expect(de(r.filas, "produccion")).toEqual([
+      { tabla: "produccion", fecha: "2026-03-12", material: "arena lavada", cantidad: 40 },
+      { tabla: "produccion", fecha: "2026-03-12", material: "ripio 6/25", cantidad: 20, planta: "PA07" },
+      { tabla: "produccion", fecha: "2026-03-12", material: "ripio 6/25", cantidad: 10, planta: "PA04" },
+    ]);
+    expect(de(r.filas, "despachos")).toEqual([{ tabla: "despachos", fecha: "2026-03-12", material: "arena lavada", bateas: 3, planta: "PA04" }]);
   });
 
   it("un dia de la semana que no coincide con la fecha no se carga", () => {
