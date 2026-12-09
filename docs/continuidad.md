@@ -214,5 +214,18 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Qué trae:** solo texto (sin fotos ni audios), del 17/11 al 09/12/2026, 95 mensajes útiles de 6 personas. Son los partes diarios del grupo: stock en m3 por material, asistencia, paladas producidas y bateas despachadas por material, parte horario de la planta (arranque, paradas y motivo, litros de gasoil del generador), viajes de los camiones (zaranda, acopio, destape) y viajes de agua del regador.
 - **Hallazgos:** (1) este teléfono exporta la fecha corta (`17/11/26 20:17`) y el lector solo entendía `17/11/2026, 8:17 p. m.`: habría cargado 0 mensajes. (2) Los autores llevan «HSV» al final y en la base ya estaban sin eso: se habrían creado personas repetidas. Arreglado los dos, con tests. También se saltean los mensajes eliminados y vacíos.
 - **Nuevo:** `npm run chat simular [ruta]` muestra qué entraría (mensajes nuevos y personas nuevas) sin escribir en la base. Contra la base real: 94 nuevos, 0 personas nuevas; el chat viejo da 0 nuevos (no duplica).
-- **Falta:** la carga real (`npm run chat cargar <ruta>`) espera el OK del dueño. Después: reconocer los partes diarios para pasar los números a sus tablas (stock, producción, despachos, paradas, gasoil); hoy quedan como texto (`importado`).
+- **Carga hecha** con el OK del dueño («Sí, cargalos», 09/12): 94 mensajes nuevos, 0 personas nuevas; repetirla da 0 nuevos. El chat en la base pasó de 515 a 609 mensajes `importado`.
+- **Falta:** reconocer los partes diarios para pasar los números a sus tablas (stock, producción, despachos, paradas, gasoil); hoy quedan como texto (`importado`).
 - **No rehacer:** no copiar textos del chat a tests; los tests usan «Ana Test HSV» y parecidos.
+
+### Evidencia (09/12/2026)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Tests nuevos en rojo antes del código | `vitest run tools/importar-chat.test.ts tools/chat-crudo.test.ts` | 4 fallan, 12 pasan |
+| Tests después | el mismo comando y `npm run tipos` | 16 de 16; sin errores de tipos |
+| Todo el repo en Windows | `vitest run` | 537 pasan; fallan los 4 archivos de `app/` (sin `app/node_modules` en el worktree) y el de fines de línea conocido |
+| CI | `gh pr checks 8 --watch` | `pass`; mergeado con `--rebase` |
+| Topes | `npm run plan -- medir` | 3/8 archivos, 78/300 líneas (tope del plan: 120) |
+| Prueba sin guardar | `npm run chat simular` (chat nuevo y chat viejo) | 94 nuevos y 0 personas nuevas; el viejo, 0 nuevos |
+| Carga real | `npm run chat cargar <ruta>` | 94 nuevos, 0 personas nuevas |
+| Sin duplicar | `npm run chat cargar` otra vez y `npm run chat informe` | 0 nuevos; 609 mensajes en total |

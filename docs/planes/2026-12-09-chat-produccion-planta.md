@@ -2,7 +2,7 @@
 
 Modo: cambio
 Fecha: 2026-12-09
-Estado: en curso
+Estado: hecho
 
 ## Tarea
 
