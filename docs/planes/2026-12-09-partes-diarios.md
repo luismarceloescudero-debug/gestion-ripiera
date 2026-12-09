@@ -2,7 +2,7 @@
 
 Modo: cambio
 Fecha: 2026-12-09
-Estado: en curso
+Estado: hecho
 
 ## Tarea
 
@@ -40,7 +40,7 @@ Estado: en curso
 
 - Comprueba: `node node_modules/vitest/vitest.mjs run tools/partes.test.ts` → verde; `npm run chat partes <ruta>` → filas por día y avisos
 
-### 2. Carga en la base, sin duplicar (código hecho 09/12; la carga real espera la planta y el OK del dueño)
+### 2. Carga en la base, sin duplicar (hecho 09/12: cargado en Dibaco)
 
 - Comprueba: `node node_modules/vitest/vitest.mjs run tools/partes-carga.test.ts` → verde (cargar dos veces no duplica)
 

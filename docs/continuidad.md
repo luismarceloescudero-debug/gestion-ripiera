@@ -279,3 +279,17 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - **Prueba sin guardar contra la base real (09/12):** chat de Producción Planta (17/11 al 07/12) → 246 filas nuevas y 15 avisos (lo dudoso no se carga). El chat viejo (16/02 al 17/11) → 925 filas pero 467 avisos: no conviene cargarlo sin revisar.
 - **Falta:** que el dueño elija la planta y dé el OK para escribir en producción. La app muestra la producción en toneladas: con paladas, Hoy e Historia van a mostrar 0 tn hasta saber cuántas tn lleva una palada.
 - **No rehacer:** la base estaba vacía de jornadas, producción y stock al 09/12; cargar dos veces no duplica (test y conteo `Ya estaban`).
+- **Cargado el 09/12 en la planta Dibaco**, que eligió el dueño. Según su esquema, son dos zarandas Dibacco (PA07 y PA04) que alimentan el lavado. En la base es una sola planta y los partes informan el total de las dos: no se repartió nada. Se cargaron 246 filas (jornadas 15, stock 37, producción 63, despachos 34, paradas 24, consumos 32, viajes 41) del 17/11 al 07/12; repetir la prueba da `0 filas nuevas`. `resumen_diario` del 07/12: jornada 12 h, 0,83 h parada por mantenimiento y stock de 3 materiales; `tn_producidas` 0 porque la producción está en paladas.
+- **Falta:** las tn por palada, para que Hoy e Historia muestren toneladas, y decidir si PA07 y PA04 se cargan como equipos. El chat viejo sigue sin cargar (467 avisos).
+
+### Evidencia (09/12/2026, partes)
+| Qué se probó | Cómo | Resultado |
+|---|---|---|
+| Tests de la carga | `vitest run tools/partes-carga.test.ts` | Rojo sin código; 8/8 con código |
+| Todo el repo | `npm test` (Windows) | 620 pasan; falla solo el de fines de línea conocido |
+| CI del PR 15 | `gh pr checks 15` | `verificar` pass |
+| Prueba sin guardar | `npm run chat partes <chat> Dibaco` | 246 nuevas, 0 ya estaban |
+| Carga real | `npm run chat partes-cargar <chat> Dibaco` | 246 cargadas |
+| No duplica | repetir `npm run chat partes <chat> Dibaco` | `0 filas nuevas`; ya estaban 246 |
+| Lo que lee la app | `resumen_diario(Dibaco, 07/12)` | 12 h, 0,83 h parada, stock de 3 materiales, 0 tn |
+| Ver los datos en la app con usuario | — | **Sin verificar**: necesita la clave del dueño |
