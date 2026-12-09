@@ -40,7 +40,7 @@ Estado: en curso
 
 - Comprueba: `node node_modules/vitest/vitest.mjs run tools/partes.test.ts` → verde; `npm run chat partes <ruta>` → filas por día y avisos
 
-### 2. Carga en la base, sin duplicar
+### 2. Carga en la base, sin duplicar (código hecho 09/12; la carga real espera la planta y el OK del dueño)
 
 - Comprueba: `node node_modules/vitest/vitest.mjs run tools/partes-carga.test.ts` → verde (cargar dos veces no duplica)
 
