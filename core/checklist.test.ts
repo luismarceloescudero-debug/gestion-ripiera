@@ -100,7 +100,7 @@ describe("sesion completa a eventos", () => {
     ]);
   });
   it("sin paro, sin materiales, sin combustible y sin rotura no genera eventos", () => {
-    const e = responder(inicial("X"), "12 horas", "Dibaco", "NO", "Listo", "Listo", "Listo", "Omitir", "NO");
+    const e = responder(inicial("X"), "12 horas", "Dibacco PA04", "NO", "Listo", "Listo", "Listo", "Omitir", "NO");
     expect(e.paso).toBe("fin");
     expect(aEventos(e)).toEqual([]);
   });

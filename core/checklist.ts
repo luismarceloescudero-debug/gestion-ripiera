@@ -22,7 +22,7 @@ export type SesionChecklist = {
 };
 export type Pregunta = { texto: string; botones: string[][] };
 
-export const PLANTAS = ["Tecmaq", "Dibaco", "Lavado de arena"];
+export const PLANTAS = ["Tecmaq", "Dibacco PA07", "Dibacco PA04", "Lavado de arena"];
 export const MATERIALES = ["arena lavada", "arena comun", "ripio 6/25", "6.38", "estabilizado", "barro", "rechazo"];
 const MOTIVOS: Record<string, Motivo> = {
   clima: "clima", rotura: "rotura", mantenimiento: "mantenimiento",

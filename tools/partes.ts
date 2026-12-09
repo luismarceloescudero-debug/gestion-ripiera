@@ -5,12 +5,14 @@ import type { MensajeChat } from "./importar-chat";
 export type Motivo = "clima" | "rotura" | "mantenimiento" | "cambio_mallas" | "falta_personal" | "otro";
 export type Fila =
   | { tabla: "stock_diario"; fecha: string; material: string; m3: number }
-  | { tabla: "produccion"; fecha: string; material: string; cantidad: number }
-  | { tabla: "despachos"; fecha: string; material: string; bateas: number }
+  | { tabla: "produccion"; fecha: string; material: string; cantidad: number; planta?: PlantaDicha }
+  | { tabla: "despachos"; fecha: string; material: string; bateas: number; planta?: PlantaDicha }
   | { tabla: "paradas"; fecha: string; desde: string; hasta: string; motivo: Motivo; nota: string }
   | { tabla: "consumos"; fecha: string; tipo: "gasoil" | "agua"; cantidad: number; unidad: "litros" | "viajes"; nota: string }
   | { tabla: "movimientos"; fecha: string; origen: string; destino: string; cantidad: number }
   | { tabla: "jornadas"; fecha: string; horas: number };
+/** Planta que nombra el mensaje (si no nombra ninguna, la carga reparte entre las elegidas). */
+export type PlantaDicha = "PA07" | "PA04";
 export type Propuesta = { filas: Fila[]; avisos: string[]; asistencia: { fecha: string; texto: string }[]; sinReconocer: string[] };
 /** Lo que sale de un mensaje: `clave` agrupa los partes que no se pueden sumar (el mismo stock, horario o camion del dia). */
 type Parte = { clave?: string; filas: Fila[]; avisos: string[]; asistencia?: string };
@@ -45,6 +47,7 @@ function material(s: string): { nombre: string | null; aviso?: string } {
   if (/\bripio\b/.test(s)) return { nombre: "ripio 6/25", aviso: "ripio sin medida: se toma 6/25" };
   if (/\b(a|arena) ?lavada/.test(s)) return { nombre: "arena lavada" };
   if (/\b(a|arena) ?comun/.test(s)) return { nombre: "arena comun" };
+  if (/\b(t|tierra)( de)? ?embanque/.test(s)) return { nombre: "tierra de embanque" };
   const otro = /\b(barro|rechazo)\b/.exec(s);
   return { nombre: otro ? otro[1] : null };
 }
@@ -69,7 +72,10 @@ function produccionYDespacho(lineas: string[], fecha: string): Parte {
   const avisos: string[] = [];
   const suma = new Map<string, Fila & { tabla: "produccion" | "despachos" }>();
   let seccion: "produccion" | "despachos" | null = null;
+  let planta: PlantaDicha | undefined;
   for (const s of lineas.map(plano)) {
+    if (/\bpa ?0?7\b|\bdb ?900\b|\b900 ?db\b/.test(s)) planta = "PA07";
+    else if (/\bpa ?0?4\b|\bdb ?600\b|\b600 ?db\b/.test(s)) planta = "PA04";
     if (/^produccion$/.test(s)) seccion = "produccion";
     else if (/^despacho$/.test(s)) seccion = "despachos";
     const n = /^(\d+) (.+)$/.exec(s);
@@ -78,11 +84,12 @@ function produccionYDespacho(lineas: string[], fecha: string): Parte {
     const unidadMal = seccion === "despachos" ? /^pal\b/.test(n[2]) : /^bateas?\b/.test(n[2]);
     if (!mat.nombre || unidadMal) { avisos.push(`${corta(fecha)} ${seccion}: "${s}": ${!mat.nombre ? "material desconocido" : seccion === "despachos" ? "despacho en paladas" : "producción en bateas"}, no se carga`); continue; }
     if (mat.aviso) avisos.push(`${corta(fecha)} ${seccion}: ${mat.aviso}`);
-    const clave = `${seccion}|${mat.nombre}`;
+    const clave = `${seccion}|${mat.nombre}|${planta ?? ""}`;
     const previa = suma.get(clave);
     if (previa) avisos.push(`${corta(fecha)} ${seccion}: ${mat.nombre} aparece dos veces: se suman`);
     const cantidad = Number(n[1]) + (previa ? (previa.tabla === "produccion" ? previa.cantidad : previa.bateas) : 0);
-    suma.set(clave, seccion === "produccion" ? { tabla: seccion, fecha, material: mat.nombre, cantidad } : { tabla: seccion, fecha, material: mat.nombre, bateas: cantidad });
+    const base = { fecha, material: mat.nombre, ...(planta ? { planta } : {}) };
+    suma.set(clave, seccion === "produccion" ? { tabla: seccion, ...base, cantidad } : { tabla: seccion, ...base, bateas: cantidad });
   }
   return { filas: [...suma.values()], avisos };
 }
@@ -218,7 +225,7 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
       }
       for (const f of p.filas) {
         if (f.tabla !== "produccion" && f.tabla !== "despachos") { out.filas.push(f); continue; }
-        const k = `${f.tabla}|${f.fecha}|${f.material}`;
+        const k = `${f.tabla}|${f.fecha}|${f.material}|${f.planta ?? ""}`;
         const previa = sumas.get(k);
         if (!previa) sumas.set(k, { ...f });
         else if (previa.tabla === "produccion" && f.tabla === "produccion") previa.cantidad += f.cantidad;
@@ -245,8 +252,9 @@ export function formatear(p: Propuesta): string {
     const fila = (titulo: string, partes: string[]) => { if (partes.length) out.push(`  ${titulo}: ${partes.join(" · ")}`); };
     out.push(corta(dia));
     fila("Stock (m3)", de("stock_diario").map((f) => `${f.material} ${f.m3}`));
-    fila("Producción (paladas)", de("produccion").map((f) => `${f.material} ${f.cantidad}`));
-    fila("Despacho (bateas)", de("despachos").map((f) => `${f.material} ${f.bateas}`));
+    const en = (f: { planta?: string }) => (f.planta ? ` (${f.planta})` : "");
+    fila("Producción (paladas)", de("produccion").map((f) => `${f.material} ${f.cantidad}${en(f)}`));
+    fila("Despacho (bateas)", de("despachos").map((f) => `${f.material} ${f.bateas}${en(f)}`));
     fila("Jornada", de("jornadas").map((f) => `${f.horas} h`));
     fila("Paradas", de("paradas").map((f) => `${f.desde}-${f.hasta} ${f.motivo} («${f.nota.slice(0, 60)}»)`));
     fila("Consumos", de("consumos").map((f) => `${f.tipo} ${f.cantidad} ${f.unidad} (${f.nota})`));
