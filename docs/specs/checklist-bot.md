@@ -2,8 +2,8 @@
 
 Fecha: 2026-12-15 · Pedido del dueño: «sugerencias de un checklist o preguntas de bot por si mudamos a Telegram, para
 tener mejor información y que no haya confusiones». Aprobada en el chat del 15/12 con tres agregados del dueño
-(equipos que no estaban considerados, combustible en un checklist aparte y altas/bajas de equipos entre Mendoza y
-San Juan).
+(equipos que no estaban considerados, combustible en un checklist aparte y altas, bajas y traslados de equipos entre
+plantas).
 
 **Solo describe qué tiene que pasar.** Cada parte se construye con su propio plan (skill `ciclo`), tests en rojo antes
 del código y, si cambia algo visible en la app, capturas y visto bueno del dueño.
@@ -105,11 +105,16 @@ tocarlo, el bot pregunta, de a una y con [Omitir] donde no es obligatorio:
 El equipo queda en la infraestructura de esa planta como **a confirmar** hasta que un administrador lo apruebe con
 `/editar`; mientras tanto ya se puede elegir en los checklists (así no se traba el parte).
 
-### Altas y bajas de equipos (Mendoza ↔ San Juan)
-Siempre se puede dar de **alta** un equipo nuevo o uno que **llega de San Juan**, y de **baja** uno que **se va a San
-Juan** (o se vende). El bot pide interno, tipo, marca, modelo, dominio (si tiene) y la fecha; el traslado cambia la
-ubicación del equipo (`equipos.ubicacion`) y queda anotado en `cambios_admin`. Un equipo de baja o en San Juan no
-aparece en los botones de Mendoza, pero sus datos viejos se siguen viendo en la historia.
+### Altas, bajas y traslados de equipos entre plantas
+El dueño tiene **cinco plantas: una en San Juan y cuatro en Mendoza**, y los equipos pasan de una a otra. Siempre se
+puede:
+- **Dar de alta** un equipo nuevo (interno, tipo, marca, modelo, dominio si tiene, planta y fecha).
+- **Trasladarlo** de una planta a otra: el bot pregunta [De qué planta] → [A qué planta] y la fecha; cambia la planta
+  del equipo (`equipos.planta_id` / `equipos.ubicacion`) y deja el movimiento en `cambios_admin`.
+- **Darlo de baja** (vendido o fuera de uso), con fecha y motivo.
+Los botones de cada checklist muestran solo los equipos que **hoy** están en esa planta. La historia de un equipo
+(partes, paradas, combustible) se sigue viendo aunque se haya trasladado o dado de baja. Falta que el dueño confirme
+los nombres de las cinco plantas para cargarlas.
 
 ## Criterios de éxito (medibles)
 
@@ -119,7 +124,7 @@ aparece en los botones de Mendoza, pero sus datos viejos se siguen viendo en la 
 - CORREGIR cambia una sola línea y conserva las demás (test).
 - Un equipo agregado con [Otro / agregar] aparece en los botones de su planta en el siguiente parte, marcado «a
   confirmar» (test).
-- Un equipo trasladado a San Juan desaparece de los botones de Mendoza y su historia se sigue viendo (test).
+- Un equipo trasladado a otra planta desaparece de los botones de la planta de origen, aparece en la de destino y su historia se sigue viendo (test).
 - Al volver a simular el chat viejo con las reglas nuevas, los avisos bajan (se mide con
   `npm run chat partes <chat viejo>`; hoy son 445).
 
@@ -141,6 +146,6 @@ aparece en los botones de Mendoza, pero sus datos viejos se siguen viendo en la 
 ## Orden sugerido
 
 1. CORREGIR que cambia una línea + `/viajes` (las dos causas más grandes de confusión).
-2. [Otro / agregar] y altas/bajas Mendoza ↔ San Juan.
+2. [Otro / agregar] y altas, bajas y traslados entre plantas.
 3. Paradas con hora aproximada y «¿Paró otra vez?», fecha confirmada y recordatorio.
 4. `/agua`, `/despacho`, `/combustible`, `/novedad`.
