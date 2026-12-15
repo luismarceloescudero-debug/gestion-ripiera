@@ -160,6 +160,23 @@ describe("parte horario de la planta", () => {
     expect(chat(...HORARIO).avisos.join("\n")).toMatch(/12\/03.*observaci/i);
   });
 
+  it("lee horas con am/pm pegado (7.10am, 18.48pm, 13.55pmse) y pasa pm a 24 h", () => {
+    const r = chat(
+      "13/03/26 19:30 - Caro Test HSV: Producción planta de aridos 14/03/2026",
+      "7.00am se comienza el turno",
+      "7.10am se reviso generador y se cargo combustible (96lts)",
+      "7.30am se comienza la producción con las 2 zarandas",
+      "1.30pm se para la producción para mantenimiento",
+      "13.55pmse sigue la producción",
+      "6.48pm se agrega combustible al generador (180lts)",
+      "19.00pm fin del turno",
+    );
+    expect(r.avisos.join("\n")).not.toMatch(/sin hora/);
+    expect(de(r.filas, "paradas").map((f) => f.tabla === "paradas" && [f.desde, f.hasta, f.motivo])).toEqual([["13:30", "13:55", "mantenimiento"]]);
+    expect(de(r.filas, "consumos").map((f) => f.tabla === "consumos" && f.cantidad)).toEqual([96, 180]);
+    expect(de(r.filas, "jornadas")).toEqual([{ tabla: "jornadas", fecha: "2026-03-14", horas: 12 }]);
+  });
+
   it("un motivo por falta de maquinas queda como otro", () => {
     const r = chat(
       "13/03/26 19:00 - Caro Test HSV: Producción planta de aridos 13/03/2026",
