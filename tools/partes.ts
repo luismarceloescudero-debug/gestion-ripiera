@@ -115,6 +115,11 @@ function estado(t: string): { tipo: "produce" | "parada" | "otro" | "fin"; motiv
   return motivo && !/combustible/.test(t) ? { tipo: "parada", motivo } : null;
 }
 
+/** Hora al principio de un renglon: «7.10 », «7.10am», «13.55pmse», «18:48 pm». Grupos: hora, minutos, a/p, resto. */
+const HORA = /^\s*(\d{1,2})[.:](\d{2})(?:\s*([ap])\.?m\.?|(?=\s))\s*(.*)$/i;
+/** «1.30pm» son las 13:30; una hora que ya viene en 24 h (13.00am, 18.48pm) queda como esta. */
+const hora24 = (h: string, ap?: string) => Number(h) + (ap?.toLowerCase() === "p" && Number(h) < 12 ? 12 : 0);
+
 function horario(lineas: string[], fecha: string): Parte {
   const filas: Fila[] = [];
   const avisos: string[] = [];
@@ -122,18 +127,19 @@ function horario(lineas: string[], fecha: string): Parte {
   let inicio: number | null = null;
   const cerrar = (hasta: string) => { if (abierta) filas.push({ tabla: "paradas", fecha, ...abierta, hasta }); abierta = null; };
   for (const linea of lineas.slice(1)) {
-    const h = /^\s*(\d{1,2})[.:](\d{2})\s+(.*)$/.exec(linea);
+    const h = HORA.exec(linea);
     if (!h) { if (linea.trim()) avisos.push(`${corta(fecha)} horario: línea sin hora, no se carga: "${linea.trim()}"`); continue; }
-    const hora = `${pad(h[1])}:${h[2]}`;
-    const min = Number(h[1]) * 60 + Number(h[2]);
+    const hh = hora24(h[1], h[3]);
+    const hora = `${pad(String(hh))}:${h[2]}`;
+    const min = hh * 60 + Number(h[2]);
     inicio ??= min;
-    const t = norm(h[3]);
+    const t = norm(h[4]);
     const litros = /combustible[^(]*\(?\*?(\d+)\s*lts?\b/.exec(t);
     if (litros) filas.push({ tabla: "consumos", fecha, tipo: "gasoil", cantidad: Number(litros[1]), unidad: "litros", nota: "generador" });
     const e = estado(t);
     if (!e || (e.tipo === "parada" && abierta?.motivo === e.motivo)) continue;
     cerrar(hora);
-    if (e.tipo === "parada") abierta = { desde: hora, motivo: e.motivo!, nota: h[3].trim().slice(0, 140) };
+    if (e.tipo === "parada") abierta = { desde: hora, motivo: e.motivo!, nota: h[4].trim().slice(0, 140) };
     if (e.tipo === "fin") filas.push({ tabla: "jornadas", fecha, horas: Math.round(((min - inicio) / 60) * 2) / 2 });
   }
   if (abierta) avisos.push(`${corta(fecha)} horario: falta «fin del turno»: la última parada no se carga`);
@@ -204,7 +210,7 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
     const lineas = m.texto.split("\n");
     const t = plano(m.texto);
     const { fecha, error } = fechaDe(m.texto, m);
-    const horas = lineas.filter((l) => /^\s*\d{1,2}[.:]\d{2}\s/.test(l)).length;
+    const horas = lineas.filter((l) => HORA.test(l)).length;
     let partes: Parte[];
     if (/^produccion planta/.test(t) || horas >= 3) partes = [horario(lineas, fecha)];
     else if (lineas.some((l) => /^(produccion|despacho)$/.test(plano(l)))) partes = [produccionYDespacho(lineas, fecha)];
