@@ -325,6 +325,6 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Ver las tn en la app con usuario | — | **Sin verificar**: necesita la clave del dueño. Historia todavía suma `produccion.tn` (vacía): muestra 0 hasta el PR de `app/` |
 
 ## 15/12/2026 - Spec del checklist del bot
-- Pedido del dueño: preguntas del bot para que no haya confusiones si el trabajo pasa a Telegram. Spec: `docs/specs/checklist-bot.md` (por persona: `/jornada`, `/viajes`, `/agua`, `/despacho`, `/combustible` aparte, `/novedad`; equipos nuevos con [Otro / agregar] y altas/bajas entre Mendoza y San Juan; medidas: palada 2 m3, batea 20 m3 solo para stock y despacho).
+- Pedido del dueño: preguntas del bot para que no haya confusiones si el trabajo pasa a Telegram. Spec: `docs/specs/checklist-bot.md` (por persona: `/jornada`, `/viajes`, `/agua`, `/despacho`, `/combustible` aparte, `/novedad`; equipos nuevos con [Otro / agregar] y altas, bajas y traslados de equipos entre plantas (1 en San Juan, 4 en Mendoza); medidas: palada 2 m3, batea 20 m3 solo para stock y despacho).
 - También del 15/12: PR 19 (horas «7.10am» en los partes horarios; el chat viejo bajó de 541 a 445 avisos).
 - **Falta:** construirla por partes (orden al final de la spec), cada una con su plan `ciclo`.
