@@ -11,12 +11,13 @@ import { SelectorDia } from '@/components/selector-dia';
 import { Tarjeta, useTono } from '@/components/tarjeta';
 import { Capas as COLORES, Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
-import { useClima } from '@/hooks/use-clima';
+import { useClimaDia } from '@/hooks/use-clima-dia';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useContador } from '@/hooks/use-contador';
 import { useTheme } from '@/hooks/use-theme';
 import { PLANTAS_COORDS, type CondicionClima } from '@/lib/clima';
 import { hoy } from '@/lib/consultas';
+import { DIAS_PRONOSTICO } from '@/lib/escenario';
 import { formatearHoras, formatearM3, formatearLitros, formatearTn, formatearViajes, nombreMotivo, porcentaje } from '@/lib/formato';
 import { agruparPlantas, armarVistaDia } from '@/lib/ripiera';
 import { consultas } from '@/lib/supabase';
@@ -151,7 +152,7 @@ export function Hoy() {
     [lugar?.clave, lugar?.plantaIds, lugar?.anexas, fecha],
   );
   const r = resumen.datos;
-  const clima = useClima(coords.lat, coords.lon);
+  const clima = useClimaDia(coords.lat, coords.lon, fecha, oscuro);
 
   // Capas de jornada para la escena
   const capasTotal = r
@@ -261,7 +262,8 @@ export function Hoy() {
         pilas={pilas}
         produccionTn={r?.tn_producidas ?? 0}
         franjas={franjas}
-        condicion={clima.actual?.condicion}
+        escenario={clima.escenario}
+        etiqueta={clima.etiqueta}
         oscuro={oscuro}
       />
 
@@ -283,23 +285,23 @@ export function Hoy() {
           ) : null}
         </View>
 
-        <SelectorDia fecha={fecha} onCambio={setFecha} />
+        <SelectorDia fecha={fecha} onCambio={setFecha} diasFuturos={DIAS_PRONOSTICO} />
 
-        {/* Clima actual */}
-        <ClimaActual
+        {/* Clima actual (solo hoy; otro día lo cuenta el cartel de la escena) */}
+        {clima.fuente === 'ahora' ? <ClimaActual
           temperatura={clima.actual?.temperatura}
           sensacion={clima.actual?.sensacion}
           condicion={clima.actual?.condicion}
           viento={clima.actual?.viento}
           error={clima.error}
           cargando={clima.cargando}
-        />
+        /> : null}
 
-        {/* Pronóstico por horas */}
-        {clima.pronostico.length > 0 ? (
-          <Tarjeta titulo="Pronóstico" dibujo="lluvia" tono="normal" orden={-1}
+        {/* Pronóstico por horas: las próximas horas hoy, o las horas del día futuro elegido */}
+        {clima.horasDelDia.length > 0 ? (
+          <Tarjeta titulo={clima.fuente === 'ahora' ? 'Pronóstico' : 'Pronóstico de ese día'} dibujo="lluvia" tono="normal" orden={-1}
             ayuda="Cómo va a estar el clima en las próximas horas. Útil para saber si puede llover y parar la producción.">
-            <TiraHoras pronostico={clima.pronostico} compu={compu} />
+            <TiraHoras pronostico={clima.horasDelDia} compu={compu} />
           </Tarjeta>
         ) : null}
 
@@ -309,7 +311,7 @@ export function Hoy() {
 
         {!r || r.horas_jornada === 0 ? (
           <Tarjeta dibujo="reloj" titulo={resumen.cargando ? 'Cargando…' : 'Sin datos este día'}
-            explica={resumen.cargando ? undefined : 'Todavía nadie cargó la jornada de este día por Telegram.'}>
+            explica={resumen.cargando ? undefined : fecha > hoy() ? 'Este día todavía no llegó: arriba ves su pronóstico.' : 'Todavía nadie cargó la jornada de este día por Telegram.'}>
             <View />
           </Tarjeta>
         ) : compu ? (

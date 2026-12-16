@@ -5,23 +5,24 @@ type EstadoClima = {
   cargando: boolean;
   actual?: DatoClimaActual;
   pronostico: PronósticoHora[];
+  extendido: PronósticoHora[];
   error?: string;
 };
 
 /** Pide el clima a MET Norway para las coordenadas dadas. Se recarga cada 30 minutos. */
 export function useClima(lat: number, lon: number): EstadoClima {
-  const [estado, setEstado] = useState<EstadoClima>({ cargando: true, pronostico: [] });
+  const [estado, setEstado] = useState<EstadoClima>({ cargando: true, pronostico: [], extendido: [] });
 
   useEffect(() => {
     let vivo = true;
 
     const pedir = () => {
       obtenerClima(lat, lon)
-        .then(({ actual, pronostico }) => {
-          if (vivo) setEstado({ cargando: false, actual, pronostico });
+        .then(({ actual, pronostico, extendido }) => {
+          if (vivo) setEstado({ cargando: false, actual, pronostico, extendido });
         })
         .catch((e: unknown) => {
-          if (vivo) setEstado({ cargando: false, pronostico: [], error: e instanceof Error ? e.message : String(e) });
+          if (vivo) setEstado({ cargando: false, pronostico: [], extendido: [], error: e instanceof Error ? e.message : String(e) });
         });
     };
 

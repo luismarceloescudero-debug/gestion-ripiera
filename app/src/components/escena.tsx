@@ -1,6 +1,6 @@
 /**
- * Escena ilustrada de la cantera: cielo según hora y clima, pilas de material (stock),
- * camión con la producción y franja de jornada al pie.
+ * Escena ilustrada de la cantera: cielo y clima del día elegido (spec clima-del-dia-en-la-escena), pilas de material
+ * (stock), camión con la producción y franja de jornada al pie.
  * react-native-svg (ya instalado). ViewBox 390x260, se estira al ancho disponible.
  */
 import { useWindowDimensions } from 'react-native';
@@ -9,7 +9,7 @@ import Svg, {
   Path, Rect, Stop, Text as SvgText, Polygon,
 } from 'react-native-svg';
 
-import type { CondicionClima } from '@/lib/clima';
+import type { Escenario } from '@/lib/escenario';
 
 // ── tipos ───────────────────────────────────────────────────────────────────
 
@@ -28,23 +28,10 @@ type Props = {
   pilas: PilaMaterial[];
   produccionTn: number;
   franjas: FranjaJornada[];
-  condicion?: CondicionClima;
+  escenario: Escenario;
+  etiqueta?: string;
   oscuro?: boolean;
 };
-
-// ── colores del cielo según hora local y clima ──────────────────────────────
-
-function colorCielo(h: number, condicion: CondicionClima | undefined, oscuro: boolean): [string, string] {
-  if (oscuro || h < 5 || h >= 21) return ['#0b1222', '#1a2744'];  // noche
-  if (h < 7) return ['#2d1b69', '#c86b48'];                         // amanecer
-  if (h < 9) return ['#f97316', '#fcd34d'];                         // madrugada dorada
-  if (h >= 18 && h < 21) return ['#c2410c', '#fb923c'];             // atardecer
-  if (condicion === 'tormenta') return ['#1e293b', '#374151'];
-  if (condicion === 'niebla') return ['#9ca3af', '#d1d5db'];
-  if (condicion === 'nublado') return ['#374151', '#6b7280'];
-  if (condicion === 'lluvia') return ['#1e3a5f', '#2563eb'];
-  return ['#0ea5e9', '#bae6fd'];                                      // día soleado
-}
 
 // ── color de cada material ───────────────────────────────────────────────────
 
@@ -118,12 +105,12 @@ function Pila({ cx, baseY, h, w, nombre, colorTop, colorBase }: { cx: number; ba
 
 // ── nubes simples ─────────────────────────────────────────────────────────────
 
-function Nube({ x, y, escala, opacidad }: { x: number; y: number; escala: number; opacidad: number }) {
+function Nube({ x, y, escala, opacidad, color = 'white' }: { x: number; y: number; escala: number; opacidad: number; color?: string }) {
   return (
     <G transform={`translate(${x} ${y}) scale(${escala})`} opacity={opacidad}>
-      <Ellipse cx={0} cy={0} rx={28} ry={16} fill="white" />
-      <Ellipse cx={-18} cy={4} rx={18} ry={12} fill="white" />
-      <Ellipse cx={20} cy={5} rx={20} ry={13} fill="white" />
+      <Ellipse cx={0} cy={0} rx={28} ry={16} fill={color} />
+      <Ellipse cx={-18} cy={4} rx={18} ry={12} fill={color} />
+      <Ellipse cx={20} cy={5} rx={20} ry={13} fill={color} />
     </G>
   );
 }
@@ -150,14 +137,48 @@ function Estrellas() {
   );
 }
 
-function Lluvia({ activa }: { activa: boolean }) {
-  if (!activa) return null;
-  const gotas = [60, 110, 160, 210, 260, 310, 360].map((x, i) => ({ x, y: 50 + (i * 15) % 60 }));
+function Lluvia({ intensidad }: { intensidad: 0 | 1 | 2 }) {
+  if (!intensidad) return null;
+  const paso = intensidad === 2 ? 18 : 32;
+  const gotas = Array.from({ length: Math.floor(390 / paso) }, (_, i) => ({ x: 12 + i * paso, y: 45 + (i * 23) % 90 }));
   return (
-    <G opacity={0.5}>
+    <G opacity={intensidad === 2 ? 0.75 : 0.6}>
       {gotas.map((g, i) => (
         <Path key={i} d={`M ${g.x},${g.y} L ${g.x - 2},${g.y + 20}`} stroke="#93c5fd" strokeWidth={1.5} />
       ))}
+    </G>
+  );
+}
+
+/** Copos de nieve repartidos por el cielo. */
+function Copos() {
+  return (
+    <G>
+      {Array.from({ length: 26 }, (_, i) => (
+        <Circle key={i} cx={10 + (i * 37) % 380} cy={30 + (i * 53) % 130} r={i % 3 === 0 ? 2.6 : 1.8} fill="white" fillOpacity={0.95} />
+      ))}
+    </G>
+  );
+}
+
+/** Polvo de zonda: velo ocre y rayas que corren con el viento. */
+function Polvo() {
+  return (
+    <G>
+      <Rect x={0} y={60} width={390} height={110} fill="rgba(180,120,60,0.28)" />
+      {Array.from({ length: 9 }, (_, i) => (
+        <Path key={i} d={`M ${(i * 61) % 360},${70 + (i * 29) % 90} q 25,-6 50,0`} stroke="rgba(120,80,40,0.55)" strokeWidth={2} fill="none" />
+      ))}
+    </G>
+  );
+}
+
+/** Mástil con bandera: colgando si está calmo, estirada con viento. */
+function Bandera({ estirada }: { estirada: boolean }) {
+  return (
+    <G>
+      <Rect x={360} y={100} width={2.5} height={66} fill="#334155" />
+      <Path d={estirada ? 'M 362,102 L 388,104 L 386,112 L 362,114 Z' : 'M 362,102 L 370,104 L 368,124 L 362,122 Z'} fill="#38bdf8" />
     </G>
   );
 }
@@ -177,11 +198,10 @@ function Relampago({ visible }: { visible: boolean }) {
 
 // ── componente principal ─────────────────────────────────────────────────────
 
-export function EscenaCantera({ pilas, produccionTn, franjas, condicion, oscuro = false }: Props) {
+export function EscenaCantera({ pilas, produccionTn, franjas, escenario: e, etiqueta, oscuro = false }: Props) {
   const { width: W } = useWindowDimensions();
   const h = Math.round(W * 0.62);  // proporción 390:240
-  const hora = new Date().getHours();
-  const [cieloArr, cieloAbajo] = colorCielo(hora, condicion, oscuro);
+  const [cieloArr, cieloAbajo] = e.cielo;
 
   const W0 = 390;  // viewBox base
   const H0 = 240;
@@ -192,11 +212,8 @@ export function EscenaCantera({ pilas, produccionTn, franjas, condicion, oscuro 
   const NUM = Math.min(pilas.length, 4);
   const PASO = NUM > 0 ? Math.round(W0 / (NUM + 1)) : 0;
 
-  const esNoche = oscuro || hora < 5 || hora >= 21;
-  const hayLluvia = condicion === 'lluvia' || condicion === 'tormenta';
-  const hayNubes = condicion === 'nublado' || condicion === 'tormenta' || condicion === 'lluvia';
-  const hayRelampago = condicion === 'tormenta';
-
+  const noche = e.momento === 'noche';
+  const colorNube = e.nubesOscuras ? '#6b7280' : noche ? '#94a3b8' : 'white';
   const colorCamion = oscuro ? '#94a3b8' : '#475569';
 
   return (
@@ -221,28 +238,25 @@ export function EscenaCantera({ pilas, produccionTn, franjas, condicion, oscuro 
       <Rect x={0} y={0} width={W0} height={BASE_Y + 10} fill="url(#cielo)" />
 
       {/* astros */}
-      {esNoche ? (
-        <>
-          <Estrellas />
-          <Luna x={320} y={35} />
-        </>
-      ) : (
-        <Circle cx={320} cy={30} r={22} fill="#fef08a" fillOpacity={0.9} />
-      )}
+      {noche && e.astro !== 'ninguno' ? <Estrellas /> : null}
+      {e.astro === 'luna' ? <Luna x={320} y={35} /> : null}
+      {e.astro === 'sol' ? <Circle cx={320} cy={30} r={22} fill="#fef08a" fillOpacity={e.polvo ? 0.6 : 0.9} /> : null}
 
       {/* nubes */}
-      {hayNubes && <Nube x={80} y={45} escala={1} opacidad={0.7} />}
-      {hayNubes && <Nube x={240} y={35} escala={0.8} opacidad={0.6} />}
+      {e.nubes >= 1 && <Nube x={80} y={45} escala={1} opacidad={0.8} color={colorNube} />}
+      {e.nubes >= 2 && <Nube x={240} y={35} escala={0.8} opacidad={0.75} color={colorNube} />}
+      {e.nubes >= 3 && <Nube x={330} y={60} escala={0.9} opacidad={0.8} color={colorNube} />}
 
-      {/* lluvia */}
-      <Lluvia activa={hayLluvia} />
-
-      {/* relámpago */}
-      <Relampago visible={hayRelampago} />
+      <Lluvia intensidad={e.lluvia} />
+      {e.copos ? <Copos /> : null}
+      <Relampago visible={e.relampago} />
 
       {/* niebla */}
-      {condicion === 'niebla' && (
-        <Rect x={0} y={80} width={W0} height={80} fill="rgba(200,210,215,0.35)" />
+      {e.niebla && (
+        <G>
+          <Rect x={0} y={80} width={W0} height={30} fill="rgba(230,235,238,0.55)" />
+          <Rect x={0} y={125} width={W0} height={35} fill="rgba(230,235,238,0.5)" />
+        </G>
       )}
 
       {/* pilas de material */}
@@ -257,8 +271,12 @@ export function EscenaCantera({ pilas, produccionTn, franjas, condicion, oscuro 
         );
       })}
 
-      {/* suelo */}
+      {/* suelo, con escarcha o nieve y charcos si llovió */}
       <Rect x={0} y={BASE_Y} width={W0} height={H0 - BASE_Y - 32} fill="url(#suelo)" />
+      {e.escarcha ? <Rect x={0} y={BASE_Y} width={W0} height={e.copos ? 14 : 6} fill="#f1f5f9" fillOpacity={e.copos ? 0.95 : 0.8} /> : null}
+      {e.charco ? <Ellipse cx={250} cy={BASE_Y + 22} rx={46} ry={5} fill="#7fa7c9" fillOpacity={0.7} /> : null}
+      {e.polvo ? <Polvo /> : null}
+      <Bandera estirada={e.banderaEstirada} />
 
       {/* camión */}
       <Camion x={20} y={BASE_Y - 2} escala={0.75} color={colorCamion} />
@@ -286,6 +304,14 @@ export function EscenaCantera({ pilas, produccionTn, franjas, condicion, oscuro 
           return rect;
         });
       })()}
+
+      {/* cartel: de dónde sale el clima del día */}
+      {etiqueta ? (
+        <G>
+          <Rect x={8} y={8} width={Math.min(14 + etiqueta.length * 6.6, 300)} height={22} rx={6} fill="rgba(15,23,42,0.72)" />
+          <SvgText x={15} y={23.5} fontSize={12} fontWeight="700" fill="white" fontFamily="Barlow_700Bold">{etiqueta}</SvgText>
+        </G>
+      ) : null}
 
       {/* borde inferior de la escena */}
       <Rect x={0} y={FRANJA_Y - 1} width={W0} height={1} fill="rgba(255,255,255,0.15)" />

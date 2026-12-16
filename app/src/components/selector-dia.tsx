@@ -6,9 +6,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { hoy } from '@/lib/consultas';
 import { formatearFecha, moverDia } from '@/lib/formato';
 
-export function SelectorDia({ fecha, onCambio }: { fecha: string; onCambio: (f: string) => void }) {
+/** diasFuturos: cuántos días después de hoy se puede ir (Hoy deja ver el pronóstico). */
+export function SelectorDia({ fecha, onCambio, diasFuturos = 0 }: { fecha: string; onCambio: (f: string) => void; diasFuturos?: number }) {
   const t = useTheme();
-  const esHoy = fecha >= hoy();
+  const esHoy = fecha >= moverDia(hoy(), diasFuturos);
   const flecha = (cual: 'atras' | 'adelante', destino: string, apagada = false) => (
     <Pressable
       accessibilityRole="button"
