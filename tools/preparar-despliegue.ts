@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const FUNCION = ["index.ts", "handler.ts", "sesiones.ts", "portero.ts", "jornada-pasos.ts", "guardar.ts", "flota.ts", "flota-pasos.ts", "admin.ts", "editar.ts", "requerimiento.ts", "importar.ts", "invitar.ts"];
-export const CORE = ["tn.ts", "horas.ts", "interprete.ts", "checklist.ts", "flota.ts", "editar.ts", "requerimiento.ts", "importar.ts"];
+export const CORE = ["tn.ts", "horas.ts", "interprete.ts", "checklist.ts", "viajes.ts", "flota.ts", "editar.ts", "requerimiento.ts", "importar.ts"];
 
 /**
  * Arma una carpeta autocontenida para `supabase functions deploy`: copia la funcion y el codigo compartido
