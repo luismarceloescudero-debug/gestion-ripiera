@@ -14,7 +14,7 @@ Dónde vive cada pieza y qué hace.
 | `supabase/functions/telegram-bot/sesiones.ts` | Libreta de la conversación: único lugar que lee o escribe `sesiones_bot` (vence a las 6 h, doble toque, toma atómica) |
 | `supabase/functions/telegram-bot/portero.ts` | Portero: tabla de permisos por comando (`quien` obligatorio, `soloPrivado`) y por conversación |
 | `supabase/functions/telegram-bot/jornada-pasos.ts` | Parte del día: checklist de `/jornada` y texto libre, hasta confirmar y guardar (misma forma que `flota-pasos.ts`) |
-| `supabase/functions/telegram-bot/guardar.ts` | Guarda los eventos confirmados en las tablas |
+| `supabase/functions/telegram-bot/guardar.ts` | Guarda los eventos confirmados en las tablas y anota cada carga para `/deshacer` (`cargas_bot`, migración `0017`) |
 | `supabase/functions/telegram-bot/index.ts` | Entrada de la Edge Function (Deno). **Sin probar todavía** |
 | `core/tn.ts` | Toneladas, topes por ejes y estado de la carga |
 | `core/horas.ts` | Duración de una parada (cruza la medianoche) |
