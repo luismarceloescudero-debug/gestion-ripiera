@@ -371,3 +371,33 @@ describe("reglas del dueño para el chat viejo (15/12)", () => {
     expect(r.consultas[0].texto).toBe("el lunes llega el repuesto test");
   });
 });
+
+describe("formatos del chat viejo dentro del parte", () => {
+  it("el material en un renglón y las paladas en el siguiente: no es crudo", () => {
+    const r = chat("07/04/26 19:10 - Beto Test HSV: MARTES 07/04/26", "PRODUCCIÓN.", " ARENA.LAVADA.", "    81 PALADAS.", " RIPIO 6/25.", "    91 PALADAS.", "PLANTA LAVADORA.", "200 PALADAS.");
+    expect(de(r.filas, "produccion")).toEqual([
+      { tabla: "produccion", fecha: "2026-04-07", material: "arena lavada", cantidad: 81 },
+      { tabla: "produccion", fecha: "2026-04-07", material: "ripio 6/25", cantidad: 91 },
+      { tabla: "produccion", fecha: "2026-04-07", material: "crudo", cantidad: 200 },
+    ]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("el material antes del número (a lavada 8 bateas) y el stock en m3 dentro del parte", () => {
+    const r = chat("07/04/26 19:10 - Beto Test HSV: MARTES 07/04/26", "DESPACHO.", "a lavada : 8 bateas", "STOCK 07/04/26", "A.LAVADA.      3601 MT3.", "RIPIO 6/25   1201 MT3", "EQUIPOS.", "KTSU 320.", "CAT950.", "VL10.");
+    expect(de(r.filas, "despachos")).toEqual([{ tabla: "despachos", fecha: "2026-04-07", material: "arena lavada", bateas: 8 }]);
+    expect(de(r.filas, "stock_diario")).toEqual([
+      { tabla: "stock_diario", fecha: "2026-04-07", material: "arena lavada", m3: 3601 },
+      { tabla: "stock_diario", fecha: "2026-04-07", material: "ripio 6/25", m3: 1201 },
+    ]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("un parte de viajes del camión con «Producción:» sigue siendo de viajes", () => {
+    const r = chat("08/04/26 19:03 - Tito Test: 08/04", "Producción:", "VL10", "ZARANDA 22 viajes", "Acopio crudo 9");
+    expect(de(r.filas, "movimientos")).toEqual([
+      { tabla: "movimientos", fecha: "2026-04-08", origen: "VL-10", destino: "zaranda", cantidad: 22 },
+      { tabla: "movimientos", fecha: "2026-04-08", origen: "VL-10", destino: "acopio", cantidad: 9 },
+    ]);
+  });
+});
