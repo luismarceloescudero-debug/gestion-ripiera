@@ -17,7 +17,8 @@ import { useContador } from '@/hooks/use-contador';
 import { useTheme } from '@/hooks/use-theme';
 import { PLANTAS_COORDS, type CondicionClima } from '@/lib/clima';
 import { hoy } from '@/lib/consultas';
-import { formatearHoras, formatearM3, formatearTn, nombreMotivo, porcentaje } from '@/lib/formato';
+import { formatearHoras, formatearM3, formatearLitros, formatearTn, formatearViajes, nombreMotivo, porcentaje } from '@/lib/formato';
+import { agruparPlantas, armarVistaDia } from '@/lib/ripiera';
 import { consultas } from '@/lib/supabase';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -129,16 +130,24 @@ export function Hoy() {
   const esquema = useColorScheme();
   const oscuro = esquema === 'dark';
   const [fecha, setFecha] = useState(hoy());
-  const [elegida, setElegida] = useState<string>();
+  const [grupoClave, setGrupoClave] = useState<string>();
+  const [lugarClave, setLugarClave] = useState<string>();
 
+  // Arriba: RIPIERA HORMISERV (total de las dos Dibacco) y Lavado; adentro de la Ripiera, PA04 y PA07 (spec ripiera-hormiserv-app).
   const plantas = useCarga(() => consultas.plantas(), []);
-  const plantaId = elegida ?? plantas.datos?.[0]?.id;
-  const plantaNombre = plantas.datos?.find((p) => p.id === plantaId)?.nombre?.toLowerCase() ?? 'mendoza';
-  const coords = PLANTAS_COORDS[plantaNombre] ?? PLANTAS_COORDS.default;
+  const grupos = agruparPlantas(plantas.datos ?? []);
+  const grupo = grupos.find((g) => g.clave === grupoClave) ?? grupos[0];
+  const lugar = grupo?.lugares.find((l) => l.clave === lugarClave) ?? grupo?.lugares[0];
+  const coords = PLANTAS_COORDS[lugar?.nombre.toLowerCase() ?? 'mendoza'] ?? PLANTAS_COORDS.default;
 
   const resumen = useCarga(
-    async () => (plantaId ? consultas.resumenDia(plantaId, fecha) : undefined),
-    [plantaId, fecha],
+    async () => {
+      if (!lugar) return undefined;
+      const [resumenes, detalle] = await Promise.all([
+        Promise.all(lugar.plantaIds.map((id) => consultas.resumenDia(id, fecha))), consultas.detalleDia(lugar.plantaIds, fecha)]);
+      return armarVistaDia(resumenes, detalle, lugar.parteViajes);
+    },
+    [lugar?.clave, lugar?.plantaIds, fecha],
   );
   const r = resumen.datos;
   const clima = useClima(coords.lat, coords.lon);
@@ -182,6 +191,9 @@ export function Hoy() {
       ayuda="Una tonelada (tn) pesa 1.000 kilos, como un auto chico. Acá se compara lo que se produjo hoy con lo que se había planeado producir."
       explica={r.tn_previstas > 0 ? `Se esperaban ${formatearTn(r.tn_previstas)}. Ya se llegó al ${pct} %.` : 'Todavía no hay una meta cargada para hoy.'}>
       <CifraGrande tn={r.tn_producidas} compu={compu} />
+      {r.viajes_zaranda > 0 ? (
+        <Linea fuerte>Entraron a la zaranda: {formatearViajes(r.viajes_zaranda)}{lugar && lugar.parteViajes < 1 ? ' (la mitad de la Ripiera)' : ''}</Linea>
+      ) : null}
       {r.tn_previstas > 0 ? (
         <Barra partes={[
           { valor: Math.min(pct, 100), color: chapas.tinta, texto: `${pct} %`, textoColor: chapas.amarillo },
@@ -196,6 +208,10 @@ export function Hoy() {
       ayuda="La jornada es el día de trabajo de la planta. Verde = trabajando; azul = parada por clima; rojo = rotura."
       explica="Cada capa es una parte del día. Cuanto más gruesa, más horas.">
       <CapasDelDia capas={capas} />
+      {r.paradas_equipo.length > 0 ? <Linea fuerte>Equipos que pararon (la planta siguió):</Linea> : null}
+      {r.paradas_equipo.map((p) => (
+        <Linea key={`${p.equipo}-${p.motivo}`}>{p.equipo} · {nombreMotivo(p.motivo)} · {formatearHoras(p.horas)}</Linea>
+      ))}
     </Tarjeta>
   ) : null;
 
@@ -211,8 +227,20 @@ export function Hoy() {
     </Tarjeta>
   ) : null;
 
+  const hayMovimiento = r && (r.viajes_otros.length > 0 || r.viajes_camion.length > 0 || r.agua_viajes > 0 || r.gasoil_litros > 0);
+  const movimiento = r && r.horas_jornada > 0 && hayMovimiento ? (
+    <Tarjeta key="movimiento" orden={3} tono="naranja" dibujo="flota" titulo="Viajes y consumos"
+      ayuda="Viajes de los volcadores en el día y lo que se gastó. Los viajes a la zaranda son producción; los otros mueven material de un lugar a otro del patio."
+      explica={lugar && lugar.parteViajes < 1 ? 'El gasoil y el agua se anotan en PA07.' : 'Lo que se movió y lo que se gastó hoy.'}>
+      {r.viajes_otros.map((v) => <Linea key={v.destino} fuerte>A {v.destino}: {formatearViajes(v.viajes)}</Linea>)}
+      {r.viajes_camion.length > 0 ? <Linea>Por camión: {r.viajes_camion.map((c) => `${c.interno} ${c.viajes}`).join(' · ')}</Linea> : null}
+      {r.agua_viajes > 0 ? <Linea fuerte>Agua (regador): {formatearViajes(r.agua_viajes)}</Linea> : null}
+      {r.gasoil_litros > 0 ? <Linea fuerte>Gasoil: {formatearLitros(r.gasoil_litros)}</Linea> : null}
+    </Tarjeta>
+  ) : null;
+
   const alerta = r && r.roturas_abiertas.length > 0 ? (
-    <Tarjeta key="alerta" orden={3} tono="rojo" dibujo="alerta" titulo="Hay que atender"
+    <Tarjeta key="alerta" orden={4} tono="rojo" dibujo="alerta" titulo="Hay que atender"
       ayuda="Estas máquinas están rotas o en reparación. Mientras no se arreglen, la planta produce menos."
       explica="Máquinas que hoy no están andando bien.">
       {r.roturas_abiertas.map((e) => (
@@ -240,10 +268,17 @@ export function Hoy() {
         <View style={styles.cabeceraFecha}>
           <Text style={[styles.fecha, { color: t.text }]}>{fechaCompleta(fecha)}</Text>
           <View style={styles.fila}>
-            {plantas.datos?.map((p) => (
-              <Chip key={p.id} texto={p.nombre} activo={p.id === plantaId} onPress={() => setElegida(p.id)} />
+            {grupos.map((g) => (
+              <Chip key={g.clave} texto={g.nombre} activo={g.clave === grupo?.clave} onPress={() => { setGrupoClave(g.clave); setLugarClave(undefined); }} />
             ))}
           </View>
+          {grupo && grupo.lugares.length > 1 ? (
+            <View style={styles.fila}>
+              {grupo.lugares.map((l) => (
+                <Chip key={l.clave} texto={l.nombre} activo={l.clave === lugar?.clave} onPress={() => setLugarClave(l.clave)} />
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <SelectorDia fecha={fecha} onCambio={setFecha} />
@@ -278,10 +313,10 @@ export function Hoy() {
         ) : compu ? (
           <View style={styles.columnas}>
             <View style={styles.izquierda}>{produccion}{jornada}</View>
-            <View style={styles.derecha}>{stock}{alerta}</View>
+            <View style={styles.derecha}>{movimiento}{stock}{alerta}</View>
           </View>
         ) : (
-          <>{produccion}{jornada}{stock}{alerta}</>
+          <>{produccion}{jornada}{movimiento}{stock}{alerta}</>
         )}
       </View>
     </ScrollView>

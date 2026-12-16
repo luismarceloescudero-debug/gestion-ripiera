@@ -9,6 +9,7 @@ const numero = (n: number): string => {
 export const formatearTn = (n: number): string => `${numero(n)} tn`;
 export const formatearHoras = (h: number): string => `${numero(h)} h`;
 export const formatearM3 = (n: number): string => `${numero(n)} m³`;
+export const formatearLitros = (n: number): string => `${numero(n)} litros`;
 export const formatearViajes = (n: number): string => `${numero(n)} ${n === 1 ? "viaje" : "viajes"}`;
 
 const TEMAS: Record<string, string> = {

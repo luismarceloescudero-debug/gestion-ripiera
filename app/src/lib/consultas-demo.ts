@@ -2,14 +2,14 @@ import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, type C
 
 // Datos de EJEMPLO inventados para ver la app sin base de datos. No son datos reales.
 const PLANTAS = [
-  { id: "demo-tecmaq", nombre: "Tecmaq" },
-  { id: "demo-dibaco", nombre: "Dibaco" },
+  { id: "demo-pa07", nombre: "Dibacco PA07" },
+  { id: "demo-pa04", nombre: "Dibacco PA04" },
   { id: "demo-lavado", nombre: "Lavado de arena" },
 ];
 
 const EQUIPOS: EquipoFila[] = [
   { id: "1", interno: "CINTA DE LAVADO", tipo: "PLANTA", marca: null, modelo: null, dominio: null, ubicacion: "San Juan", estado: "en_reparacion" },
-  { id: "2", interno: "PC-950", tipo: "PALA CARGADORA FRONTAL SOBRE RUEDAS", marca: "CAT", modelo: "950", dominio: null, ubicacion: "San Juan", estado: "fuera_de_servicio" },
+  { id: "2", interno: "CF-27", tipo: "PALA CARGADORA FRONTAL SOBRE RUEDAS", marca: "CAT", modelo: "950", dominio: null, ubicacion: "San Juan", estado: "fuera_de_servicio" },
   { id: "3", interno: "BA-05", tipo: "BATEA", marca: "GUERRA", modelo: "AG/SR/BSCG", dominio: "AAA111", ubicacion: "Mendoza", estado: "operativo" },
   { id: "4", interno: "BA-14", tipo: "BATEA", marca: "RANDON", modelo: "SR.BA.03", dominio: "BBB222", ubicacion: "Mendoza", estado: "operativo" },
   { id: "5", interno: "GE-03", tipo: "GRUPO ELECTROGENO", marca: null, modelo: null, dominio: null, ubicacion: "San Juan", estado: "operativo" },
@@ -35,17 +35,35 @@ const dias = (desde: string, hasta: string): string[] => {
 
 export const consultasDemo: Consultas = {
   async plantas() { return PLANTAS; },
-  async resumenDia() {
+  async resumenDia(plantaId) {
+    // Cada Dibacco tiene su mitad de la produccion (como en la base); Lavado, lo suyo.
+    const lavado = plantaId === "demo-lavado";
     return {
-      horas_jornada: 10, horas_produccion: 6, horas_parada: 4,
-      paradas_por_motivo: { clima: 3, rotura: 1 },
-      tn_producidas: 1850, tn_previstas: 2200,
+      horas_jornada: 12, horas_produccion: 9, horas_parada: 3,
+      paradas_por_motivo: { clima: 3 },
+      tn_producidas: lavado ? 600 : 925, tn_previstas: lavado ? 800 : 1100,
       stock: [{ material: "arena lavada", m3: 850, tn: null }, { material: "ripio 6/25", m3: 3700, tn: null }, { material: "arena comun", m3: 2200, tn: null }],
-      roturas_abiertas: [{ equipo: "CINTA DE LAVADO", estado: "en_reparacion", desde: "2026-11-17T16:00:00-03:00" }, { equipo: "PC-950", estado: "fuera_de_servicio", desde: "2026-11-16T08:00:00-03:00" }],
+      roturas_abiertas: [{ equipo: "CINTA DE LAVADO", estado: "en_reparacion", desde: "2026-11-17T16:00:00-03:00" }, { equipo: "CF-27", estado: "fuera_de_servicio", desde: "2026-11-16T08:00:00-03:00" }],
     };
   },
   async produccionPorDia(_p, desde, hasta) {
     return dias(desde, hasta).map((fecha, i) => ({ fecha, tn: 1200 + ((i * 337) % 1100) }));
+  },
+  async detalleDia(plantaIds, fecha) {
+    // Dia inventado con la forma del 15/12: lluvia para las dos plantas, la trituradora de PA04 parada, viajes y consumos en PA07.
+    const h = (hh: string) => `${fecha}T${hh}:00-03:00`;
+    const dibacco = plantaIds.some((id) => id !== "demo-lavado");
+    return {
+      paradas: [
+        ...(dibacco ? [{ motivo: "clima", desde: h("07:00"), hasta: h("10:00"), equipo: null }] : []),
+        ...(plantaIds.includes("demo-pa04") ? [{ motivo: "rotura", desde: h("15:45"), hasta: h("19:00"), equipo: { interno: "TRIT-PA04", tipo: "TRITURADORA" } }] : []),
+      ],
+      viajes: [{ origen: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "VL-10", destino: "zaranda", cantidad: 53 }, { origen: "VL-10", destino: "acopio", cantidad: 4 }],
+      consumos: plantaIds.includes("demo-pa07") ? [{ tipo: "agua", cantidad: 3, unidad: "viajes" }, { tipo: "gasoil", cantidad: 234, unidad: "litros" }] : [],
+    };
+  },
+  async viajesPorDia(desde, hasta) {
+    return dias(desde, hasta).map((fecha, i) => ({ fecha, destino: "zaranda", cantidad: 40 + ((i * 13) % 30) }));
   },
   async paradasPorMotivo() {
     return [{ motivo: "clima", horas: 18 }, { motivo: "rotura", horas: 9.5 }, { motivo: "cambio_mallas", horas: 6 }, { motivo: "mantenimiento", horas: 4 }];
@@ -85,7 +103,7 @@ export const consultasDemo: Consultas = {
   },
   async aRevisar() {
     return [
-      { id: "r1", texto: "Planta tecmaq sin produccion por cambio de mallas", recibido_en: "2026-11-17T18:00:00-03:00", confianza: 0.5 },
+      { id: "r1", texto: "Planta PA04 sin produccion por cambio de mallas", recibido_en: "2026-11-17T18:00:00-03:00", confianza: 0.5 },
       { id: "r2", texto: "Cat 950 fuera de servicio desde el comienzo del turno (filtros)", recibido_en: "2026-11-16T10:47:00-03:00", confianza: 0.6 },
     ];
   },

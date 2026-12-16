@@ -23,7 +23,7 @@ declare t text;
 begin
   foreach t in array array[
     'plantas','equipos','materiales','jornadas','produccion','despachos','paradas','novedades_equipo',
-    'stock_diario','consumos','previsto','configuraciones_eje','guias','pesadas','mensajes_originales','etiquetas','tipos_service','registros_equipo','requerimientos','recetas_hormigon'
+    'stock_diario','consumos','movimientos','previsto','configuraciones_eje','guias','pesadas','mensajes_originales','etiquetas','tipos_service','registros_equipo','requerimientos','recetas_hormigon'
   ] loop
     execute format('grant select on %I to authenticated', t);
     execute format('drop policy if exists lectura_autenticados on %I', t);
