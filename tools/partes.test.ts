@@ -101,10 +101,10 @@ describe("produccion en paladas y despacho en bateas", () => {
     expect(r.avisos.join("\n")).toMatch(/paladas/i);
   });
 
-  it("ripio sin medida se toma como 6/25 y avisa", () => {
+  it("ripio sin medida se toma como 6/25 sin avisar (regla del dueño)", () => {
     const r = chat("12/03/26 18:40 - Beto Test HSV: JUEVES 12/03/2026.", "PRODUCCIÓN.", "40 PAL.RIPIO");
     expect(de(r.filas, "produccion")).toMatchObject([{ material: "ripio 6/25", cantidad: 40 }]);
-    expect(r.avisos.join("\n")).toMatch(/ripio sin medida/i);
+    expect(r.avisos).toEqual([]);
   });
 
   it("dos partes del mismo dia se suman y avisa", () => {
@@ -247,9 +247,9 @@ describe("viajes de agua del regador", () => {
       "Chofer: Gabi Test",
     );
     expect(de(r.filas, "consumos")).toEqual([
-      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 4, unidad: "viajes", nota: "regador Scania, chofer Fede Test" },
-      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 1, unidad: "viajes", nota: "regador VW, chofer Fede Test" },
-      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 2, unidad: "viajes", nota: "regador VW, chofer Gabi Test" },
+      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 4, unidad: "viajes", nota: "regador Scania, chofer Fede Test", interno: "MX-63" },
+      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 1, unidad: "viajes", nota: "regador VW, chofer Fede Test", interno: "MX-89" },
+      { tabla: "consumos", fecha: "2026-03-12", tipo: "agua", cantidad: 2, unidad: "viajes", nota: "regador VW, chofer Gabi Test", interno: "MX-89" },
     ]);
   });
 });
@@ -278,5 +278,96 @@ describe("formatear", () => {
     expect(txt).toContain("11/03\n  Stock (m3): arena lavada 300 · ripio 6/25 1100\n  Asistencia (no se guarda): Propio completo");
     expect(txt).toMatch(/Avisos.*\n.*total 28/);
     expect(txt).toContain("Filas propuestas: 2 (stock_diario 2)");
+  });
+});
+
+describe("reglas del dueño para el chat viejo (15/12)", () => {
+  const prod = (r: ReturnType<typeof chat>) => de(r.filas, "produccion");
+
+  it("paladas sin material en el parte son crudo, repartido entre las dos Dibacco", () => {
+    const r = chat("18/03/26 17:10 - Beto Test HSV: MIERCOLES 18/03/2026.", "PRODUCCIÓN:", " *PLANTA LAVADO.*", "    70 PALADAS.");
+    expect(prod(r)).toEqual([{ tabla: "produccion", fecha: "2026-03-18", material: "crudo", cantidad: 70 }]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("la batea nunca es producción: no se carga y va a consultas por autor (¿es despacho?)", () => {
+    const r = chat("18/03/26 17:10 - Beto Test HSV: MIERCOLES 18/03/2026.", "PRODUCCIÓN.", "  12 BATEAS RIPIO...", "DESPACHO.", "3 BATEAS A LAV.");
+    expect(prod(r)).toEqual([]);
+    expect(de(r.filas, "despachos")).toEqual([{ tabla: "despachos", fecha: "2026-03-18", material: "arena lavada", bateas: 3 }]);
+    expect(r.consultas).toHaveLength(1);
+    expect(r.consultas[0]).toMatchObject({ autor: "Beto Test HSV", fecha: "2026-03-18", hora: "17:10", tipo: "dato" });
+    expect(r.consultas[0].texto).toContain("12 BATEAS RIPIO");
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/12 bateas ripio.*despacho/i);
+  });
+
+  it("viajes a otra planta dentro del despacho no se cargan como bateas: consulta", () => {
+    const r = chat("18/03/26 17:10 - Beto Test HSV: DESPACHO.", "PLANTA HORMIGON.", "6 VIAJES RIPIO 6/25", " DE 18 Mt3.cada uno");
+    expect(de(r.filas, "despachos")).toEqual([]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/6 viajes ripio/i);
+  });
+
+  it("un renglón con números que no se entiende dentro del parte no se pierde: consulta", () => {
+    const r = chat("18/03/26 17:10 - Beto Test HSV: DESPACHO.", "4 BATEAS A.LAVADA.", "Quedaron 2 bateas de ripio");
+    expect(de(r.filas, "despachos")).toHaveLength(1);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/quedaron 2/i);
+  });
+
+  it("paladas sueltas: con material van a ese material, sin material son crudo", () => {
+    const r = chat(
+      "18/03/26 03:40 - Sole Test HSV: 61 paladas arena lavada",
+      "19/03/26 15:00 - Tito Test: Planta d lavado", "77 palada",
+    );
+    expect(prod(r)).toEqual([
+      { tabla: "produccion", fecha: "2026-03-18", material: "arena lavada", cantidad: 61 },
+      { tabla: "produccion", fecha: "2026-03-19", material: "crudo", cantidad: 77 },
+    ]);
+    expect(r.avisos).toEqual([]);
+  });
+
+  it("paladas de «arena» sin decir cuál, o un total que no cierra, van a consultas", () => {
+    const r = chat("20/03/26 20:30 - Tito Test: Planta de lavado..", "41 paladas con arena 05 hasta el almuerzo", "21 paladas arena 07", "Total 61 paladas");
+    expect(prod(r)).toEqual([]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/arena/i);
+  });
+
+  it("las paladas con la cargadora siguen sin cargarse (decisión del 09/12)", () => {
+    const r = chat("12/03/26 19:00 - Eli Test HSV: 33 paladas de crudo con la cargadora");
+    expect(r.filas).toEqual([]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/33 paladas/i);
+  });
+
+  it("una novedad debajo de las paladas no se descarta: consulta", () => {
+    const r = chat("18/03/26 03:40 - Sole Test HSV: 51 paladas arena lavada", "Revisar tablero no funciona tornillo test");
+    expect(prod(r)).toHaveLength(1);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/tablero/i);
+  });
+
+  it("parada sin hora: desde la hora del mensaje (1 h aproximada) y se pregunta cuánto duró", () => {
+    const r = chat("18/03/26 10:15 - Sole Test HSV: Se paró la planta por rotura de cinta test");
+    expect(de(r.filas, "paradas")).toEqual([{ tabla: "paradas", fecha: "2026-03-18", desde: "10:15", hasta: "11:15", motivo: "rotura", nota: "hora del mensaje, duración sin dato (1 h aprox.): Se paró la planta por rotura de cinta test" }]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/cuánto duró/i);
+  });
+
+  it("parada sin hora publicada al final del turno: no se carga, consulta", () => {
+    const r = chat("18/03/26 19:40 - Sole Test HSV: Se paró la planta por rotura de cinta test");
+    expect(de(r.filas, "paradas")).toEqual([]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/final del turno/i);
+  });
+
+  it("lo que no se carga queda como consulta con autor, fecha, hora y texto", () => {
+    const r = chat("12/03/26 18:40 - Beto Test HSV: VIERNES 12/03/2026.", "PRODUCCIÓN.", "201 PAL.A.LAVADA.");
+    expect(r.consultas).toEqual([{ autor: "Beto Test HSV", fecha: "2026-03-12", hora: "18:40", tipo: "dato", texto: "VIERNES 12/03/2026.\nPRODUCCIÓN.\n201 PAL.A.LAVADA.", preguntas: [expect.stringMatching(/viernes/i)] }]);
+  });
+
+  it("la charla no es consulta; un texto que no se entiende sí, y las fotos van aparte", () => {
+    const r = chat(
+      "12/03/26 19:00 - Ana Test HSV: Ok entendido",
+      "12/03/26 19:01 - Ana Test HSV: 👍👍",
+      "12/03/26 19:02 - Ana Test HSV: el lunes llega el repuesto test",
+      "12/03/26 19:03 - Ana Test HSV: IMG-20260312-WA0001.jpg (archivo adjunto)",
+    );
+    expect(r.charla).toBe(2);
+    expect(r.consultas.map((c) => c.tipo)).toEqual(["dato", "adjunto"]);
+    expect(r.consultas[0].texto).toBe("el lunes llega el repuesto test");
   });
 });
