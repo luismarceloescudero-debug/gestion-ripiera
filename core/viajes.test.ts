@@ -28,7 +28,7 @@ describe("/viajes paso a paso", () => {
   it("los destinos son los de la spec y anota lo ultimo antes de preguntar otro", () => {
     const s = responder(inicialViajes(CAMIONES), "VL-91");
     expect(preguntaViajes(s)!.botones.flat()).toEqual(DESTINOS);
-    expect(DESTINOS).toEqual(["Zaranda", "Acopio", "Destape", "Rechazo", "Desacopio arena lavada", "Grilla"]);
+    expect(DESTINOS).toEqual(["Zaranda", "Acopio", "Destape", "Rechazo", "Desacopio arena lavada", "Grilla", "Pozo"]);
     const otro = responder(s, "Grilla", "3");
     expect(otro.paso).toBe("otro");
     expect(preguntaViajes(otro)!.texto).toContain("3 viajes a Grilla");
@@ -81,5 +81,13 @@ describe("CORREGIR en /viajes cambia una sola linea", () => {
     const s = responder(cargado(), "CORREGIR", "Volver al resumen");
     expect(s.paso).toBe("resumen");
     expect(s.viajes).toEqual(cargado().viajes);
+  });
+});
+
+describe("destino Pozo (dueño, 16/12)", () => {
+  it("se elige como cualquier destino: es de donde se saca el crudo", () => {
+    const s = responder(inicialViajes(CAMIONES), "VL-91", "Pozo", "14", "NO");
+    expect(s.viajes).toEqual([{ destino: "Pozo", cantidad: 14 }]);
+    expect(preguntaViajes(s)!.texto).toContain("Pozo: 14 viajes");
   });
 });

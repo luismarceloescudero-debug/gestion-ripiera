@@ -401,3 +401,57 @@ describe("formatos del chat viejo dentro del parte", () => {
     ]);
   });
 });
+
+describe("respuestas del dueño (16/12)", () => {
+  const prod = (r: ReturnType<typeof chat>) => de(r.filas, "produccion");
+
+  it("arena sin aclarar es común; lavada solo si lo dice", () => {
+    const r = chat("14/04/26 19:00 - Ana Test HSV: Stock 14/04", "Arena: 2050 m3", "Arena lavada: 900 m3");
+    expect(de(r.filas, "stock_diario")).toEqual([
+      { tabla: "stock_diario", fecha: "2026-04-14", material: "arena comun", m3: 2050 },
+      { tabla: "stock_diario", fecha: "2026-04-14", material: "arena lavada", m3: 900 },
+    ]);
+    expect(r.consultas).toEqual([]);
+    const p = chat("14/04/26 19:00 - Sole Test HSV: 40 paladas arena");
+    expect(prod(p)).toEqual([{ tabla: "produccion", fecha: "2026-04-14", material: "arena comun", cantidad: 40 }]);
+    expect(p.consultas).toEqual([]);
+  });
+
+  it("«PLANTA LAVADO N paladas» en un renglón es crudo que va a la zaranda", () => {
+    const r = chat("14/04/26 19:00 - Beto Test HSV: MARTES 14/04/26", "PRODUCCIÓN.", "PLANTA LAVADO 120 PALADAS.", "PLANTA LAVADORA: 30 PALADAS");
+    expect(prod(r)).toEqual([{ tabla: "produccion", fecha: "2026-04-14", material: "crudo", cantidad: 150 }]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("«RIPIO 6/30» no existe: es 6/25", () => {
+    const r = chat("14/04/26 19:00 - Beto Test HSV: MARTES 14/04/26", "PRODUCCIÓN.", "RIPIO 6/30.", "50 PALADAS.", "STOCK", "RIPIO 6/30 1200 MT3");
+    expect(prod(r)).toEqual([{ tabla: "produccion", fecha: "2026-04-14", material: "ripio 6/25", cantidad: 50 }]);
+    expect(de(r.filas, "stock_diario")).toEqual([{ tabla: "stock_diario", fecha: "2026-04-14", material: "ripio 6/25", m3: 1200 }]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("«pozo» es un destino de los viajes del camión", () => {
+    const r = chat("14/04/26 19:00 - Eli Test HSV: Camión vl 10", "30 viajes pozo", "12 viajes zaranda");
+    expect(de(r.filas, "movimientos")).toEqual([
+      { tabla: "movimientos", fecha: "2026-04-14", origen: "VL-10", destino: "pozo", cantidad: 30 },
+      { tabla: "movimientos", fecha: "2026-04-14", origen: "VL-10", destino: "zaranda", cantidad: 12 },
+    ]);
+  });
+
+  it("las horas trabajadas de los equipos son actividad: no dan viajes, agua ni paladas", () => {
+    const r = chat(
+      "14/04/26 19:52 - Max Test HSV: Horas trabajadas de los equipos ",
+      "Ex 01: 7.00 a 18.15 (pozo)", "CF 27: fuera de servicio", "VL 10: 7.00 a 18.30 (pozo)",
+      "VL 09: 7.00 a 12.20 (desacopio arena lavada) 12.20 a 14.20 (fuera de servicio) 14.20 a 18.30 (pozo)",
+      "MX 63 regador: 7.30 a 14.45 (buscar agua)",
+    );
+    expect(r.filas).toEqual([]);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("el parte de actividad por hora no da paladas aunque nombre la producción", () => {
+    const r = chat("14/04/26 19:35 - Max Test HSV: Producción planta de aridos 14/04/2026", "7.00 se comienza el turno", "7.20 se comienza la producción con 2 zarandas, 40 paladas", "19.00 fin del turno");
+    expect(prod(r)).toEqual([]);
+    expect(de(r.filas, "movimientos")).toEqual([]);
+  });
+});
