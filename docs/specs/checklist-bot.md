@@ -69,9 +69,22 @@ motivos más comunes salen de dejar escribir libre:
 
 ### `/viajes` — chofer de volcador
 1. Camión: internos con botones + **[Otro / agregar]**. Nunca «el camión» a secas.
-2. Destino: [Zaranda] [Acopio] [Destape] [Rechazo] [Desacopio arena lavada] [Grilla] [Pozo] (Pozo = de donde se saca el crudo; dueño, 16/12).
-3. Cantidad de viajes a ese destino → «¿Otro destino?» [Sí] [No].
-4. El total lo suma el bot.
+2. **Origen** (de dónde cargó): [Pozo] [Acopio de crudo] [Acopio de arena común] [Lavado] [Piletas (barro)] [Destape].
+3. **Destino** (adónde lo llevó), solo los que tienen sentido para ese origen (dueño, 16/12):
+
+   | Origen | Destinos | ¿Producción del día? |
+   |---|---|---|
+   | Pozo | Zaranda · Acopio de crudo | Zaranda sí (50/50 PA07/PA04) |
+   | Acopio de crudo | Zaranda | sí (50/50) |
+   | Acopio de arena común (excedente que no se pudo lavar) | Reproceso (banda al triturador) | no (no se cuenta dos veces) |
+   | Lavado | Acopio arena lavada (bateas) | no: stock para despacho |
+   | Piletas (barro) | Rechazo / escombrera | no |
+   | Destape | Rechazo / escombrera | no |
+
+   La grilla es la parrilla de descarga de las Dibacco (filtra por tamaño): descargar en la grilla = Zaranda.
+4. Cantidad de viajes → «¿Otro viaje?» [Sí] [No]. El mismo origen y destino dos veces se suma.
+5. Resumen con el total y [CORREGIR] (cambia una línea). Se guarda en `movimientos`: `interno` = camión, `origen` y
+   `destino` = lugares, unidad `viajes`. El mismo camión, día, origen y destino no se duplica: queda la cantidad nueva.
 
 ### `/agua` — regador
 1. Camión: [MX-89 (VW)] [MX-63 (Scania)] + [Otro / agregar].

@@ -24,8 +24,8 @@ async function armar() {
   await db.exec("update personas set habilitada = true");
   enviados.length = 0;
   const ultimo = () => enviados[enviados.length - 1];
-  const movimientos = async () => (await db.query<{ origen: string; destino: string; cantidad: string; unidad: string; fecha: string }>(
-    "select origen, destino, cantidad::text, unidad, fecha::text from movimientos order by destino")).rows;
+  const movimientos = async () => (await db.query<{ interno: string; origen: string; destino: string; cantidad: string; unidad: string; fecha: string }>(
+    "select interno, origen, destino, cantidad::text, unidad, fecha::text from movimientos order by destino")).rows;
   return { db, decir, ultimo, movimientos };
 }
 
@@ -46,7 +46,7 @@ describe("/viajes", () => {
     const { decir, ultimo, movimientos } = await armar();
     const cargar = async (zaranda: string) => {
       await decir("/viajes");
-      for (const r of ["VL-91", "Zaranda", zaranda, "SÍ", "Acopio", "9", "NO"]) await decir(r);
+      for (const r of ["VL-91", "Pozo", "Zaranda", zaranda, "SÍ", "Pozo", "Acopio de crudo", "9", "NO"]) await decir(r);
     };
     await cargar("22");
     expect(ultimo().texto).toContain("Total: 31 viajes");
@@ -55,8 +55,8 @@ describe("/viajes", () => {
     await decir("SÍ");
     expect(ultimo().texto).toMatch(/guard/i);
     expect(await movimientos()).toEqual([
-      { origen: "VL-91", destino: "acopio", cantidad: "9", unidad: "viajes", fecha: "2026-11-17" },
-      { origen: "VL-91", destino: "zaranda", cantidad: "22", unidad: "viajes", fecha: "2026-11-17" },
+      { interno: "VL-91", origen: "pozo", destino: "acopio de crudo", cantidad: "9", unidad: "viajes", fecha: "2026-11-17" },
+      { interno: "VL-91", origen: "pozo", destino: "zaranda", cantidad: "22", unidad: "viajes", fecha: "2026-11-17" },
     ]);
     await cargar("25");
     await decir("SÍ");
@@ -68,9 +68,18 @@ describe("/viajes", () => {
   it("CORREGIR cambia una linea y guarda lo corregido", async () => {
     const { decir, ultimo, movimientos } = await armar();
     await decir("/viajes");
-    for (const r of ["VL-92", "Grilla", "4", "NO", "CORREGIR", "Grilla: 4", "6"]) await decir(r);
+    for (const r of ["VL-92", "Destape", "Rechazo / escombrera", "4", "NO", "CORREGIR", "Destape → Rechazo / escombrera: 4", "6"]) await decir(r);
     expect(ultimo().texto).toContain("Total: 6 viajes");
     await decir("SÍ");
-    expect(await movimientos()).toEqual([{ origen: "VL-92", destino: "grilla", cantidad: "6", unidad: "viajes", fecha: "2026-11-17" }]);
+    expect(await movimientos()).toEqual([{ interno: "VL-92", origen: "destape", destino: "rechazo / escombrera", cantidad: "6", unidad: "viajes", fecha: "2026-11-17" }]);
+  });
+});
+
+describe("/viajes guarda el origen aparte del camion (dueño, 16/12)", () => {
+  it("el mismo camion y destino con otro origen es otra fila", async () => {
+    const { decir, movimientos } = await armar();
+    await decir("/viajes");
+    for (const r of ["VL-91", "Pozo", "Zaranda", "10", "SÍ", "Acopio de crudo", "Zaranda", "4", "NO", "SÍ"]) await decir(r);
+    expect((await movimientos()).map((m) => `${m.interno} ${m.origen} ${m.destino} ${m.cantidad}`)).toEqual(["VL-91 acopio de crudo zaranda 4", "VL-91 pozo zaranda 10"]);
   });
 });

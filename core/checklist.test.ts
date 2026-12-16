@@ -128,9 +128,9 @@ describe("estructura de la Ripiera (pedido del dueño del 15/12: «Tecmaq ya no 
     expect(siguientePaso(responder(inicial("Pepe"), "10 horas"), "Tecmaq").estado.paso).toBe("planta");
   });
   const equiposDe = (planta: string) => preguntaDe(responder(inicial("Pepe"), "10 horas", planta, "SÍ", "Rotura"))!.botones.flat();
-  it("en la parada cada planta muestra solo sus equipos: la trituradora solo en PA04, los tornillos solo en el lavado", () => {
-    expect(equiposDe("Dibacco PA04")).toContain("Trituradora");
-    for (const p of ["Dibacco PA07", "Lavado de arena"]) expect(equiposDe(p)).not.toContain("Trituradora");
+  it("en la parada cada planta muestra solo sus equipos: la trituradora en PA04 y PA07 (dueño, 16/12), los tornillos solo en el lavado", () => {
+    for (const p of ["Dibacco PA04", "Dibacco PA07"]) expect(equiposDe(p)).toContain("Trituradora");
+    expect(equiposDe("Lavado de arena")).not.toContain("Trituradora");
     const tornillos = ["Tornillo 1 (110 m3)", "Tornillo 2 (110 m3)", "Tornillo 3 (180 m3)"];
     expect(equiposDe("Lavado de arena")).toEqual(expect.arrayContaining(tornillos));
     for (const p of ["Dibacco PA07", "Dibacco PA04"]) for (const t of tornillos) expect(equiposDe(p)).not.toContain(t);
@@ -149,5 +149,14 @@ describe("estructura de la Ripiera (pedido del dueño del 15/12: «Tecmaq ya no 
     expect(preguntaDe(s)!.botones.flat()).toContain("Trituradora");
     const fin = responder(s, "Trituradora", "Fuera de servicio");
     expect(aEventos(fin).at(-1)).toMatchObject({ tipo: "rotura", equipo: "TRIT-PA04" });
+  });
+});
+
+describe("trituradora compartida (dueño, 16/12)", () => {
+  it("la trituradora la usan PA04 y PA07: aparece en las dos y se guarda con el mismo interno", () => {
+    const s = responder(inicial("Pepe"), "10 horas", "Dibacco PA07", "SÍ", "Rotura", "Trituradora", "08:00 a 09:00");
+    expect(aEventos(s)[0]).toMatchObject({ tipo: "parada", equipo: "TRIT-PA04" });
+    const lavado = preguntaDe(responder(inicial("Pepe"), "10 horas", "Lavado de arena", "SÍ", "Rotura"))!.botones.flat();
+    expect(lavado).not.toContain("Trituradora");
   });
 });

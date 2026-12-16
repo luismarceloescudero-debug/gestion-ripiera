@@ -190,7 +190,7 @@ describe("parte horario de la planta", () => {
 });
 
 describe("viajes de camion por interno", () => {
-  const mov = (r: ReturnType<typeof chat>) => de(r.filas, "movimientos").map((f) => f.tabla === "movimientos" && `${f.fecha} ${f.origen} ${f.destino} ${f.cantidad}`);
+  const mov = (r: ReturnType<typeof chat>) => de(r.filas, "movimientos").map((f) => f.tabla === "movimientos" && `${f.fecha} ${f.interno} ${f.destino} ${f.cantidad}`);
 
   it("lee el formato de una linea y el de una linea por destino", () => {
     expect(mov(chat("12/03/26 19:00 - Dani Test HSV: 12/03 producción ZARANDA 21 viajes acopio crudo 3 viajes VL10"))).toEqual([
@@ -396,8 +396,8 @@ describe("formatos del chat viejo dentro del parte", () => {
   it("un parte de viajes del camión con «Producción:» sigue siendo de viajes", () => {
     const r = chat("08/04/26 19:03 - Tito Test: 08/04", "Producción:", "VL10", "ZARANDA 22 viajes", "Acopio crudo 9");
     expect(de(r.filas, "movimientos")).toEqual([
-      { tabla: "movimientos", fecha: "2026-04-08", origen: "VL-10", destino: "zaranda", cantidad: 22 },
-      { tabla: "movimientos", fecha: "2026-04-08", origen: "VL-10", destino: "acopio", cantidad: 9 },
+      { tabla: "movimientos", fecha: "2026-04-08", interno: "VL-10", destino: "zaranda", cantidad: 22 },
+      { tabla: "movimientos", fecha: "2026-04-08", interno: "VL-10", destino: "acopio", cantidad: 9 },
     ]);
   });
 });
@@ -430,12 +430,15 @@ describe("respuestas del dueño (16/12)", () => {
     expect(r.consultas).toEqual([]);
   });
 
-  it("«pozo» es un destino de los viajes del camión", () => {
+  it("«pozo» es el origen del crudo, no un destino: ese renglón va a consulta (dueño, 16/12)", () => {
     const r = chat("14/04/26 19:00 - Eli Test HSV: Camión vl 10", "30 viajes pozo", "12 viajes zaranda");
-    expect(de(r.filas, "movimientos")).toEqual([
-      { tabla: "movimientos", fecha: "2026-04-14", origen: "VL-10", destino: "pozo", cantidad: 30 },
-      { tabla: "movimientos", fecha: "2026-04-14", origen: "VL-10", destino: "zaranda", cantidad: 12 },
-    ]);
+    expect(de(r.filas, "movimientos")).toEqual([{ tabla: "movimientos", fecha: "2026-04-14", interno: "VL-10", destino: "zaranda", cantidad: 12 }]);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/30 viajes pozo.*adónde/i);
+  });
+
+  it("la grilla es la parrilla de descarga de las Dibacco: viajes a la grilla son a la zaranda", () => {
+    const r = chat("14/04/26 19:00 - Eli Test HSV: Camión vl 10", "8 viajes grilla");
+    expect(de(r.filas, "movimientos")).toEqual([{ tabla: "movimientos", fecha: "2026-04-14", interno: "VL-10", destino: "zaranda", cantidad: 8 }]);
   });
 
   it("las horas trabajadas de los equipos son actividad: no dan viajes, agua ni paladas", () => {

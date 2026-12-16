@@ -14,7 +14,7 @@ const DIA: Fila[] = [
   { tabla: "jornadas", fecha: "2026-03-10", horas: 11.5 },
   { tabla: "paradas", fecha: "2026-03-10", desde: "10:00", hasta: "11:30", motivo: "rotura", nota: "se rompe la cinta" },
   { tabla: "consumos", fecha: "2026-03-10", tipo: "gasoil", cantidad: 120, unidad: "litros", nota: "generador" },
-  { tabla: "movimientos", fecha: "2026-03-10", origen: "VL-07", destino: "zaranda", cantidad: 25 },
+  { tabla: "movimientos", fecha: "2026-03-10", interno: "VL-07", destino: "zaranda", cantidad: 25 },
 ];
 const contar = async (db: Awaited<ReturnType<typeof nuevaDb>>, tabla: string) =>
   (await db.query<{ n: number }>(`select count(*)::int as n from ${tabla}`)).rows[0].n;
@@ -35,8 +35,8 @@ describe("cargarPartes", () => {
     const pa = (await db.query<{ desde: string; hasta: string; motivo: string }>(
       "select to_char(desde at time zone 'America/Argentina/Mendoza', 'HH24:MI') as desde, to_char(hasta at time zone 'America/Argentina/Mendoza', 'HH24:MI') as hasta, motivo::text from paradas")).rows;
     expect(pa).toEqual([{ desde: "10:00", hasta: "11:30", motivo: "rotura" }]);
-    const mv = (await db.query<{ origen: string; destino: string; cantidad: string; unidad: string }>("select origen, destino, cantidad::text, unidad from movimientos")).rows;
-    expect(mv).toEqual([{ origen: "VL-07", destino: "zaranda", cantidad: "25", unidad: "viajes" }]);
+    const mv = (await db.query<{ interno: string; origen: string; destino: string; cantidad: string; unidad: string }>("select interno, origen, destino, cantidad::text, unidad from movimientos")).rows;
+    expect(mv).toEqual([{ interno: "VL-07", origen: "sin dato", destino: "zaranda", cantidad: "25", unidad: "viajes" }]);
   });
 
   it("cargar dos veces no duplica nada", async () => {
