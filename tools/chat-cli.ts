@@ -28,7 +28,7 @@ async function main(args: string[]) {
   let propuesta: Propuesta | undefined;
   if (paso === "partes" || paso === "partes-cargar") {
     if (!resto[0]) throw new Error("Falta la ruta del chat.");
-    if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: Tecmaq, \"Lavado de arena\" o las dos Dibacco: \"Dibacco PA07\" \"Dibacco PA04\".");
+    if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: \"Lavado de arena\" o las dos Dibacco: \"Dibacco PA07\" \"Dibacco PA04\".");
     propuesta = proponer(parsearLineas(readFileSync(resto[0], "utf8")));
     console.log(formatear(propuesta));
     if (!resto[1]) { console.log("Prueba sin guardar: la base no cambió."); return; }

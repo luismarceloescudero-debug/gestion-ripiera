@@ -22,7 +22,23 @@ export type SesionChecklist = {
 };
 export type Pregunta = { texto: string; botones: string[][] };
 
-export const PLANTAS = ["Tecmaq", "Dibacco PA07", "Dibacco PA04", "Lavado de arena"];
+/** Lugar que agrupa las plantas (dueño, 15/12/2026: «Tecmaq ya no existe; es Ripiera»). */
+export const LUGAR = "Ripiera";
+export const PLANTAS = ["Dibacco PA07", "Dibacco PA04", "Lavado de arena"];
+/** Equipos de cada planta para paradas y roturas: boton -> interno en la base. La zaranda va con su planta hasta que el dueño
+ * diga si se separa. La trituradora es solo de PA04; los tornillos, solo del lavado. Los demas botones se guardan como texto. */
+const EQUIPOS_DE: Record<string, Record<string, string>> = {
+  "Dibacco PA07": { "Planta zaranda DB900": "PA07", Tolva: "Tolva", Cargadora: "Cargadora" },
+  "Dibacco PA04": { "Planta zaranda DB600": "PA04", Trituradora: "TRIT-PA04", Tolva: "Tolva", Cargadora: "Cargadora" },
+  "Lavado de arena": { "Tornillo 1 (110 m3)": "TORN-1", "Tornillo 2 (110 m3)": "TORN-2", "Tornillo 3 (180 m3)": "TORN-3", "Cinta de lavado": "Cinta de lavado" },
+};
+const equiposDe = (planta?: string) => Object.keys(EQUIPOS_DE[planta ?? ""] ?? {});
+/** Interno del boton tocado en esa planta; lo escrito a mano queda tal cual. */
+const internoDe = (planta: string | undefined, resp: string) => {
+  const t = resp.trim();
+  const k = equiposDe(planta).find((x) => norm(x) === norm(t));
+  return k ? EQUIPOS_DE[planta!][k] : t;
+};
 export const MATERIALES = ["arena lavada", "arena comun", "ripio 6/25", "6.38", "estabilizado", "barro", "rechazo"];
 const MOTIVOS: Record<string, Motivo> = {
   clima: "clima", rotura: "rotura", mantenimiento: "mantenimiento",
@@ -65,10 +81,10 @@ export function preguntaDe(s: SesionChecklist): Pregunta | undefined {
   };
   switch (s.paso) {
     case "horas": return { texto: `Bienvenido${s.nombre ? ` ${s.nombre}` : ""}. ¿De cuántas horas fue tu jornada de hoy? Tocá una opción o escribí el número.`, botones: [["10 horas", "12 horas", "14 horas"]] };
-    case "planta": return { texto: `${pre}¿De qué planta es el parte?`, botones: filas(PLANTAS, 3) };
+    case "planta": return { texto: `${pre}¿De qué planta de la ${LUGAR} es el parte?`, botones: filas(PLANTAS, 3) };
     case "paro": return { texto: "¿Paró la planta hoy?", botones: [["SÍ", "NO"]] };
     case "motivo": return { texto: "¿Por qué motivo?", botones: filas(["Clima", "Rotura", "Mantenimiento", "Cambio de mallas", "Falta de personal", "Otro"]) };
-    case "equipo_parada": return { texto: "¿Qué equipo fue?", botones: filas(["Cinta de lavado", "Tolva", "Zaranda", "Cargadora", "Ninguno"]) };
+    case "equipo_parada": return { texto: "¿Qué equipo fue?", botones: filas([...equiposDe(s.planta), "Ninguno"]) };
     case "horario": return { texto: "¿Desde qué hora hasta qué hora? Escribilo así: 13:00 a 14:30", botones: [] };
     case "prod_elegir": return elegir("prod");
     case "prod_cantidad": return { texto: pre + SECCIONES.prod.cantidad(s.actual?.material), botones: [] };
@@ -79,7 +95,7 @@ export function preguntaDe(s: SesionChecklist): Pregunta | undefined {
     case "stock_cantidad": return { texto: pre + SECCIONES.stock.cantidad(s.actual?.material), botones: [] };
     case "combustible": return { texto: `${pre}¿Cuántos litros de combustible se cargaron?`, botones: [["Omitir"]] };
     case "rotura": return { texto: "¿Hay algún equipo roto o fuera de servicio?", botones: [["SÍ", "NO"]] };
-    case "rotura_equipo": return { texto: "¿Qué equipo?", botones: filas(["Cinta de lavado", "Tolva", "Zaranda", "Cargadora"]) };
+    case "rotura_equipo": return { texto: "¿Qué equipo?", botones: filas(equiposDe(s.planta)) };
     case "rotura_estado": return { texto: "¿En qué estado está?", botones: [["Fuera de servicio", "En reparación"]] };
     case "fin": return undefined;
   }
@@ -115,7 +131,7 @@ export function siguientePaso(s: SesionChecklist, respuesta: string): { estado: 
       else if (r === "no") e = ir({ paro: false, paso: "prod_elegir" });
       break;
     case "motivo": if (MOTIVOS[r]) e = ir({ motivo: MOTIVOS[r], paso: "equipo_parada" }); break;
-    case "equipo_parada": if (r) e = ir({ equipo: r === "ninguno" ? undefined : respuesta.trim(), paso: "horario" }); break;
+    case "equipo_parada": if (r) e = ir({ equipo: r === "ninguno" ? undefined : internoDe(s.planta, respuesta), paso: "horario" }); break;
     case "horario": {
       const m = /(\d{1,2}:\d{2})\D+(\d{1,2}:\d{2})/.exec(respuesta);
       if (m) {
@@ -157,7 +173,7 @@ export function siguientePaso(s: SesionChecklist, respuesta: string): { estado: 
       if (r === "si") e = ir({ paso: "rotura_equipo" });
       else if (r === "no") e = ir({ paso: "fin" });
       break;
-    case "rotura_equipo": if (r) e = ir({ rotura: { equipo: respuesta.trim() }, paso: "rotura_estado" }); break;
+    case "rotura_equipo": if (r) e = ir({ rotura: { equipo: internoDe(s.planta, respuesta) }, paso: "rotura_estado" }); break;
     case "rotura_estado":
       if (r === "fuera de servicio" || r === "en reparacion") {
         e = ir({ rotura: { equipo: s.rotura?.equipo ?? "", estado: r === "fuera de servicio" ? "fuera_de_servicio" : "en_reparacion" }, paso: "fin" });
