@@ -27,7 +27,7 @@ export function Pantalla({ titulo, explica, children }: { titulo: string; explic
       <View style={styles.barra}>
         {DEMO ? (
           <View style={[styles.demo, { backgroundColor: chapas.celeste }]}>
-            <Text style={[styles.demoTexto, { color: chapas.tinta }]}>DATOS DE EJEMPLO · NO SON REALES</Text>
+            <Text style={[styles.demoTexto, { color: chapas.tinta }]}>DATOS DE EJEMPLO · PRUEBA DE VISTA PREVIA</Text>
           </View>
         ) : null}
         <SelectorTema />
