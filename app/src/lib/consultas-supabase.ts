@@ -4,6 +4,7 @@ import {
   armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
   type MensajeChatDb, type PesadaDb, type Planta, type ProduccionDia, type ProduccionDiaDb, type RecetaDb, type RegistroDb, type RequerimientoDb, type ResumenDia, type RevisarFila,
 } from "./consultas";
+import type { TramoDb } from "./rendimiento";
 import { esParadaDePlanta, type ConsumoDb, type ParadaDb, type ViajeDb } from "./ripiera";
 
 type Resp<T> = { data: T | null; error: { message: string } | null };
@@ -87,6 +88,30 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
       const produccion = jornadas.flatMap((j) => j.produccion.map((p): ProduccionDiaDb => ({
         material: (Array.isArray(p.materiales) ? p.materiales[0]?.nombre : p.materiales?.nombre) ?? "", cantidad: p.cantidad, unidad: p.unidad })));
       return armarRequerimientoDia(reqs, recetas, produccion);
+    },
+
+    async rendimiento(fecha) {
+      type Fila = TramoDb & { planta: { id: string; nombre: string } | null };
+      const tramos = dato<Fila[]>((await db.from("tramos").select("fecha, desde, hasta, estado, lugar, equipo:equipos(interno, tipo), planta:plantas(id, nombre)")
+        .eq("fecha", fecha).order("desde")) as never, []);
+      const viajes = dato<{ interno: string | null; cantidad: number | string | null }[]>(await db.from("movimientos").select("interno, cantidad").eq("fecha", fecha).eq("unidad", "viajes"), []);
+      const jornadas = dato<{ produccion: { cantidad: number | string; unidad: string }[] }[]>((await db.from("jornadas").select("produccion(cantidad, unidad)").eq("fecha", fecha)) as never, []);
+      const paladas = jornadas.flatMap((j) => j.produccion).filter((p) => p.unidad === "paladas").reduce((a, p) => a + Number(p.cantidad), 0);
+      const tn: Record<string, number> = {};
+      for (const p of new Map(tramos.flatMap((t) => (t.planta ? [[t.planta.id, t.planta.nombre] as const] : []))))
+        tn[p[1]] = Number(dato<ResumenDia>(await db.rpc("resumen_diario", { p_planta: p[0], p_fecha: fecha }), {} as ResumenDia).tn_producidas ?? 0);
+      // Horas trabajando de cada equipo por dia, hasta el dia elegido (para el horometro estimado).
+      const previos = await traerTodo(async (desde, hasta) => dato<{ fecha: string; desde: string; hasta: string; equipo: { interno: string } | null }[]>((await db.from("tramos")
+        .select("fecha, desde, hasta, equipo:equipos(interno)").eq("estado", "trabajando").not("equipo_id", "is", null).lte("fecha", fecha).order("id").range(desde, hasta)) as never, []));
+      const suma = new Map<string, number>();
+      for (const t of previos) if (t.equipo) { const k = `${t.equipo.interno}|${t.fecha}`; suma.set(k, (suma.get(k) ?? 0) + (Date.parse(t.hasta) - Date.parse(t.desde)) / 3600e3); }
+      const lecturas = dato<{ fecha: string; horas: number | string; equipo: { interno: string } | null }[]>((await db.from("registros_equipo")
+        .select("fecha, horas, equipo:equipos(interno)").eq("tipo", "lectura").not("horas", "is", null).lte("fecha", fecha)) as never, []);
+      return {
+        tramos, viajes, paladas, tn,
+        historia: [...suma].map(([k, horas]) => ({ interno: k.split("|")[0], fecha: k.split("|")[1], horas })),
+        lecturas: lecturas.flatMap((l) => (l.equipo ? [{ interno: l.equipo.interno, fecha: l.fecha, horas: Number(l.horas) }] : [])),
+      };
     },
 
     async chat() {
