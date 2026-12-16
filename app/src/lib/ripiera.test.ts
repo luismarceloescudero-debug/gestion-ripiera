@@ -65,6 +65,14 @@ describe("armarVistaDia", () => {
     expect(pa04.viajes_camion).toEqual([]);
   });
 
+  it("con la migración 0015 el camión viene en interno y el origen es un lugar (pozo)", () => {
+    const v = armarVistaDia([resumen(0)], detalle({ viajes: [
+      { origen: "pozo", interno: "VL-09", destino: "zaranda", cantidad: 10 }, { origen: "sin dato", interno: "VL-10", destino: "zaranda", cantidad: 5 },
+    ] }), 1);
+    expect(v.viajes_zaranda).toBe(15);
+    expect(v.viajes_camion).toEqual([{ interno: "VL-09", viajes: 10 }, { interno: "VL-10", viajes: 5 }]);
+  });
+
   it("con viajes a zaranda y sin parte de producción, la planta trabajó la jornada", () => {
     expect(armarVistaDia([resumen(0)], detalle({ viajes: VIAJES }), 0.5).horas_produccion).toBe(12);
     expect(armarVistaDia([resumen(0)], detalle({}), 0.5).horas_produccion).toBe(0);
