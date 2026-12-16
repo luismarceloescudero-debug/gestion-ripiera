@@ -6,7 +6,7 @@ import type { Fila, Propuesta } from "./partes";
 type Tabla = Fila["tabla"];
 export type ResultadoCarga = { nuevas: Record<Tabla, number>; yaEstaban: Record<Tabla, number>; avisos: string[] };
 
-const TABLAS: Tabla[] = ["jornadas", "stock_diario", "produccion", "despachos", "paradas", "consumos", "movimientos"];
+const TABLAS: Tabla[] = ["jornadas", "stock_diario", "produccion", "despachos", "paradas", "consumos", "movimientos", "tramos"];
 /** Tablas que cuelgan de la jornada: si la jornada ya tiene filas de una, esa tabla no se toca ese dia. */
 const DE_JORNADA = ["produccion", "despachos", "paradas", "consumos"] as const;
 const HORAS_POR_DEFECTO = 12;
@@ -118,6 +118,25 @@ export async function cargarPartes(db: Db, p: Propuesta, plantas: string | strin
           r.nuevas.stock_diario++;
           if (escribir) await tx.query("insert into stock_diario(planta_id, fecha, material_id, m3) values ($1, $2, $3, $4)", [planta.id, fecha, mid, f.m3]);
         }
+      }
+
+      // Tramos horarios: los de la planta van a cada planta elegida; los de un equipo, una vez. Si ese dia la planta o el
+      // equipo ya tiene tramos, no se toca (se cuentan como ya cargados).
+      const tramos = del("tramos");
+      const grupos: { col: "planta_id" | "equipo_id"; id: string; filas: typeof tramos }[] = [];
+      if (tramos.some((f) => !f.equipo)) for (const pl of elegidas) grupos.push({ col: "planta_id", id: pl.id, filas: tramos.filter((f) => !f.equipo) });
+      for (const interno of new Set(tramos.flatMap((f) => (f.equipo ? [f.equipo] : [])))) {
+        const id = (await tx.query<{ id: string }>("select id from equipos where interno = $1", [interno])).rows[0]?.id;
+        if (!id) { r.avisos.push(`${corta(fecha)} tramos: el interno ${interno} no está en la base: no se carga`); continue; }
+        grupos.push({ col: "equipo_id", id, filas: tramos.filter((f) => f.equipo === interno) });
+      }
+      for (const g of grupos) {
+        const ya = (await tx.query(`select 1 from tramos where ${g.col} = $1 and fecha = $2`, [g.id, fecha])).rows.length > 0;
+        if (ya) { r.yaEstaban.tramos += g.filas.length; continue; }
+        r.nuevas.tramos += g.filas.length;
+        if (escribir) for (const f of g.filas) await tx.query(
+          `insert into tramos(fecha, ${g.col}, desde, hasta, estado, lugar, nota) values ($1, $2, $3, $4, $5, $6, $7)`,
+          [fecha, g.id, ...intervalo(fecha, f.desde, f.hasta), f.estado, f.lugar ?? null, f.nota]);
       }
 
       // Viajes de cada camion: uno por dia, camion y destino.
