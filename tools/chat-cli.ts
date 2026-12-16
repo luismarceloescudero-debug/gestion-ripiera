@@ -9,7 +9,8 @@ import { formatearInforme, informarChat } from "./informe-chat";
 import { parsearLineas } from "./importar-chat";
 import { formatear, proponer, type Propuesta } from "./partes";
 import { cargarPartes, formatearCarga } from "./partes-carga";
-import { readFileSync } from "node:fs";
+import { consultasHtml } from "./consultas";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const USO = `Uso: npm run chat <paso>
   cargar [ruta]                              carga el chat sin IA (por defecto datos-reales/chat-whatsapp.txt)
@@ -18,14 +19,22 @@ const USO = `Uso: npm run chat <paso>
                                              (con la planta, cuenta tambien cuales ya estan en la base)
   partes-cargar <ruta> <planta> [planta...]  carga esos partes sin duplicar; con varias plantas reparte la produccion y los
                                              despachos en partes iguales (ej.: "Dibacco PA07" "Dibacco PA04")
+  consultas <ruta> <salida.html>             arma la pagina de consultas por autor (lo que no se entiende), sin tocar la base
   informe                                    cuenta lo que hay en el chat
   etiquetar equipo|persona "<destino>" "<texto>" ["<grupo>"]
   etiquetas                                  lista las etiquetas`;
 
 async function main(args: string[]) {
   const [paso, ...resto] = args;
-  if (!paso || !["cargar", "simular", "partes", "partes-cargar", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
+  if (!paso || !["cargar", "simular", "partes", "partes-cargar", "consultas", "informe", "etiquetar", "etiquetas"].includes(paso)) { console.log(USO); process.exit(paso ? 1 : 0); }
   let propuesta: Propuesta | undefined;
+  if (paso === "consultas") {
+    if (!resto[0] || !resto[1]) throw new Error("Uso: consultas <ruta del chat> <salida.html>");
+    const p = proponer(parsearLineas(readFileSync(resto[0], "utf8")));
+    writeFileSync(resto[1], consultasHtml(p.consultas, "Consultas del chat por autor"));
+    console.log(`Consultas: ${p.consultas.length}, en ${resto[1]}. La base no cambió.`);
+    return;
+  }
   if (paso === "partes" || paso === "partes-cargar") {
     if (!resto[0]) throw new Error("Falta la ruta del chat.");
     if (paso === "partes-cargar" && !resto[1]) throw new Error("Falta la planta: \"Lavado de arena\" o las dos Dibacco: \"Dibacco PA07\" \"Dibacco PA04\".");

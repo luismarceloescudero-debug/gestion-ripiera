@@ -98,8 +98,11 @@ export async function cargarPartes(db: Db, p: Propuesta, plantas: string | strin
               sql = "insert into paradas(jornada_id, desde, hasta, motivo, nota) values ($1, $2, $3, $4, $5)";
               valores = [...intervalo(fecha, f.desde, f.hasta), f.motivo, f.nota];
             } else {
-              sql = "insert into consumos(jornada_id, tipo, cantidad, unidad, nota) values ($1, $2, $3, $4, $5)";
-              valores = [f.tipo, f.cantidad, f.unidad, f.nota];
+              // El agua del regador queda con su camion (interno); si el interno no esta en la base, sin camion y con aviso.
+              const equipo = f.interno ? (await tx.query<{ id: string }>("select id from equipos where interno = $1", [f.interno])).rows[0]?.id : undefined;
+              if (f.interno && !equipo) r.avisos.push(`${corta(fecha)} consumos: el interno ${f.interno} no está en la base: se carga sin camión`);
+              sql = "insert into consumos(jornada_id, tipo, cantidad, unidad, nota, equipo_id) values ($1, $2, $3, $4, $5, $6)";
+              valores = [f.tipo, f.cantidad, f.unidad, f.nota, equipo ?? null];
             }
             r.nuevas[t]++;
             if (escribir) await tx.query(sql, [jornadaId, ...valores]);
