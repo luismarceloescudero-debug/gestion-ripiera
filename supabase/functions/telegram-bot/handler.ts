@@ -157,9 +157,10 @@ async function continuar(s: Sesion, texto: string, personaId: string, chatId: nu
     case "viajes": {
       const { estado, pregunta } = pasoViajes(s.viajes, texto);
       if (estado.paso === "fin") {
-        await sesion.cerrar();
-        if (!estado.camion || estado.viajes.length === 0) { await enviar(chatId, "No cargaste ningún viaje, así que no guardé nada."); return; }
+        if (!estado.camion || estado.viajes.length === 0) { await sesion.cerrar(); await enviar(chatId, "No cargaste ningún viaje, así que no guardé nada."); return; }
+        // Primero se guarda: si falla, la sesion sigue abierta y el SÍ se puede repetir.
         const g = await guardarViajes(db, { fecha: s.fecha, camion: estado.camion, viajes: estado.viajes });
+        await sesion.cerrar();
         await enviar(chatId, `Guardado: ${totalViajes(estado)} viajes de ${estado.camion} el ${s.fecha}.${g.reemplazados ? ` (${g.reemplazados} destino(s) ya estaban cargados hoy: quedó la cantidad nueva.)` : ""}`);
         return;
       }
