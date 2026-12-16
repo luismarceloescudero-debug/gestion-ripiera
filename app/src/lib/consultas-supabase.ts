@@ -42,7 +42,8 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
     async detalleDia(plantaIds, fecha) {
       const jornadas = dato<{ planta_id: string; paradas: ParadaDb[]; consumos: ConsumoDb[] }[]>((await db.from("jornadas")
         .select(`planta_id, paradas(${PARADA}), consumos(tipo, cantidad, unidad)`).in("planta_id", plantaIds).eq("fecha", fecha)) as never, []);
-      const viajes = dato<ViajeDb[]>(await db.from("movimientos").select("origen, destino, cantidad").eq("fecha", fecha).eq("unidad", "viajes"), []);
+      // «*» y no una lista: la columna `interno` (migración 0015) puede no estar todavía en la base; sin ella el camión es el origen.
+      const viajes = dato<ViajeDb[]>(await db.from("movimientos").select("*").eq("fecha", fecha).eq("unidad", "viajes"), []);
       return { paradas: jornadas.flatMap((j) => j.paradas.map((p) => ({ ...p, plantaId: j.planta_id }))), consumos: jornadas.flatMap((j) => j.consumos), viajes };
     },
 
