@@ -413,3 +413,32 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
    - Tocá [SÍ] → «Guardado: 6 viajes de VL-… el <fecha>.» Repetilo igual: dice que los destinos ya estaban y **no** se duplican.
    - Si era una prueba, borrá esas filas desde la app o pedime que las borre (nota `bot /viajes`).
 5. **Probar CORREGIR en `/jornada`:** hacé un parte corto (12 horas, una planta, NO paró, una producción con su cantidad, Listo, Listo, Omitir, NO). En el resumen tocá [CORREGIR] → «¿Qué línea querés cambiar? 1. Producción: …» con botones [1] … [Volver al resumen]. Tocá [1] → «Escribí la cantidad nueva de … (en paladas).» Escribí otro número → vuelve el resumen con el número nuevo y las demás líneas iguales. Tocá [SÍ] → «Guardado: N dato(s).» (Si era prueba, avisame para borrarlo.)
+
+## 16/12/2026 (madrugada) - Equipos con estado y conjuntos tractor + acoplado (tarea programada 4): PR 24 ABIERTO, espera visto bueno
+
+**Qué se hizo** (spec `docs/specs/equipos-conjuntos.md`, plan `docs/planes/2026-12-16-equipos-conjuntos.md`)
+- Pantalla Equipos: estado con fecha (Operativo / En taller / Fuera de servicio / Baja) y nota; filtro «Solo operativos»; vista «Conjuntos» con tractor + acoplado (batea o semi tanque), ejes sumados, chofer, Completo/Incompleto y «Disponibles para armar conjunto».
+- Migración `supabase/migrations/0014_conjuntos.sql` (**NO aplicada**): `equipos.ejes`, `equipos.baja_en`, tabla `conjuntos` con `desde`/`hasta` y `cambiar_conjunto` (cierra el anterior, nunca borra, anota en `cambios_admin`). Política: la app lee `conjuntos` y no escribe.
+- Estado de cada equipo sin columna nueva: novedad abierta de `novedades_equipo` (taller / fuera de servicio, con `abierta_en` y `nota`) o `activo = false` con `baja_en`.
+- Carga de los conjuntos reales: script en `privado/` (no va a git), por defecto solo simula. Las guías de Telegram quedan para después (otra tabla, comparada con `conjuntos` por fecha).
+- Ojo: la app publicada lee `ejes` y `baja_en`: **aplicar la 0014 antes de mergear el PR 24**.
+
+**Evidencia**
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Plan | `npm run plan -- revisar docs/planes/2026-12-16-equipos-conjuntos.md` | OK |
+| Tests en rojo antes del código | `npx vitest run core/conjuntos.test.ts tests/db/conjuntos.test.ts tests/db/politicas.test.ts` | 3 archivos fallan (commit `test:` aparte). El test de `filtrarEquipos` se escribió después del código (no se vio en rojo) |
+| Todos los tests | `npx vitest run` | 694 pasan; 1 falla conocida de fines de línea (`preparar-despliegue`, Windows) |
+| Tipos y app | `npm run tipos`; `cd app && npx tsc --noEmit`; `npx @expo/agent-cli lint` | sin errores (salvo los 2 de `.css` que ya estaban en main) |
+| Topes | `npm run plan -- medir` | 8/8 archivos, 296/300 líneas |
+| Migración contra la base real | `privado/probar-0014.ts`, transacción deshecha | tabla creada, cambiar → repetir «sin cambios» → cambiar cierra con `hasta`; equipo inexistente da error; la base no cambió |
+| Carga simulada | `privado/cargar-conjuntos.ts --con-migracion` | 4 conjuntos; 2 no se cargan porque faltan equipos en la base; 2 dominios no coinciden (ver `privado/continuidad.md`) |
+| Capturas DEMO | Playwright, celular 390x844 y compu 1366x768 | `privado/capturas-equipos-conjuntos/`, sin errores de consola |
+| CI | `gh pr checks 24 --watch` | verificar pass (2m37s) |
+| App con datos reales | — | **sin verificar**: falta aplicar la 0014 y cargar |
+
+**Qué tiene que hacer el dueño a la mañana** (detalle con nombres en `privado/continuidad.md`)
+1. Mirar las capturas en `privado/capturas-equipos-conjuntos/` (empezar por `celular-conjuntos.png` y `compu-conjuntos.png`).
+2. Dar el visto bueno al PR 24: https://github.com/luismarceloescudero-debug/gestion-ripiera/pull/24
+3. Confirmar lo dudoso (lista en la continuidad privada).
+4. Dar el OK para aplicar la migración y cargar: `npm run configurar base`, después `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24.

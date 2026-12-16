@@ -2,7 +2,7 @@
 
 Modo: cambio
 Fecha: 2026-12-16
-Estado: en curso
+Estado: hecho en código; PR 24 abierto esperando el visto bueno del dueño (capturas) y la migración 0014
 
 ## Tarea
 
