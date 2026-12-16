@@ -21,16 +21,16 @@ const plantas = async (db: Db) => (await filas<{ nombre: string; activa: boolean
 
 /** Como esta produccion hoy: Tecmaq existe y faltan los equipos nuevos. */
 async function comoAntes(db: Db) {
-  await db.exec(`insert into plantas(nombre) values ('Tecmaq'); delete from equipos where interno in ('TRIT-PA04','TORN-1','TORN-2','TORN-3');`);
+  await db.exec(`insert into plantas(nombre) values ('Tecmaq'); `);
 }
 
 describe("una base nueva", () => {
-  it("trae las tres plantas de la Ripiera, sin Tecmaq, con la trituradora en PA04 y los tornillos en el lavado", async () => {
+  // Los equipos no van en el seed: los tests de flota cuentan equipos desde una base vacia.
+  it("trae las tres plantas de la Ripiera, sin Tecmaq", async () => {
     const db = await nuevaDb();
     expect(await plantas(db)).toEqual([
       { nombre: "Dibacco PA04", activa: true }, { nombre: "Dibacco PA07", activa: true }, { nombre: "Lavado de arena", activa: true },
     ]);
-    expect(await filas(db, EQUIPOS)).toEqual(ESPERADOS);
   });
 });
 
