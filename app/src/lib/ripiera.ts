@@ -5,7 +5,8 @@ import type { Planta, ProduccionDia, ResumenDia } from "./consultas";
 
 type Num = number | string | null;
 export type ParadaDb = { motivo: string; desde: string; hasta: string; equipo: { interno: string; tipo: string } | null; plantaId?: string };
-export type ViajeDb = { origen: string; destino: string; cantidad: Num };
+/** Con la migración 0015 el camión va en `interno` y `origen` es un lugar; antes, el camión era el `origen`. */
+export type ViajeDb = { origen: string; destino: string; cantidad: Num; interno?: string | null };
 export type ConsumoDb = { tipo: string; cantidad: Num; unidad: string };
 /** Lo del día que el resumen de la base no trae: paradas con su equipo, viajes de volcadores y consumos. */
 export type DetalleDia = { paradas: ParadaDb[]; viajes: ViajeDb[]; consumos: ConsumoDb[] };
@@ -75,7 +76,7 @@ export function armarVistaDia(
   const parada = Math.min(horas(dePlanta), jornada);
   const tn = resumenes.reduce((s, r) => s + num(r.tn_producidas), 0);
 
-  const viajes = detalle.viajes.map((v) => ({ origen: v.origen, destino: norm(v.destino), n: num(v.cantidad) }));
+  const viajes = detalle.viajes.map((v) => ({ origen: v.interno ?? v.origen, destino: norm(v.destino), n: num(v.cantidad) }));
   const zaranda = r2(viajes.filter((v) => v.destino === "zaranda").reduce((s, v) => s + v.n, 0) * parteViajes);
   const enTotal = parteViajes === 1;
   const suma = (vs: typeof viajes) => vs.reduce((s, v) => s + v.n, 0);
