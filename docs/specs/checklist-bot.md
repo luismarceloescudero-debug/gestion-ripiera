@@ -50,7 +50,7 @@ motivos más comunes salen de dejar escribir libre:
 ## Checklists por persona
 
 ### `/jornada` — jefe de planta
-1. Planta: [Dibacco PA07] [Dibacco PA04] (Tecmaq se saca: ver la tarjeta «Sacar Tecmaq»).
+1. Planta de la Ripiera: [Dibacco PA07] [Dibacco PA04] [Lavado de arena] (Tecmaq sacada el 15/12, migración 0012).
 2. Horas de la jornada: [10] [12] [14] o el número.
 3. ¿Paró la planta? [Sí] [No]. Si sí:
    - Equipo: los equipos de **esa** planta (zaranda, tolva, tornillos 1-3, cinta, cargadora, generador…; la

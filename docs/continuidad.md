@@ -321,10 +321,34 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Toneladas que ve la app (Hoy) | `resumen_diario(<planta>, '2026-12-07')` | 840,10 tn en cada planta (542 paladas ÷ 2 × 3,1) |
 | Parada del 04/12 | `resumen_diario(<planta>, '2026-12-04')` | 3,25 h paradas en cada planta (incluye la hora aproximada) |
 | Equipos | `tools/consultar.ts` | PA07 DIBACCO DB900 en Dibacco PA07; PA04 DIBACCO DB600 en Dibacco PA04 |
-| Bot | `npm run configurar bot` | `Deployed Functions.`; el paquete trae `PLANTAS = [Tecmaq, Dibacco PA07, Dibacco PA04, Lavado de arena]` |
+| Bot | `npm run configurar bot` | `Deployed Functions.`; el paquete trae `PLANTAS = [Dibacco PA07, Dibacco PA04, Lavado de arena]` (desde el 15/12, sin Tecmaq) |
 | Ver las tn en la app con usuario | — | **Sin verificar**: necesita la clave del dueño. Historia todavía suma `produccion.tn` (vacía): muestra 0 hasta el PR de `app/` |
 
 ## 15/12/2026 - Spec del checklist del bot
 - Pedido del dueño: preguntas del bot para que no haya confusiones si el trabajo pasa a Telegram. Spec: `docs/specs/checklist-bot.md` (por persona: `/jornada`, `/viajes`, `/agua`, `/despacho`, `/combustible` aparte, `/novedad`; equipos nuevos con [Otro / agregar] y altas, bajas y traslados de equipos entre plantas (1 en San Juan, 4 en Mendoza); medidas: palada 2 m3, batea 20 m3 solo para stock y despacho).
 - También del 15/12: PR 19 (horas «7.10am» en los partes horarios; el chat viejo bajó de 541 a 445 avisos).
 - **Falta:** construirla por partes (orden al final de la spec), cada una con su plan `ciclo`.
+
+## 15/12/2026 (noche) - Estructura de la Ripiera (tarea programada 1 de 3): HECHA en código, falta el OK del dueño para la base y el bot
+**Qué se hizo** (plan `docs/planes/2026-12-15-estructura-ripiera.md`)
+- «Ripiera» es el lugar que agrupa las plantas: un texto (`LUGAR` en `core/checklist.ts`), sin tablas. El bot pregunta «¿De qué planta de la Ripiera es el parte?».
+- Tecmaq fuera de la lista del bot (`PLANTAS` = Dibacco PA07, Dibacco PA04, Lavado de arena), del seed y de los tests.
+- Migración `supabase/migrations/0012_estructura_ripiera.sql`: columnas `plantas.activa` y `equipos.capacidad`; borra Tecmaq si nada la usa (si algo la usa, queda `activa = false`); suma `TRIT-PA04` (trituradora, en PA04) y `TORN-1`, `TORN-2`, `TORN-3` (tornillos lavadores de 110, 110 y 180 m3/turno, en el lavado), con marca y modelo «a confirmar». Repetirla no duplica ni pisa lo cargado a mano.
+- Paradas y roturas del bot: cada planta muestra solo sus equipos (PA07: planta zaranda DB900, tolva, cargadora; PA04: planta zaranda DB600, trituradora, tolva, cargadora; lavado: tornillos 1-3 y cinta de lavado). El botón se guarda con el interno de la base (no crea equipos repetidos).
+- La zaranda NO se separó de su planta (sigue el equipo «PLANTA ZARANDA»): lo decide el dueño.
+- `app/` no se tocó: la app lee las plantas de la base, así que Tecmaq desaparece sola al aplicar la migración. Un título «Ripiera» en la app va en un PR de app con capturas.
+
+**Evidencia**
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests nuevos en rojo antes del código | `npx vitest run core/checklist.test.ts tests/db/estructura-ripiera.test.ts tests/db/dos-plantas.test.ts` | 5 fallas (commit de tests aparte) |
+| Todo en verde | `npx vitest run` | 591 pasan; 1 falla conocida de fines de línea de `preparar-despliegue` (Windows) |
+| Tipos | `npm run tipos` | sin errores |
+| Topes | `npm run plan -- medir` | 4/8 archivos, 58/300 líneas |
+| Migración contra la base real, sin guardar | script privado en transacción deshecha | Tecmaq (0 jornadas, 0 equipos, 0 stock) se borra; 4 equipos nuevos; repetirla deja 4; después Tecmaq sigue y no existe la columna `activa`: la base no cambió |
+
+**Qué tiene que aprobar el dueño a la mañana** (en este orden)
+1. Aplicar la migración: desde la carpeta principal, `npm run configurar base` → aplica la 0012. Comprobar: en la app ya no aparece Tecmaq.
+2. Redesplegar el bot: `npm run configurar bot` → `Deployed Functions.`. Comprobar en Telegram: `/jornada` ofrece las 3 plantas y, en PA04, la parada muestra «Trituradora».
+3. Decidir si la zaranda va como equipo aparte de cada planta Dibacco (hoy es uno solo, «PLANTA ZARANDA»).
+4. Pasar marca, modelo e interno real de la trituradora y de los 3 tornillos (hoy «a confirmar»); se cargan con `/editar` → Equipos.
