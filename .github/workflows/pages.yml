@@ -1,18 +1,21 @@
 # Publica la versión web de la app en GitHub Pages (https://<usuario>.github.io/gestion-ripiera/)
 # y una VISTA PREVIA por cada PR abierto en /gestion-ripiera/pr-<N>/ (datos de ejemplo), con el enlace comentado en el PR.
-# Al cerrar un PR se vuelve a armar el sitio sin él, así que su vista desaparece.
+# Corre con cada push a main y cada vez que termina la CI de un PR (al abrirlo, cambiarlo o cerrarlo). Al cerrar un PR
+# se vuelve a armar el sitio sin él, así que su vista desaparece.
 # No corre hasta que el dueño la prenda: variable del repo PAGES_ACTIVO = 1 y Pages con origen "GitHub Actions".
 # La raíz muestra datos reales solo con usuario y clave (Supabase con RLS y registro abierto apagado).
 #
-# Seguridad: pull_request_target corre este archivo tal como está en main (no el del PR). El código de cada PR se arma
+# Seguridad: workflow_run corre este archivo tal como está en main (no el del PR). No se usa el disparador «pull request target»:
+# GitHub lo bloquea por defecto en repos públicos y no hace falta aflojar esa protección. El código de cada PR se arma
 # en el trabajo "armar", que solo puede leer; publicar y comentar van en trabajos aparte. Los PR de forks no se arman.
 name: Publicar app web
 on:
   push:
     branches: [main]
     paths: ["app/**", "core/**", ".github/workflows/pages.yml", "tools/vista-previa.ts"]
-  pull_request_target:
-    types: [opened, synchronize, reopened, closed]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   armar:
-    if: vars.PAGES_ACTIVO == '1'
+    if: vars.PAGES_ACTIVO == '1' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -125,15 +128,16 @@ jobs:
           CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ARMADOS: ${{ needs.armar.outputs.armados }}
           FALLADOS: ${{ needs.armar.outputs.fallados }}
-          CERRADO: ${{ github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.number || '' }}
-          CERRADO_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # Un solo comentario por PR (lleva una marca): se edita si ya existe, así no se llena de avisos.
+          marca() { # id del comentario con la marca en el PR $1 (vacío si no hay)
+            gh api "repos/$GITHUB_REPOSITORY/issues/$1/comments" --paginate \
+              --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- vista-previa -->")) and (.body | contains("Vista previa borrada") | not))][0].id // empty'
+          }
           poner() {
             local n="$1" estado="$2" sha="$3" cuerpo id
             cuerpo="$(node tools/vista-previa.ts comentario "$estado" "$n" "$sha" "$BASE" "$CORRIDA")"
-            id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" --paginate \
-              --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- vista-previa -->")))][0].id // empty')"
+            id="$(marca "$n")"
             if [ -n "$id" ]; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$cuerpo" > /dev/null
             else
@@ -142,4 +146,7 @@ jobs:
           }
           for par in $ARMADOS; do poner "${par%%:*}" lista "${par##*:}"; done
           for par in $FALLADOS; do poner "${par%%:*}" fallo "${par##*:}"; done
-          if [ -n "$CERRADO" ]; then poner "$CERRADO" borrada "$CERRADO_SHA"; fi
+          # PR cerrados hace poco que todavía dicen «vista previa en vivo»: su carpeta ya no se publicó, se avisa.
+          for n in $(gh pr list --repo "$GITHUB_REPOSITORY" --state closed --limit 10 --json number --jq '.[].number'); do
+            if [ -n "$(marca "$n")" ]; then poner "$n" borrada -; fi
+          done

@@ -87,8 +87,19 @@ describe("pages.yml (invariantes de seguridad)", () => {
   const yml = readFileSync(".github/workflows/pages.yml", "utf8");
   const armar = yml.slice(yml.indexOf("  armar:"), yml.indexOf("  publicar:"));
 
-  it("se arma también al abrir, actualizar y cerrar cada PR", () => {
-    expect(yml).toMatch(/pull_request_target:\s*\n\s*types: \[opened, synchronize, reopened, closed\]/);
+  it("se arma cuando termina la CI de un PR (pull_request_target está bloqueado en repos públicos)", () => {
+    expect(yml).not.toContain("pull_request_target");
+    expect(yml).toMatch(/workflow_run:\s*\n\s*workflows: \[CI\]\s*\n\s*types: \[completed\]/);
+    expect(armar).toContain("github.event.workflow_run.event == 'pull_request'");
+  });
+  it("la CI corre también al cerrar un PR (para borrar su vista), sin verificar nada", () => {
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    expect(ci).toMatch(/pull_request:\s*\n\s*types: \[opened, synchronize, reopened, closed\]/);
+    expect(ci).toContain("github.event.action != 'closed'");
+  });
+  it("los PR cerrados quedan avisados como «borrada»", () => {
+    expect(yml).toContain("--state closed");
+    expect(yml).toContain("borrada");
   });
   it("el código de los PR corre sin permiso de escribir ni publicar", () => {
     expect(armar).not.toMatch(/pages: write|id-token: write|contents: write|pull-requests: write/);
