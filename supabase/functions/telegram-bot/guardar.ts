@@ -113,17 +113,17 @@ async function guardarDentro(db: Db, p: GuardarParams): Promise<Resultado> {
   return { guardados: a.guardados + b.guardados, omitidos: [...a.omitidos, ...b.omitidos] };
 }
 
-export type ViajesParams = { fecha: string; camion: string; viajes: { destino: string; cantidad: number }[] };
+export type ViajesParams = { fecha: string; camion: string; viajes: { origen: string; destino: string; cantidad: number }[] };
 
-/** Viajes de un volcador en `movimientos` (origen = interno). El mismo camion, dia y destino no se duplica: queda la cantidad nueva. */
+/** Viajes de un volcador en `movimientos` (interno = camion; origen y destino = lugares). El mismo camion, dia, origen y destino no se duplica: queda la cantidad nueva. */
 export function guardarViajes(db: Db, p: ViajesParams): Promise<{ nuevos: number; reemplazados: number }> {
   const hacer = async (tx: Db) => {
     let nuevos = 0, reemplazados = 0;
     for (const v of p.viajes) {
-      const args = [p.fecha, p.camion, v.destino.toLowerCase(), v.cantidad];
-      const ya = await tx.query("update movimientos set cantidad = $4, nota = 'bot /viajes' where fecha = $1 and origen = $2 and destino = $3 and unidad = 'viajes' returning id", args);
+      const args = [p.fecha, p.camion, v.origen.toLowerCase(), v.destino.toLowerCase(), v.cantidad];
+      const ya = await tx.query("update movimientos set cantidad = $5, nota = 'bot /viajes' where fecha = $1 and interno = $2 and origen = $3 and destino = $4 and unidad = 'viajes' returning id", args);
       if (ya.rows.length) { reemplazados++; continue; }
-      await tx.query("insert into movimientos(fecha, origen, destino, cantidad, unidad, nota) values ($1, $2, $3, $4, 'viajes', 'bot /viajes')", args);
+      await tx.query("insert into movimientos(fecha, interno, origen, destino, cantidad, unidad, nota) values ($1, $2, $3, $4, $5, 'viajes', 'bot /viajes')", args);
       nuevos++;
     }
     return { nuevos, reemplazados };

@@ -161,7 +161,7 @@ async function continuar(s: Sesion, texto: string, personaId: string, chatId: nu
         // Primero se guarda: si falla, la sesion sigue abierta y el SÍ se puede repetir.
         const g = await guardarViajes(db, { fecha: s.fecha, camion: estado.camion, viajes: estado.viajes });
         await sesion.cerrar();
-        await enviar(chatId, `Guardado: ${totalViajes(estado)} viajes de ${estado.camion} el ${s.fecha}.${g.reemplazados ? ` (${g.reemplazados} destino(s) ya estaban cargados hoy: quedó la cantidad nueva.)` : ""}`);
+        await enviar(chatId, `Guardado: ${totalViajes(estado)} viajes de ${estado.camion} el ${s.fecha}.${g.reemplazados ? ` (${g.reemplazados} viaje(s) con el mismo origen y destino ya estaban cargados hoy: quedó la cantidad nueva.)` : ""}`);
         return;
       }
       await sesion.guardar({ modo: "viajes", viajes: estado, fecha: s.fecha });

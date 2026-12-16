@@ -80,6 +80,6 @@ describe("/viajes guarda el origen aparte del camion (dueño, 16/12)", () => {
     const { decir, movimientos } = await armar();
     await decir("/viajes");
     for (const r of ["VL-91", "Pozo", "Zaranda", "10", "SÍ", "Acopio de crudo", "Zaranda", "4", "NO", "SÍ"]) await decir(r);
-    expect((await movimientos()).map((m) => `${m.interno} ${m.origen} ${m.destino} ${m.cantidad}`)).toEqual(["VL-91 acopio de crudo zaranda 4", "VL-91 pozo zaranda 10"]);
+    expect((await movimientos()).map((m) => `${m.interno} ${m.origen} ${m.destino} ${m.cantidad}`).sort()).toEqual(["VL-91 acopio de crudo zaranda 4", "VL-91 pozo zaranda 10"]);
   });
 });
