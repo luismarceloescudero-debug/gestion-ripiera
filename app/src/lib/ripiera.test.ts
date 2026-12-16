@@ -20,13 +20,13 @@ const detalle = (d: Partial<DetalleDia>): DetalleDia => ({ paradas: [], viajes: 
 describe("agruparPlantas", () => {
   const plantas = [{ id: "a", nombre: "Dibacco PA07" }, { id: "b", nombre: "Dibacco PA04" }, { id: "c", nombre: "Lavado de arena" }];
 
-  it("la Ripiera va primero con Total, PA04 y PA07; Lavado queda aparte", () => {
+  it("un solo botón RIPIERA HORMISERV con Total, PA04, PA07 y Lavado adentro (dueño 16/12)", () => {
     const g = agruparPlantas(plantas);
-    expect(g.map((x) => x.nombre)).toEqual(["RIPIERA HORMISERV", "Lavado de arena"]);
-    expect(g[0].lugares.map((l) => [l.nombre, l.plantaIds, l.parteViajes])).toEqual([
-      ["Total", ["b", "a"], 1], ["Dibacco PA04", ["b"], 0.5], ["Dibacco PA07", ["a"], 0.5],
+    expect(g.map((x) => x.nombre)).toEqual(["RIPIERA HORMISERV"]);
+    expect(g[0].lugares.map((l) => [l.nombre, l.plantaIds, l.parteViajes, l.anexas])).toEqual([
+      ["Total", ["b", "a"], 1, [{ id: "c", nombre: "Lavado de arena" }]],
+      ["Dibacco PA04", ["b"], 0.5, []], ["Dibacco PA07", ["a"], 0.5, []], ["Lavado de arena", ["c"], 0, []],
     ]);
-    expect(g[1].lugares).toEqual([{ clave: "c", nombre: "Lavado de arena", plantaIds: ["c"], parteViajes: 0 }]);
   });
 
   it("«Dibaco» con una c también es parte de la Ripiera", () => {
@@ -89,6 +89,24 @@ describe("armarVistaDia", () => {
 
   it("sin resúmenes no se rompe", () => {
     expect(armarVistaDia([], detalle({}), 1)).toMatchObject({ horas_jornada: 0, tn_producidas: 0, stock: [] });
+  });
+});
+
+describe("armarVistaDia con el Lavado en el Total", () => {
+  const lavado = { id: "c", nombre: "Lavado de arena", resumen: resumen(40, { stock: [{ material: "arena lavada", m3: 50, tn: null }] }) };
+  const paradaLavado: ParadaDb = { ...LLUVIA, plantaId: "c" };
+
+  it("las tn del Lavado no se suman: van aparte; su parada va a Equipos que pararon", () => {
+    const v = armarVistaDia([resumen(100), resumen(100)], detalle({ paradas: [paradaLavado] }), 1, [lavado]);
+    expect(v.tn_producidas).toBe(200);
+    expect(v.anexas_tn).toEqual([{ nombre: "Lavado de arena", tn: 40 }]);
+    expect(v).toMatchObject({ horas_parada: 0, horas_produccion: 12, paradas_por_motivo: {} });
+    expect(v.paradas_equipo).toEqual([{ equipo: "Lavado de arena", motivo: "clima", horas: 2 }]);
+  });
+
+  it("el stock del Total junta los materiales de las zarandas y del Lavado", () => {
+    const v = armarVistaDia([resumen(0), resumen(0)], detalle({}), 1, [lavado]);
+    expect(v.stock.map((s) => s.material)).toEqual(["arena comun", "arena lavada"]);
   });
 });
 
