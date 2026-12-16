@@ -36,6 +36,7 @@ export const MENU: Record<"start" | NombreComando, string> = {
   flota: "Cargar combustible, aceite, service o rotura de un equipo",
   viajes: "Cargar los viajes del volcador por destino",
   requerimiento: "Ver el requerimiento de hormigón de hoy y de mañana",
+  deshacer: "Borrar lo último que cargaste hoy",
   cancelar: "Dejar lo que estás cargando",
   chatid: "Ver el número de este chat",
   start: "Vincularte con tu nombre",

@@ -17,6 +17,7 @@ export const PERMISOS = {
   flota: { quien: "todos" },
   viajes: { quien: "todos" },
   requerimiento: { quien: "todos" },
+  deshacer: { quien: "todos" },
   editar: { quien: "admin", conArgumentos: true },
   asignar: { quien: "admin", conArgumentos: true },
   quitar: { quien: "admin", conArgumentos: true },
@@ -36,6 +37,7 @@ export const MODOS = {
   corregir_linea: { quien: "todos" },
   viajes: { quien: "todos" },
   flota: { quien: "todos" },
+  deshacer: { quien: "todos" },
   editar: { quien: "admin" },
   importar: { quien: "admin" },
 } as const satisfies Record<string, Regla>;

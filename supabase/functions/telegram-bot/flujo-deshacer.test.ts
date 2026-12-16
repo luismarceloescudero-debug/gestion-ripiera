@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { cerrarTodas, nuevaDb } from "../../../tests/db/helpers";
-import { ACCIONES, OMITIR } from "../../../core/flota";
+import { ACCIONES } from "../../../core/flota";
 import { handleUpdate, type Deps } from "./handler";
 
 afterAll(cerrarTodas);
@@ -13,7 +13,7 @@ const TABLAS = ["movimientos", "registros_equipo", "novedades_equipo", "jornadas
 async function armar() {
   const db = await nuevaDb();
   await db.exec("insert into personas(nombre, rol) values ('Chofer Prueba', 'chofer'), ('Otro Prueba', 'chofer')");
-  await db.exec("insert into equipos(interno, tipo) values ('VL-91', 'CAMIÓN VOLCADOR'), ('VL-92', 'CAMIÓN VOLCADOR')");
+  await db.exec("insert into equipos(interno, tipo) values ('VL-91', 'CAMIÓN VOLCADOR'), ('VL-92', 'CAMIÓN VOLCADOR'), ('VL-93', 'CAMIÓN VOLCADOR')");
   const enviados: { texto: string; botones?: string[][] }[] = [];
   let ahora = new Date("2026-11-17T20:00:00-03:00");
   const deps: Deps = {
@@ -84,7 +84,7 @@ describe("/deshacer (dueño, 16/12)", () => {
     avanzarDia();
     await viajes(decir, "VL-92", "4");
     await viajes(decir, "VL-91", "7");
-    await viajes(decirOtro, "VL-92", "9");
+    await viajes(decirOtro, "VL-93", "9");
     await decir("/deshacer");
     expect(ultimo().texto).toContain("7 viajes de VL-91");
     await decir("SÍ");
@@ -94,7 +94,7 @@ describe("/deshacer (dueño, 16/12)", () => {
     await decir("/deshacer");
     expect(ultimo().texto).toBe("No tenés cargas de hoy para deshacer.");
     const quedan = (await db.query<{ interno: string; cantidad: string; fecha: string }>("select interno, cantidad::text, fecha::text from movimientos order by fecha, interno")).rows;
-    expect(quedan).toEqual([{ interno: "VL-91", cantidad: "3", fecha: "2026-11-17" }, { interno: "VL-92", cantidad: "9", fecha: "2026-11-18" }]);
+    expect(quedan).toEqual([{ interno: "VL-91", cantidad: "3", fecha: "2026-11-17" }, { interno: "VL-93", cantidad: "9", fecha: "2026-11-18" }]);
   });
 
   it("todo o nada: si otra carga cambio la fila despues, no borra nada y avisa", async () => {
@@ -131,8 +131,8 @@ describe("/deshacer (dueño, 16/12)", () => {
     await db.query("insert into novedades_equipo(equipo_id, tipo, estado) values ($1, 'rotura', 'en_reparacion')", [vl]);
     const antes = await foto();
     await decir("/flota");
-    for (const r of ["CAMIÓN VOLCADOR (0/2)", "VL-91", ACCIONES.combustible, "200"]) await decir(r);
-    for (const r of [ACCIONES.rotura, "Fuera de servicio", OMITIR]) await decir(r);
+    for (const r of ["CAMIÓN VOLCADOR (0/3)", "VL-91", ACCIONES.combustible, "200"]) await decir(r);
+    for (const r of [ACCIONES.rotura, "Fuera de servicio", "Omitir"]) await decir(r);
     await decir("/deshacer");
     expect(ultimo().texto).toContain("VL-91");
     expect(ultimo().texto).toContain("Rotura");
