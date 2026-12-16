@@ -220,7 +220,7 @@ Ya está = hace lo del video. Distinto = lo hace de otra forma. Falta = no exist
 | B2 | La planta sale del texto | Distinto | `supabase/functions/telegram-bot/jornada-pasos.ts:59`; `core/interprete.ts:13` | El intérprete no devuelve la planta: siempre pregunta «¿De qué planta es?» |
 | B3 | Pide el dato que falta | Distinto | `supabase/functions/telegram-bot/jornada-pasos.ts:63` | Pide la hora de inicio o fin («14:30»), no «cuántas horas» |
 | B4 | Nada sin confirmar | Ya está | `supabase/functions/telegram-bot/jornada-pasos.ts:101-104`; `handler.ts:333-337` | — |
-| B5 | CORREGIR deja corregir | Distinto | `supabase/functions/telegram-bot/jornada-pasos.ts:102` | CORREGIR descarta todo y hay que escribir de nuevo |
+| B5 | CORREGIR deja corregir | Igual (16/12, plan `2026-12-16-checklist-viajes`) | `supabase/functions/telegram-bot/jornada-pasos.ts` | CORREGIR muestra las líneas numeradas, deja cambiar una y vuelve al resumen |
 | D1 | Producción, paradas, roturas, stock | Ya está | `supabase/functions/telegram-bot/guardar.ts`; `supabase/migrations/0001_esquema.sql` | — |
 | D1 | Combustible | Ya está | `supabase/functions/telegram-bot/guardar.ts:99` | — |
 | D1 | Texto original siempre | Ya está | `supabase/functions/telegram-bot/handler.ts:231-234` | Salvo dentro de `/editar` y `/asignar`, que lo protege a propósito (`:222`) |
@@ -234,7 +234,8 @@ Ya está = hace lo del video. Distinto = lo hace de otra forma. Falta = no exist
    parada se escribe a mano (`core/checklist.ts:72`) y en el texto libre el bot vuelve a preguntar la planta aunque ya
    esté escrita (`jornada-pasos.ts:59`). Es lo que más cambia el día a día del chofer.
 2. **CORREGIR borra todo.** En el video, CORREGIR deja arreglar un dato; hoy descarta el parte entero y hay que empezar
-   de nuevo (`jornada-pasos.ts:102`).
+   de nuevo (`jornada-pasos.ts:102`). **Resuelta el 16/12** (código; falta redesplegar el bot): CORREGIR cambia una
+   sola línea y vuelve al resumen.
 3. **Hoy no se lee como en el video y usa datos de ejemplo viejos.** No dice «N h produjo · M h paró», no tiene el aviso
    de datos de ejemplo y el ejemplo usa jornada de 10 h y «PC-950» (`consultas-demo.ts:12`, `:40`, `:44`), contra las
    decisiones del dueño (12 h y CF-27). Falta además el detalle por hora de la jornada (spec del 25/11).
