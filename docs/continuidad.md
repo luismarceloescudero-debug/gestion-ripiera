@@ -442,3 +442,11 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - `npm run configurar bot` → «Deployed Functions.»; `npm run configurar telegram` → token ok (@ripiera_bot), webhook conectado, menú cargado.
 - Verificado: el paquete desplegado trae «Pozo» en `/viajes`; `getWebhookInfo` sin errores (0 pendientes).
 - Falta: que el dueño pruebe `/viajes` (con Pozo) y CORREGIR en Telegram, como dice la sección «16/12 tarea 3»; borrar las filas de prueba (nota `bot /viajes`).
+
+## 16/12 (tarde) - Pantalla «Esquema» editable (pedido del dueño)
+- Pestaña nueva «Esquema» (`app/src/screens/esquema.tsx`, lógica en `app/src/lib/esquema.ts`, spec `docs/specs/esquema-editable.md`).
+  Pozo → tolvas Dibacco PA04/PA07 → zarandas → trituradora (#>25), ripio 6/25, lavado de arena (3 tornillos) → arena lavada y piletas 1-3.
+- Cajas que se arrastran (dedo y mouse), flechas que se agregan, invierten y borran; «Volver al esquema original» con doble toque.
+- Se guarda **en el aparato** (AsyncStorage/localStorage), sin migración: no necesita OK de base. Lo corregido en el celular no se ve en la compu.
+  Si el dueño quiere verlo igual en todos lados: tabla nueva con RLS + `cambios_admin` (migración con su OK).
+- Estado: PR abierto, espera el visto bueno del dueño con las capturas antes del merge.
