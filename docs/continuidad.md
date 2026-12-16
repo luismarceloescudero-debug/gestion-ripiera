@@ -450,3 +450,12 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Se guarda **en el aparato** (AsyncStorage/localStorage), sin migración: no necesita OK de base. Lo corregido en el celular no se ve en la compu.
   Si el dueño quiere verlo igual en todos lados: tabla nueva con RLS + `cambios_admin` (migración con su OK).
 - Estado: PR abierto, espera el visto bueno del dueño con las capturas antes del merge.
+
+## 16/12 (tarde, 2) - /viajes con origen y destino (plan `docs/planes/2026-12-16-viajes-origen-destino.md`)
+- Corrección del dueño: «Pozo» NO es destino, es de donde sale el crudo; la Zaranda es la producción del día (50/50 PA07/PA04).
+- Bot `/viajes`: camión → **origen** → **destino** (solo los que tienen sentido para ese origen) → cantidad → «¿Otro viaje?». Tabla en `docs/specs/checklist-bot.md`. Grilla = parrilla de descarga de las Dibacco = Zaranda (ya no es botón).
+- `movimientos.interno` (migración **0015**, se puede repetir): el camión va ahí; `origen`/`destino` son lugares. Lo viejo pasa a `interno` con `origen = 'sin dato'`; «pozo» cargado como destino pasa a origen con destino `sin dato`.
+- Lector de partes: el camión en `interno`; un renglón con «pozo» va a consulta (¿adónde lo llevó?); «grilla» = zaranda.
+- Trituradora: la usan PA04 y PA07 (corrección del dueño): aparece en las paradas de las dos con el mismo interno `TRIT-PA04`.
+- Pendiente aparte: que la app muestre los viajes a Zaranda como producción del día 50/50 (lleva capturas y visto bueno); reproceso de arena común no se cuenta como producción (para no contarla dos veces) — confirmar con el dueño.
+- Para que llegue a Telegram: `npm run configurar base` (aplica 0015) y después `npm run configurar bot` y `npm run configurar telegram`, con el OK del dueño.
