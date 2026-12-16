@@ -499,3 +499,13 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Qué NO rehacer**
 - No ofrecer cargas de otra persona ni de otro día. Las cargas hechas antes de la 0017 no se pueden deshacer (no tienen registro).
 
+## 16/12/2026 - La escena de Hoy con el clima del día elegido (PR feat/clima-del-dia)
+- Pedido del dueño: «la pantalla principal debe reflejar el clima del día seleccionado o al menos en tiempo real».
+- Hecho: `lib/escenario.ts` (clima → 10 escenarios: soleado, nublado, lluvia, tormenta, viento/zonda, niebla, nieve,
+  helada, noche, sin dato), `hooks/use-clima-dia.ts` (hoy = MET en tiempo real; adelante = pronóstico MET juntado por día,
+  hasta 8 días; atrás = NASA POWER, decisión 7.8), escena con polvo, bandera, copos, escarcha, charco y cartel de la
+  fuente; el selector de Hoy deja ir 8 días adelante; la escena usa el ancho real (en compu ya no se corta).
+  Coordenadas por defecto: Luján de Cuyo. Spec `docs/specs/clima-del-dia-en-la-escena.md`, plan `docs/planes/2026-12-16-clima-del-dia.md`.
+- Recorrido para el dueño (página privada): https://claude.ai/artifact/CJCoyKLGv4azVQV1Tgqpj8
+- Falta: visto bueno del dueño antes del merge. Ya rebasado sobre el PR 27 (choque en `hoy.tsx` resuelto).
+- Capturas: `escenarios.py` (Playwright con MET y NASA simulados y reloj fijo) quedó en el scratchpad de la sesión.
