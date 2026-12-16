@@ -477,3 +477,5 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - `pages.yml` arma `main` en la raíz y cada PR abierto del mismo repo en `/gestion-ripiera/pr-N/` con datos de ejemplo; comenta el enlace en el PR (un solo comentario, se edita) y lo borra al cerrar. Lógica y tests en `tools/vista-previa.ts`.
 - En la PC: `tools/vista-local.ps1` (puerto 3000, DEMO; `-Real` con `app\.env`). Guía del dueño: `docs/vista-previa.md`.
 - Desde ahora, en cada PR que toque `app/`: pasarle al dueño el enlace del comentario «Vista previa en vivo» (además de las capturas).
+- HECHO (PR 32 + 34): el disparador es `workflow_run` de la CI, no `pull_request_target` (GitHub lo bloquea por defecto en repos públicos). Probado el 16/12 con el PR 35: enlace comentado, se ve en celular y compu sin errores de consola, y al cerrarlo la vista da 404 con redirección y el comentario pasa a «borrada». `tools\vista-local.ps1` probado en el puerto 3000.
+- Límite conocido: en un PR cuyo push cambia `pages.yml` o `ci.yml`, el cambio vale recién tras el merge. Un PR nuevo tarda unos 5 minutos en tener vista (CI + armado).
