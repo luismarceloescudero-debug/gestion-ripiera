@@ -1,17 +1,21 @@
-# Publica la versión web de la app en GitHub Pages (https://<usuario>.github.io/gestion-ripiera/).
+# Publica la versión web de la app en GitHub Pages (https://<usuario>.github.io/gestion-ripiera/)
+# y una VISTA PREVIA por cada PR abierto en /gestion-ripiera/pr-<N>/ (datos de ejemplo), con el enlace comentado en el PR.
+# Al cerrar un PR se vuelve a armar el sitio sin él, así que su vista desaparece.
 # No corre hasta que el dueño la prenda: variable del repo PAGES_ACTIVO = 1 y Pages con origen "GitHub Actions".
-# Los datos reales solo se ven con usuario y clave (Supabase con RLS y registro abierto apagado).
-# Sin las variables EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY se publica con datos de ejemplo.
+# La raíz muestra datos reales solo con usuario y clave (Supabase con RLS y registro abierto apagado).
+#
+# Seguridad: pull_request_target corre este archivo tal como está en main (no el del PR). El código de cada PR se arma
+# en el trabajo "armar", que solo puede leer; publicar y comentar van en trabajos aparte. Los PR de forks no se arman.
 name: Publicar app web
 on:
   push:
     branches: [main]
-    paths: ["app/**", "core/**", ".github/workflows/pages.yml"]
+    paths: ["app/**", "core/**", ".github/workflows/pages.yml", "tools/vista-previa.ts"]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -19,16 +23,25 @@ jobs:
   armar:
     if: vars.PAGES_ACTIVO == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      armados: ${{ steps.vistas.outputs.armados }}
+      fallados: ${{ steps.vistas.outputs.fallados }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --prefix app
-      - name: Armar la versión web
+      - name: Armar la versión web (main)
         working-directory: app
         env:
           EXPO_BASE_URL: /${{ github.event.repository.name }}
@@ -36,17 +49,97 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           npx expo export --platform web --output-dir dist
-          cp dist/index.html dist/404.html
           touch dist/.nojekyll
+      - name: Listar los PR abiertos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 30 \
+            --json number,headRefOid,isCrossRepository > "$RUNNER_TEMP/prs.json"
+      - name: Armar una vista previa por PR abierto
+        id: vistas
+        env:
+          REPO: ${{ github.event.repository.name }}
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EXPO_PUBLIC_DEMO: "1"
+        run: |
+          # Sin GH_TOKEN en este paso: el código de los PR no ve ninguna llave.
+          armados=""; fallados=""
+          while read -r n sha; do
+            [ -z "$n" ] && continue
+            echo "::group::PR $n ($sha)"
+            dir="$RUNNER_TEMP/pr-$n"
+            if git fetch --no-tags --depth=1 origin "$sha" && git worktree add --detach "$dir" "$sha"; then
+              if cmp -s app/package-lock.json "$dir/app/package-lock.json"; then
+                cp -al app/node_modules "$dir/app/node_modules"
+              else
+                npm ci --prefix "$dir/app"
+              fi
+              if (cd "$dir/app" && EXPO_BASE_URL="/$REPO/pr-$n" npx expo export --platform web --output-dir "$GITHUB_WORKSPACE/app/dist/pr-$n"); then
+                armados="$armados $n:$sha"
+              else
+                rm -rf "app/dist/pr-$n"; node tools/vista-previa.ts fallo "app/dist/pr-$n" "$n" "$CORRIDA"
+                fallados="$fallados $n:$sha"
+              fi
+            else
+              node tools/vista-previa.ts fallo "app/dist/pr-$n" "$n" "$CORRIDA"
+              fallados="$fallados $n:$sha"
+            fi
+            echo "::endgroup::"
+          done < <(node tools/vista-previa.ts lista "$RUNNER_TEMP/prs.json")
+          node tools/vista-previa.ts 404 app/dist "$REPO"
+          echo "armados=$armados" >> "$GITHUB_OUTPUT"
+          echo "fallados=$fallados" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
   publicar:
     needs: armar
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+  comentar:
+    needs: [armar, publicar]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools/vista-previa.ts
+          sparse-checkout-cone-mode: false
+      - name: Dejar o actualizar el enlace en cada PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARMADOS: ${{ needs.armar.outputs.armados }}
+          FALLADOS: ${{ needs.armar.outputs.fallados }}
+          CERRADO: ${{ github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.number || '' }}
+          CERRADO_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Un solo comentario por PR (lleva una marca): se edita si ya existe, así no se llena de avisos.
+          poner() {
+            local n="$1" estado="$2" sha="$3" cuerpo id
+            cuerpo="$(node tools/vista-previa.ts comentario "$estado" "$n" "$sha" "$BASE" "$CORRIDA")"
+            id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" --paginate \
+              --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- vista-previa -->")))][0].id // empty')"
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$cuerpo" > /dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$cuerpo" > /dev/null
+            fi
+          }
+          for par in $ARMADOS; do poner "${par%%:*}" lista "${par##*:}"; done
+          for par in $FALLADOS; do poner "${par%%:*}" fallo "${par##*:}"; done
+          if [ -n "$CERRADO" ]; then poner "$CERRADO" borrada "$CERRADO_SHA"; fi
