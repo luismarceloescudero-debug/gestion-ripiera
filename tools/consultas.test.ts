@@ -16,6 +16,7 @@ describe("consultasHtml", () => {
     expect(html.indexOf("10/03/2026")).toBeLessThan(html.indexOf("12/03/2026"));
     expect(html).toContain("12 BATEAS RIPIO &lt;b&gt;");
     expect(html).toContain("¿es despacho?");
+    expect(html).toContain('<a href="#a1">Beto Test (2)</a>');
   });
 
   it("las fotos y audios sin texto van al final de cada autor, aparte", () => {
