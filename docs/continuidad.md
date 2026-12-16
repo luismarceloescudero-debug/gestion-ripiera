@@ -437,3 +437,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Topes | `npm run plan -- medir` | 2/8 archivos, 24/300 líneas |
 | Bot en Telegram | — | **sin verificar**: no se redesplegó |
 
+## 16/12 (tarde) - Base y bot redesplegados con el OK del dueño
+- `npm run configurar base`: aplicadas **0012** (estructura Ripiera: sin Tecmaq, trituradora PA04 y 3 tornillos) y **0013** (material `crudo`) + políticas. La **0014** (PR 24) NO: no está en `main`.
+- `npm run configurar bot` → «Deployed Functions.»; `npm run configurar telegram` → token ok (@ripiera_bot), webhook conectado, menú cargado.
+- Verificado: el paquete desplegado trae «Pozo» en `/viajes`; `getWebhookInfo` sin errores (0 pendientes).
+- Falta: que el dueño pruebe `/viajes` (con Pozo) y CORREGIR en Telegram, como dice la sección «16/12 tarea 3»; borrar las filas de prueba (nota `bot /viajes`).
