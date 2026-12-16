@@ -71,8 +71,8 @@ export function ListaConjuntos({ vista, soloOperativos }: { vista: VistaConjunto
 }
 
 const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }, columna: { gap: 4, minWidth: 140 },
-  par: { flexDirection: 'row', flexWrap: 'wrap', gap: 24, marginVertical: 8 },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }, columna: { gap: 4, minWidth: 120 },
+  par: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginVertical: 8 },
   rol: { fontFamily: Fuentes.textoFuerte, fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 },
   interno: { fontFamily: Fuentes.display, fontSize: 26, textTransform: 'uppercase' }, titulo: { fontFamily: Fuentes.display, fontSize: 24, textTransform: 'uppercase', marginTop: 12 },
   cuerpo: { fontFamily: Fuentes.textoFuerte, fontSize: 18, lineHeight: 26 },
