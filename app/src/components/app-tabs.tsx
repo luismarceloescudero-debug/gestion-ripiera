@@ -16,6 +16,7 @@ const PANTALLAS: { name: string; title: string; dibujo: NombreDibujo }[] = [
   { name: 'requerimiento', title: 'Hormigón', dibujo: 'hormigon' },
   { name: 'chat', title: 'Chat', dibujo: 'chat' },
   { name: 'a-revisar', title: 'Revisar', dibujo: 'revisar' },
+  { name: 'esquema', title: 'Esquema', dibujo: 'grafico' },
 ];
 
 /** En el celular, las pestañas van abajo; en una pantalla grande, en una barra lateral con letra más grande. */
