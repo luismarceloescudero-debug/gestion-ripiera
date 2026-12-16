@@ -510,3 +510,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Visto bueno del dueño el 16/12 («las capturas se ven bien»). Choques con `main` resueltos (PR 27 en `hoy.tsx` y la continuidad).
 - De paso: `esquema.tsx` sin los 2 errores de `expo lint` (el arrastre ya no lee refs durante el dibujo; probado en el navegador).
 - Capturas: `escenarios.py` (Playwright con MET y NASA simulados y reloj fijo) quedó en el scratchpad de la sesión.
+
+## 16/12 — Barra de pestañas del celular que se desplaza (PR 40)
+- Con 10 pestañas, en celular los rótulos se cortaban. `app/src/components/barra-pestanas.tsx` (barra con scroll horizontal, 84 px por pestaña, la activa se centra sola con `desplazamientoPestana` de `app/src/lib/pestanas.ts`); en compu no cambia (barra lateral). 4 tests, CI verde, 3/8 archivos. Capturas enviadas.
+- Salió en un PR aparte del 39 porque juntos pasaban el tope de 8 archivos. Pedido por el dueño, relayado por la sesión de Ripiera Hormiserv.
+- Ojo: esta versión de expo-router da `navigateToTab` (no `navigation`); `npx tsc --noEmit -p app` ve errores que `npm run tipos` no ve: probar con los dos.
