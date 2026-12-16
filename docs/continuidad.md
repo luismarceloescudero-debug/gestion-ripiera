@@ -441,4 +441,4 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 1. Mirar las capturas en `privado/capturas-equipos-conjuntos/` (empezar por `celular-conjuntos.png` y `compu-conjuntos.png`).
 2. Dar el visto bueno al PR 24: https://github.com/luismarceloescudero-debug/gestion-ripiera/pull/24
 3. Confirmar lo dudoso (lista en la continuidad privada).
-4. Dar el OK para aplicar la migración y cargar: `npm run configurar base`, después `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24.
+4. Dar el OK para aplicar la migración y cargar. La 0014 se aplica desde la carpeta del PR (`../gr-conjuntos`, que se deja a propósito hasta el merge): `npx tsx --env-file=../gestion-ripiera/.env tools/configurar-cli.ts base`; después, desde la carpeta principal, `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24 (`gh pr merge 24 --rebase`) y se borra el worktree.
