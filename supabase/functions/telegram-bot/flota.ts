@@ -1,6 +1,6 @@
 import type { Db } from "../../../tools/db.ts";
 import { describirRegistro, type RegistroTexto } from "../../../core/flota.ts";
-import { conCarga, type Anotador } from "./deshacer.ts";
+import { conCarga, type Anotador } from "./guardar.ts";
 
 // ---------- datos de /flota: consultas y guardado ----------
 

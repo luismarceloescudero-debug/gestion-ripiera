@@ -479,3 +479,19 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Desde ahora, en cada PR que toque `app/`: pasarle al dueño el enlace del comentario «Vista previa en vivo» (además de las capturas).
 - HECHO (PR 32 + 34): el disparador es `workflow_run` de la CI, no `pull_request_target` (GitHub lo bloquea por defecto en repos públicos). Probado el 16/12 con el PR 35: enlace comentado, se ve en celular y compu sin errores de consola, y al cerrarlo la vista da 404 con redirección y el comentario pasa a «borrada». `tools\vista-local.ps1` probado en el puerto 3000.
 - Límite conocido: en un PR cuyo push cambia `pages.yml` o `ci.yml`, el cambio vale recién tras el merge. Un PR nuevo tarda unos 5 minutos en tener vista (CI + armado).
+
+
+## 16/12/2026 - Bot: /deshacer (plan `docs/planes/2026-12-16-deshacer.md`, spec `docs/specs/deshacer.md`)
+**Qué se hizo**
+- `/deshacer` muestra lo último que guardó **esa persona hoy** (viajes, `/flota` o parte) con SÍ / NO; con SÍ lo borra y avisa. Todo o nada: si otra carga cambió la fila después, no borra y lo dice.
+- Migración **0017** (`cargas_bot`: quién, resumen, filas tocadas con antes y después, `dia`, `deshecha_en`; y `deshacer` en `cambios_admin.accion`). Se puede repetir. El borrado queda en `cambios_admin`.
+- Código en `guardar.ts` (Anotador, `conCarga`, `deshacerCarga`, `ultimaCarga`), `flota.ts`, `handler.ts`, `portero.ts`, menú de Telegram. Tests: `flujo-deshacer.test.ts`.
+- Un `/viajes` que reemplazó una cantidad vuelve a la cantidad anterior al deshacer (no borra la fila).
+
+**Qué falta (espera el OK del dueño)**
+- `npm run configurar base` (aplica 0017), después `npm run configurar bot` y `npm run configurar telegram` (comprobar el webhook sin errores). Que el dueño lo pruebe: `/deshacer` después de una carga de prueba.
+- Fuera de alcance por ahora: `/editar`, `/importar`, `/invitar`.
+
+**Qué NO rehacer**
+- No ofrecer cargas de otra persona ni de otro día. Las cargas hechas antes de la 0017 no se pueden deshacer (no tienen registro).
+
