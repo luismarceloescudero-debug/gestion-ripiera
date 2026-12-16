@@ -42,12 +42,19 @@ describe("checklist /jornada", () => {
     expect(await n(db, "produccion")).toBe(1);
   });
 
-  it("CORREGIR descarta todo y no guarda nada", async () => {
+  it("CORREGIR cambia una sola linea, vuelve al resumen y guarda lo corregido", async () => {
     const { db, decir, ultimo } = await armar();
     await decir("/jornada");
     for (const r of ["10 horas", "Dibacco PA07", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO", "CORREGIR"]) await decir(r);
-    expect(ultimo().texto).toMatch(/de nuevo|otra vez/i);
+    expect(ultimo().texto).toContain("1. Producción: ripio 6/25, 190 paladas");
+    await decir("1");
+    await decir("200");
+    expect(ultimo().texto).toContain("200 paladas");
+    expect(ultimo().botones).toEqual([["SÍ", "CORREGIR"]]);
     expect(await n(db, "produccion")).toBe(0);
+    await decir("SÍ");
+    const r = await db.query<{ cantidad: string }>("select cantidad::text from produccion");
+    expect(r.rows).toEqual([{ cantidad: "200" }]);
   });
 
   it("los botones llegan como callback_query y funcionan igual que el texto", async () => {
