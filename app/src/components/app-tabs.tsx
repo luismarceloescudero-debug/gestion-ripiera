@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 
+import { BarraPestanas } from '@/components/barra-pestanas';
 import { Dibujo, type NombreDibujo } from '@/components/dibujo';
 import { usePaleta } from '@/components/paleta';
 import { ANCHO_COMPU } from '@/components/pantalla';
@@ -26,6 +27,7 @@ export default function AppTabs() {
   const compu = useWindowDimensions().width >= ANCHO_COMPU;
   return (
     <Tabs
+      tabBar={compu ? undefined : (props) => <BarraPestanas {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarPosition: compu ? 'left' : 'bottom',
