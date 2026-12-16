@@ -26,7 +26,7 @@ Pantalla «Esquema» con el proceso de la Ripiera: cajas que se arrastran y flec
 - Tipos sin errores — `npm run tipos` → sin salida de error
 - Toda la suite — `npx vitest run` → sin fallas nuevas
 - Se ve y se usa en celular (390x844) y compu (1366x768) — skill `capturas` → capturas sin errores de consola
-- Visto bueno del dueño antes del merge — PR con capturas → «OK» del dueño
+- Visto bueno del dueño antes del merge — `gh pr view <N> --comments` → «OK» del dueño
 
 ## Vuelta atrás
 
