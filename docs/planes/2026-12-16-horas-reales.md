@@ -2,7 +2,7 @@
 
 Modo: cambio
 Fecha: 2026-12-16
-Estado: en curso
+Estado: en curso (hitos 1-3 hechos; 4 espera visto bueno, PR 39)
 
 ## Tarea
 

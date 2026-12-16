@@ -515,3 +515,20 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Con 10 pestañas, en celular los rótulos se cortaban. `app/src/components/barra-pestanas.tsx` (barra con scroll horizontal, 84 px por pestaña, la activa se centra sola con `desplazamientoPestana` de `app/src/lib/pestanas.ts`); en compu no cambia (barra lateral). 4 tests, CI verde, 3/8 archivos. Capturas enviadas.
 - Salió en un PR aparte del 39 porque juntos pasaban el tope de 8 archivos. Pedido por el dueño, relayado por la sesión de Ripiera Hormiserv.
 - Ojo: esta versión de expo-router da `navigateToTab` (no `navigation`); `npx tsc --noEmit -p app` ve errores que `npm run tipos` no ve: probar con los dos.
+
+
+## 16/12 — Horas reales por equipo (spec `docs/specs/horas-reales.md`)
+
+**Qué se hizo**
+- PR 30: cuentas puras en `core/rendimiento.ts` (jornada neta sin desayuno ni almuerzo, tramos partidos por pausas, invariantes, rendimiento por hora, horómetro estimado).
+- PR 33: migración 0016 `tramos` (equipo o planta, sin tramos que se pisen), el lector arma tramos del horario y de «Horas trabajadas», la carga no duplica. 0016 aplicada en producción con OK del dueño; tramos del 15/12 cargados y verificados (jornada neta 11,25 h).
+- PR 39: pestaña «Rendimiento» en la app (jornada bruta → neta, horas por estado, tn/h, viajes/h, paladas/h estimadas, horómetro). Capturas enviadas.
+
+**Qué falta**
+- Visto bueno del dueño al PR 39 → `gh pr merge 39 --rebase`, borrar rama y worktree, plan a «Estado: hecho», revisar el 15/12 real en la app publicada.
+- Confirmar supuestos: pausas iguales para todos los equipos, revisión del arranque = mantenimiento, paladas repartidas por horas.
+- Intervalos de service por equipo (no están en la base).
+
+**Qué NO rehacer**
+- No volver a cargar el 15/12 con `partes-cargar` completo: los tramos ya están, y la parada de la trituradora no va como parada de planta en PA07.
+- Con 10 pestañas, en el celular los rótulos de abajo se cortan (ya pasaba con 9): arreglo aparte si el dueño lo pide.
