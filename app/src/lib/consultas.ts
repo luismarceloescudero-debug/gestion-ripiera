@@ -1,6 +1,7 @@
 import { estadoCarga, topeGuiaTn, type EstadoCarga } from "../../../core/tn";
 import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/informe-chat";
 import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
+import type { DetalleDia } from "./ripiera";
 
 export type Planta = { id: string; nombre: string };
 export type ResumenDia = {
@@ -42,7 +43,12 @@ export interface Consultas {
   plantas(): Promise<Planta[]>;
   resumenDia(plantaId: string, fecha: string): Promise<ResumenDia>;
   produccionPorDia(plantaId: string, desde: string, hasta: string): Promise<ProduccionDia[]>;
-  paradasPorMotivo(plantaId: string, desde: string, hasta: string): Promise<ParadaMotivo[]>;
+  /** Horas de planta parada por motivo (sin las paradas de equipos sueltos); con varias plantas, lo que se pisa cuenta una vez. */
+  paradasPorMotivo(plantaIds: string[], desde: string, hasta: string): Promise<ParadaMotivo[]>;
+  /** Paradas con su equipo, viajes de volcadores y consumos del dia de esas plantas. */
+  detalleDia(plantaIds: string[], fecha: string): Promise<DetalleDia>;
+  /** Viajes de volcadores (movimientos en viajes) por dia y destino. */
+  viajesPorDia(desde: string, hasta: string): Promise<{ fecha: string; destino: string; cantidad: number | string | null }[]>;
   equipos(filtro?: { ubicacion?: string; soloConProblemas?: boolean }): Promise<EquipoFila[]>;
   pesadas(dia: string): Promise<PesadaFila[]>;
   aRevisar(): Promise<RevisarFila[]>;
