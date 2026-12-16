@@ -12,15 +12,15 @@ async function dia() {
   const db = await nuevaDb();
   await db.exec(`
     insert into jornadas(planta_id, fecha, turno, horas_jornada)
-      select id, '2026-11-17', 'dia', 10 from plantas where nombre = 'Tecmaq';
+      select id, '2026-11-17', 'dia', 10 from plantas where nombre = 'Dibacco PA07';
     insert into paradas(jornada_id, desde, hasta, motivo) select id, '2026-11-17 10:00-03', '2026-11-17 13:00-03', 'clima' from jornadas;
     insert into paradas(jornada_id, desde, hasta, motivo) select id, '2026-11-17 15:00-03', '2026-11-17 16:00-03', 'rotura' from jornadas;
     insert into produccion(jornada_id, material_id, cantidad, unidad, tn)
       select j.id, m.id, 1850, 'tn', 1850 from jornadas j, materiales m where m.nombre = 'ripio 6/25';
-    insert into previsto(planta_id, material_id, tn_dia) select p.id, m.id, 2200 from plantas p, materiales m where p.nombre = 'Tecmaq' and m.nombre = 'ripio 6/25';
-    insert into stock_diario(planta_id, fecha, material_id, m3) select p.id, '2026-11-17', m.id, 850 from plantas p, materiales m where p.nombre = 'Tecmaq' and m.nombre = 'arena lavada';
+    insert into previsto(planta_id, material_id, tn_dia) select p.id, m.id, 2200 from plantas p, materiales m where p.nombre = 'Dibacco PA07' and m.nombre = 'ripio 6/25';
+    insert into stock_diario(planta_id, fecha, material_id, m3) select p.id, '2026-11-17', m.id, 850 from plantas p, materiales m where p.nombre = 'Dibacco PA07' and m.nombre = 'arena lavada';
   `);
-  const planta = (await db.query<{ id: string }>("select id from plantas where nombre = 'Tecmaq'")).rows[0].id;
+  const planta = (await db.query<{ id: string }>("select id from plantas where nombre = 'Dibacco PA07'")).rows[0].id;
   const resumen = async (fecha = "2026-11-17"): Promise<Resumen> =>
     (await db.query<{ r: Resumen }>("select resumen_diario($1::uuid, $2::date) as r", [planta, fecha])).rows[0].r;
   return { db, resumen };

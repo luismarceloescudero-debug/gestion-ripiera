@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MATERIALES, aEventos, inicial, preguntaDe, siguientePaso, type SesionChecklist } from "./checklist";
+import { LUGAR, MATERIALES, PLANTAS, aEventos, inicial, preguntaDe, siguientePaso, type SesionChecklist } from "./checklist";
 
 const responder = (s: SesionChecklist, ...resp: string[]) => resp.reduce((e, r) => siguientePaso(e, r).estado, s);
-const arranque = (...resp: string[]) => responder(inicial("Pepe Test"), "10 horas", "Tecmaq", ...resp);
+const arranque = (...resp: string[]) => responder(inicial("Pepe Test"), "10 horas", "Dibacco PA07", ...resp);
 
 describe("bienvenida y horas de la jornada", () => {
   it("empieza saludando por el nombre y preguntando cuantas horas fue la jornada, con 10, 12 y 14 a mano", () => {
@@ -23,8 +23,8 @@ describe("bienvenida y horas de la jornada", () => {
 
 describe("recorrido del checklist", () => {
   it("despues de la planta pregunta si paro", () => {
-    const r = siguientePaso(responder(inicial("Pepe"), "10 horas"), "Tecmaq");
-    expect(r.estado.planta).toBe("Tecmaq");
+    const r = siguientePaso(responder(inicial("Pepe"), "10 horas"), "Dibacco PA07");
+    expect(r.estado.planta).toBe("Dibacco PA07");
     expect(r.pregunta?.botones[0]).toEqual(["SÍ", "NO"]);
   });
   it("si no paro salta directo a elegir lo producido", () => {
@@ -86,7 +86,7 @@ describe("sesion completa a eventos", () => {
     );
 
   it("llega al fin y guarda las horas de la jornada", () => {
-    expect(completa()).toMatchObject({ paso: "fin", horas: 10, planta: "Tecmaq" });
+    expect(completa()).toMatchObject({ paso: "fin", horas: 10, planta: "Dibacco PA07" });
   });
   it("produce parada, produccion, despacho, stock, combustible y rotura", () => {
     expect(aEventos(completa())).toEqual([
@@ -115,5 +115,39 @@ describe("numeros y horarios argentinos", () => {
   });
   it("un horario con la misma hora de inicio y fin no se acepta", () => {
     expect(siguientePaso(arranque("SÍ", "Rotura", "Tolva"), "13:00 a 13:00").estado.paso).toBe("horario");
+  });
+});
+
+describe("estructura de la Ripiera (pedido del dueño del 15/12: «Tecmaq ya no existe; es Ripiera»)", () => {
+  it("la Ripiera agrupa tres plantas y Tecmaq ya no se ofrece", () => {
+    expect(LUGAR).toBe("Ripiera");
+    expect(PLANTAS).toEqual(["Dibacco PA07", "Dibacco PA04", "Lavado de arena"]);
+    const p = preguntaDe(responder(inicial("Pepe"), "10 horas"))!;
+    expect(p.texto).toContain("Ripiera");
+    expect(p.botones.flat()).not.toContain("Tecmaq");
+    expect(siguientePaso(responder(inicial("Pepe"), "10 horas"), "Tecmaq").estado.paso).toBe("planta");
+  });
+  const equiposDe = (planta: string) => preguntaDe(responder(inicial("Pepe"), "10 horas", planta, "SÍ", "Rotura"))!.botones.flat();
+  it("en la parada cada planta muestra solo sus equipos: la trituradora solo en PA04, los tornillos solo en el lavado", () => {
+    expect(equiposDe("Dibacco PA04")).toContain("Trituradora");
+    for (const p of ["Dibacco PA07", "Lavado de arena"]) expect(equiposDe(p)).not.toContain("Trituradora");
+    const tornillos = ["Tornillo 1 (110 m3)", "Tornillo 2 (110 m3)", "Tornillo 3 (180 m3)"];
+    expect(equiposDe("Lavado de arena")).toEqual(expect.arrayContaining(tornillos));
+    for (const p of ["Dibacco PA07", "Dibacco PA04"]) for (const t of tornillos) expect(equiposDe(p)).not.toContain(t);
+    expect(equiposDe("Dibacco PA07")).toContain("Planta zaranda DB900");
+    expect(equiposDe("Dibacco PA04")).toContain("Planta zaranda DB600");
+    for (const p of PLANTAS) expect(equiposDe(p)).toContain("Ninguno");
+  });
+  it("el boton de un equipo conocido se guarda con su interno, para no crear un equipo repetido", () => {
+    const s = responder(inicial("Pepe"), "10 horas", "Dibacco PA04", "SÍ", "Rotura", "Trituradora", "08:00 a 09:00");
+    expect(aEventos(s)[0]).toMatchObject({ tipo: "parada", equipo: "TRIT-PA04" });
+    const t = responder(inicial("Pepe"), "10 horas", "Lavado de arena", "SÍ", "Rotura", "Tornillo 3 (180 m3)", "08:00 a 09:00");
+    expect(aEventos(t)[0]).toMatchObject({ equipo: "TORN-3" });
+  });
+  it("la rotura tambien ofrece los equipos de esa planta", () => {
+    const s = responder(inicial("Pepe"), "10 horas", "Dibacco PA04", "NO", "Listo", "Listo", "Listo", "Omitir", "SÍ");
+    expect(preguntaDe(s)!.botones.flat()).toContain("Trituradora");
+    const fin = responder(s, "Trituradora", "Fuera de servicio");
+    expect(aEventos(fin).at(-1)).toMatchObject({ tipo: "rotura", equipo: "TRIT-PA04" });
   });
 });

@@ -22,15 +22,15 @@ const contar = async (db: Awaited<ReturnType<typeof nuevaDb>>, tabla: string) =>
 describe("cargarPartes", () => {
   it("guarda cada fila en su tabla, en la jornada de la planta elegida", async () => {
     const db = await nuevaDb();
-    const r = await cargarPartes(db, propuesta(...DIA), "Tecmaq");
+    const r = await cargarPartes(db, propuesta(...DIA), "Dibacco PA07");
     expect(r.nuevas).toEqual({ stock_diario: 1, produccion: 1, despachos: 1, jornadas: 1, paradas: 1, consumos: 1, movimientos: 1 });
     const j = (await db.query<{ planta: string; fecha: string; horas: string; informo: string | null }>(
       "select p.nombre as planta, j.fecha::text as fecha, j.horas_jornada::text as horas, j.informo_persona_id as informo from jornadas j join plantas p on p.id = j.planta_id")).rows;
-    expect(j).toEqual([{ planta: "Tecmaq", fecha: "2026-03-10", horas: "11.5", informo: null }]);
+    expect(j).toEqual([{ planta: "Dibacco PA07", fecha: "2026-03-10", horas: "11.5", informo: null }]);
     const pr = (await db.query<{ cantidad: string; unidad: string; tn: string | null }>("select cantidad::text, unidad, tn::text from produccion")).rows;
     expect(pr).toEqual([{ cantidad: "99", unidad: "paladas", tn: null }]);
     // Las tn salen al sumar: 99 paladas x 2 m3 x 1,55 tn/m3
-    const tn = (await db.query<{ tn: string }>("select resumen_diario(id, '2026-03-10') ->> 'tn_producidas' as tn from plantas where nombre = 'Tecmaq'")).rows[0].tn;
+    const tn = (await db.query<{ tn: string }>("select resumen_diario(id, '2026-03-10') ->> 'tn_producidas' as tn from plantas where nombre = 'Dibacco PA07'")).rows[0].tn;
     expect(Number(tn)).toBe(306.9);
     const pa = (await db.query<{ desde: string; hasta: string; motivo: string }>(
       "select to_char(desde at time zone 'America/Argentina/Mendoza', 'HH24:MI') as desde, to_char(hasta at time zone 'America/Argentina/Mendoza', 'HH24:MI') as hasta, motivo::text from paradas")).rows;
@@ -41,8 +41,8 @@ describe("cargarPartes", () => {
 
   it("cargar dos veces no duplica nada", async () => {
     const db = await nuevaDb();
-    await cargarPartes(db, propuesta(...DIA), "Tecmaq");
-    const r = await cargarPartes(db, propuesta(...DIA), "Tecmaq");
+    await cargarPartes(db, propuesta(...DIA), "Dibacco PA07");
+    const r = await cargarPartes(db, propuesta(...DIA), "Dibacco PA07");
     expect(Object.values(r.nuevas).reduce((a, n) => a + n, 0)).toBe(0);
     expect(r.yaEstaban).toMatchObject({ stock_diario: 1, produccion: 1, paradas: 1, movimientos: 1 });
     for (const t of ["jornadas", "stock_diario", "produccion", "despachos", "paradas", "consumos", "movimientos"]) expect(await contar(db, t)).toBe(1);
@@ -50,7 +50,7 @@ describe("cargarPartes", () => {
 
   it("simular cuenta lo mismo que la carga y no escribe", async () => {
     const db = await nuevaDb();
-    const s = await cargarPartes(db, propuesta(...DIA), "Tecmaq", { simular: true });
+    const s = await cargarPartes(db, propuesta(...DIA), "Dibacco PA07", { simular: true });
     expect(s.nuevas).toMatchObject({ stock_diario: 1, produccion: 1, jornadas: 1, movimientos: 1 });
     for (const t of ["jornadas", "stock_diario", "produccion", "movimientos"]) expect(await contar(db, t)).toBe(0);
   });
@@ -63,8 +63,8 @@ describe("cargarPartes", () => {
 
   it("una jornada que ya tiene producción no recibe más: se saltea con aviso", async () => {
     const db = await nuevaDb();
-    await cargarPartes(db, propuesta(DIA[1]), "Tecmaq");
-    const r = await cargarPartes(db, propuesta({ tabla: "produccion", fecha: "2026-03-10", material: "arena lavada", cantidad: 50 }), "Tecmaq");
+    await cargarPartes(db, propuesta(DIA[1]), "Dibacco PA07");
+    const r = await cargarPartes(db, propuesta({ tabla: "produccion", fecha: "2026-03-10", material: "arena lavada", cantidad: 50 }), "Dibacco PA07");
     expect(r.nuevas.produccion).toBe(0);
     expect(r.avisos.join("\n")).toMatch(/10\/03.*produccion.*ya ten[ií]a/i);
     expect(await contar(db, "produccion")).toBe(1);
@@ -72,14 +72,14 @@ describe("cargarPartes", () => {
 
   it("un material que no está en la base no se carga y avisa", async () => {
     const db = await nuevaDb();
-    const r = await cargarPartes(db, propuesta({ tabla: "stock_diario", fecha: "2026-03-10", material: "granza fina", m3: 5 }), "Tecmaq");
+    const r = await cargarPartes(db, propuesta({ tabla: "stock_diario", fecha: "2026-03-10", material: "granza fina", m3: 5 }), "Dibacco PA07");
     expect(r.nuevas.stock_diario).toBe(0);
     expect(r.avisos.join("\n")).toMatch(/granza fina/);
   });
 
   it("una parada que pasa la medianoche termina al día siguiente", async () => {
     const db = await nuevaDb();
-    await cargarPartes(db, propuesta({ tabla: "paradas", fecha: "2026-03-10", desde: "23:00", hasta: "01:00", motivo: "clima", nota: "lluvia" }), "Tecmaq");
+    await cargarPartes(db, propuesta({ tabla: "paradas", fecha: "2026-03-10", desde: "23:00", hasta: "01:00", motivo: "clima", nota: "lluvia" }), "Dibacco PA07");
     const h = (await db.query<{ h: string }>("select (extract(epoch from hasta - desde) / 3600)::text as h from paradas")).rows[0].h;
     expect(Number(h)).toBe(2);
   });

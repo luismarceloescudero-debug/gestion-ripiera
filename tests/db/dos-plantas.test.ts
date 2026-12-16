@@ -35,21 +35,21 @@ describe("una base nueva", () => {
   it("trae las dos plantas Dibacco y el material tierra de embanque", async () => {
     const db = await nuevaDb();
     expect((await filas<{ nombre: string }>(db, "select nombre from plantas order by nombre")).map((x) => x.nombre))
-      .toEqual(["Dibacco PA04", "Dibacco PA07", "Lavado de arena", "Tecmaq"]);
+      .toEqual(["Dibacco PA04", "Dibacco PA07", "Lavado de arena"]);
     expect(await filas(db, "select 1 from materiales where nombre = 'tierra de embanque'")).toHaveLength(1);
   });
 
   it("las tn se calculan al sumar (resumen_diario): palada = 2 m3 x 1,55; m3 x 1,55; tn tal cual; las bateas no suman. La fila no guarda tn", async () => {
     const db = await nuevaDb();
     await db.exec(`
-      insert into jornadas(planta_id, fecha) select id, '2026-03-11' from plantas where nombre = 'Tecmaq';
+      insert into jornadas(planta_id, fecha) select id, '2026-03-11' from plantas where nombre = 'Lavado de arena';
       insert into produccion(jornada_id, material_id, cantidad, unidad, tn)
         select j.id, m.id, x.c, x.u, x.tn from jornadas j, materiales m,
         (values (10::numeric, 'paladas', null::numeric), (10, 'm3', null), (4, 'tn', 4), (4, 'bateas', null), (1, 'paladas', 9)) as x(c, u, tn)
         where m.nombre = 'barro';
     `);
     // 31 + 15,5 + 4 + 0 + 9 (la fila que ya trae su tn la conserva)
-    expect(await tnDia(db, "Tecmaq", "2026-03-11")).toBe(59.5);
+    expect(await tnDia(db, "Lavado de arena", "2026-03-11")).toBe(59.5);
     expect(await filas(db, "select 1 from produccion where tn is null and unidad = 'paladas'")).toHaveLength(1);
   });
 });
