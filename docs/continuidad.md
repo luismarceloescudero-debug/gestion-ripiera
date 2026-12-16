@@ -507,5 +507,6 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
   fuente; el selector de Hoy deja ir 8 días adelante; la escena usa el ancho real (en compu ya no se corta).
   Coordenadas por defecto: Luján de Cuyo. Spec `docs/specs/clima-del-dia-en-la-escena.md`, plan `docs/planes/2026-12-16-clima-del-dia.md`.
 - Recorrido para el dueño (página privada): https://claude.ai/artifact/CJCoyKLGv4azVQV1Tgqpj8
-- Falta: visto bueno del dueño antes del merge. Ya rebasado sobre el PR 27 (choque en `hoy.tsx` resuelto).
+- Visto bueno del dueño el 16/12 («las capturas se ven bien»). Choques con `main` resueltos (PR 27 en `hoy.tsx` y la continuidad).
+- De paso: `esquema.tsx` sin los 2 errores de `expo lint` (el arrastre ya no lee refs durante el dibujo; probado en el navegador).
 - Capturas: `escenarios.py` (Playwright con MET y NASA simulados y reloj fijo) quedó en el scratchpad de la sesión.
