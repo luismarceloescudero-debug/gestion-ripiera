@@ -12,7 +12,7 @@ La app muestra «RIPIERA HORMISERV» con el total y adentro PA04 y PA07 al 50 %,
 - Spec: `docs/specs/ripiera-hormiserv-app.md`
 - No se toca: el bot, el lector de partes, `datos-reales/`, `privado/` (nunca salen del repo); sin migraciones nuevas
 - `supabase/politicas.sql` suma lectura de `movimientos`; aplicarlo en la base real espera el OK del dueño
-- «Lavado de arena» queda aparte hasta que el dueño responda
+- «Lavado de arena» va adentro de la Ripiera (dueño 16/12) y sus tn no se suman al Total
 - Capturas en celular y compu en modo DEMO y visto bueno del dueño antes de mergear
 - Los tests usan datos inventados
 
