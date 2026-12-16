@@ -488,8 +488,12 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Código en `guardar.ts` (Anotador, `conCarga`, `deshacerCarga`, `ultimaCarga`), `flota.ts`, `handler.ts`, `portero.ts`, menú de Telegram. Tests: `flujo-deshacer.test.ts`.
 - Un `/viajes` que reemplazó una cantidad vuelve a la cantidad anterior al deshacer (no borra la fila).
 
-**Qué falta (espera el OK del dueño)**
-- `npm run configurar base` (aplica 0017), después `npm run configurar bot` y `npm run configurar telegram` (comprobar el webhook sin errores). Que el dueño lo pruebe: `/deshacer` después de una carga de prueba.
+**Hecho en producción (16/12, con OK del dueño)**
+- `configurar base` aplicó la 0017; `configurar bot` y `configurar telegram` hechos; webhook sin errores (0 pendientes, sin último error).
+- Tip: en un worktree, `node_modules` tiene que apuntar al del repo (junction) o `configurar bot` falla por `zod`.
+
+**Qué falta**
+- Que el dueño lo pruebe en Telegram: `/deshacer` después de una carga de prueba.
 - Fuera de alcance por ahora: `/editar`, `/importar`, `/invitar`.
 
 **Qué NO rehacer**
