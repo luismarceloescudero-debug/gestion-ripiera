@@ -67,14 +67,61 @@ describe("pasos", () => {
     expect(sal.mensajes[0].texto).toContain("¿Está bien?");
   });
 
-  it("CORREGIR cierra sin guardar y otra respuesta vuelve a preguntar", async () => {
+  it("una respuesta que no es SI ni CORREGIR vuelve a preguntar", async () => {
     const confirmar: EstadoJornada = { modo: "confirmar", planta: "Dibacco PA07", eventos: [produccion], fecha: FECHA };
-    const corregir = await pasoJornada(sinBase, confirmar, "CORREGIR", ctx);
-    expect(corregir.cerrar).toBe(true);
-    expect(corregir.mensajes[0].texto).toContain("no guardé nada");
     const otra = await pasoJornada(sinBase, confirmar, "quizas", ctx);
     expect(otra.cerrar).toBeFalsy();
     expect(otra.guardar).toBeUndefined();
     expect(otra.mensajes[0].botones).toEqual([["SÍ", "CORREGIR"]]);
+  });
+});
+
+describe("CORREGIR cambia una sola linea", () => {
+  const despacho: Evento = { tipo: "despacho", material: "arena lavada", cantidad: 4 } as Evento;
+  const paradaOk: Evento = { tipo: "parada", motivo: "clima", desde: "10:00", hasta: "11:00" } as Evento;
+  const confirmar: EstadoJornada = { modo: "confirmar", planta: "Dibacco PA07", eventos: [produccion, despacho, paradaOk], fecha: FECHA, horas: 12 };
+  const elegir = async () => (await pasoJornada(sinBase, confirmar, "CORREGIR", ctx)).guardar!;
+
+  it("no descarta: muestra las lineas numeradas con un boton por linea", async () => {
+    const sal = await pasoJornada(sinBase, confirmar, "CORREGIR", ctx);
+    expect(sal.cerrar).toBeFalsy();
+    expect(sal.guardar).toMatchObject({ modo: "corregir", eventos: confirmar.eventos, horas: 12 });
+    expect(sal.mensajes[0].texto).toContain("1. Producción: ripio 6/25, 17 bateas");
+    expect(sal.mensajes[0].texto).toContain("2. Despacho: arena lavada, 4 bateas");
+    expect(sal.mensajes[0].botones?.flat()).toEqual(["1", "2", "3", "Volver al resumen"]);
+  });
+
+  it("cambia la cantidad de una linea y vuelve al resumen con las demas iguales", async () => {
+    const linea = await pasoJornada(sinBase, await elegir(), "2", ctx);
+    expect(linea.guardar).toMatchObject({ modo: "corregir_linea", indice: 1 });
+    expect(linea.mensajes[0].texto).toContain("bateas");
+    const sal = await pasoJornada(sinBase, linea.guardar!, "6", ctx);
+    expect(sal.guardar).toMatchObject({ modo: "confirmar", horas: 12 });
+    const ev = sal.guardar?.modo === "confirmar" ? sal.guardar.eventos : [];
+    expect(ev).toEqual([produccion, { ...despacho, cantidad: 6 }, paradaOk]);
+    expect(sal.mensajes[0].texto).toContain("¿Está bien?");
+    expect(sal.mensajes[0].botones).toEqual([["SÍ", "CORREGIR"]]);
+  });
+
+  it("una parada se corrige con el horario nuevo", async () => {
+    const linea = await pasoJornada(sinBase, await elegir(), "3", ctx);
+    const sal = await pasoJornada(sinBase, linea.guardar!, "13:00 a 14:30", ctx);
+    const ev = sal.guardar?.modo === "confirmar" ? sal.guardar.eventos : [];
+    expect(ev[2]).toMatchObject({ desde: "13:00", hasta: "14:30" });
+  });
+
+  it("Borrar línea la saca y un dato que no se entiende se vuelve a pedir", async () => {
+    const linea = (await pasoJornada(sinBase, await elegir(), "1", ctx)).guardar!;
+    const mal = await pasoJornada(sinBase, linea, "mucho", ctx);
+    expect(mal.guardar).toBeUndefined();
+    expect(mal.mensajes[0].texto).toContain("No entendí");
+    const sal = await pasoJornada(sinBase, linea, "Borrar línea", ctx);
+    const ev = sal.guardar?.modo === "confirmar" ? sal.guardar.eventos : [];
+    expect(ev).toEqual([despacho, paradaOk]);
+  });
+
+  it("Volver al resumen deja todo igual", async () => {
+    const sal = await pasoJornada(sinBase, await elegir(), "Volver al resumen", ctx);
+    expect(sal.guardar).toMatchObject({ modo: "confirmar", eventos: confirmar.eventos });
   });
 });
