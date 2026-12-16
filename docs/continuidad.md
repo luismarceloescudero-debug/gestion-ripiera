@@ -471,3 +471,9 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 
 **Qué NO rehacer**
 - No volver a partir las tn al sumar el Total (ya están partidas por la migración 0011). No poner viajes a zaranda en Lavado. No sumar las tn del Lavado al Total (doble conteo según el esquema).
+
+## 16/12/2026 - Vista previa en vivo por PR (plan `docs/planes/2026-12-16-vista-previa-por-pr.md`)
+- Pedido del dueño: ver cada cambio en vivo antes del merge (enlace por sesión/PR o puerto 3000).
+- `pages.yml` arma `main` en la raíz y cada PR abierto del mismo repo en `/gestion-ripiera/pr-N/` con datos de ejemplo; comenta el enlace en el PR (un solo comentario, se edita) y lo borra al cerrar. Lógica y tests en `tools/vista-previa.ts`.
+- En la PC: `tools/vista-local.ps1` (puerto 3000, DEMO; `-Real` con `app\.env`). Guía del dueño: `docs/vista-previa.md`.
+- Desde ahora, en cada PR que toque `app/`: pasarle al dueño el enlace del comentario «Vista previa en vivo» (además de las capturas).
