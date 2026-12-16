@@ -59,16 +59,17 @@ export function EsquemaProceso() {
         <Chip texto={cerca ? 'Ver todo' : 'Acercar'} activo={false} onPress={() => setCerca(!cerca)} />
       </View>
       <Text style={[styles.ayuda, { color: t.text }]}>{ayuda}</Text>
-      {flechaElegida ? (
-        <View style={[styles.panel, { borderColor: chapas.amarillo, backgroundColor: t.backgroundElement }]}>
-          <Text style={[styles.ayuda, { color: t.text }]}>{nombre(flechaElegida.desde)} → {nombre(flechaElegida.hasta)}</Text>
-          <View style={styles.fila}>
-            <Chip texto="Invertir" activo={false} onPress={() => setEsquema((e) => invertirFlecha(e, flechaElegida.id))} />
-            <Chip texto="Borrar" activo={false} onPress={() => { setEsquema((e) => borrarFlecha(e, flechaElegida.id)); setElegida(null); }} />
-            <Chip texto="Listo" activo onPress={() => setElegida(null)} />
-          </View>
+      {/* Siempre visible, para que el dibujo no salte al elegir una flecha. */}
+      <View style={[styles.panel, { borderColor: flechaElegida ? chapas.amarillo : t.borde, backgroundColor: t.backgroundElement }]}>
+        <Text style={[styles.ayuda, { color: flechaElegida ? t.text : t.textSecondary }]}>
+          {flechaElegida ? `Flecha: ${nombre(flechaElegida.desde)} → ${nombre(flechaElegida.hasta)}` : 'Ninguna flecha elegida'}
+        </Text>
+        <View style={[styles.fila, { opacity: flechaElegida ? 1 : 0.4 }]} pointerEvents={flechaElegida ? 'auto' : 'none'}>
+          <Chip texto="Invertir" activo={false} onPress={() => flechaElegida && setEsquema((e) => invertirFlecha(e, flechaElegida.id))} />
+          <Chip texto="Borrar" activo={false} onPress={() => { if (flechaElegida) setEsquema((e) => borrarFlecha(e, flechaElegida.id)); setElegida(null); }} />
+          <Chip texto="Listo" activo onPress={() => setElegida(null)} />
         </View>
-      ) : null}
+      </View>
       <View onLayout={(ev) => setAnchoVisible(ev.nativeEvent.layout.width)}>
         <ScrollView horizontal style={[styles.marco, { borderColor: t.borde }]}>
           <View style={{ width: ANCHO * escala, height: ALTO * escala, backgroundColor: t.backgroundElement }}>

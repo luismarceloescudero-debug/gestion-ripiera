@@ -25,9 +25,9 @@ const CAJAS: Caja[] = [
   caja("torn2", "Tornillo 2", "110 m3/turno", "lavado", 620, 740, 160),
   caja("torn3", "Tornillo 3", "180 m3/turno", "lavado", 800, 740, 160),
   caja("arena", "Acopio arena lavada", "8.000 m3", "acopio", 90, 870),
-  caja("pil1", "Pileta 1", "20.000 l", "pileta", 440, 1000, 160, 64),
-  caja("pil2", "Pileta 2", "108.000 l", "pileta", 620, 1000, 160, 64),
-  caja("pil3", "Pileta 3", "108.000 l", "pileta", 800, 1000, 160, 64),
+  caja("pil1", "Pileta 1", "20.000 l", "pileta", 420, 1000, 140, 64),
+  caja("pil2", "Pileta 2", "108.000 l", "pileta", 620, 1000, 140, 64),
+  caja("pil3", "Pileta 3", "108.000 l", "pileta", 820, 1000, 140, 64),
 ];
 
 const PARES: [string, string, string?][] = [
