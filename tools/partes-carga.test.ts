@@ -23,7 +23,7 @@ describe("cargarPartes", () => {
   it("guarda cada fila en su tabla, en la jornada de la planta elegida", async () => {
     const db = await nuevaDb();
     const r = await cargarPartes(db, propuesta(...DIA), "Dibacco PA07");
-    expect(r.nuevas).toEqual({ stock_diario: 1, produccion: 1, despachos: 1, jornadas: 1, paradas: 1, consumos: 1, movimientos: 1 });
+    expect(r.nuevas).toEqual({ stock_diario: 1, produccion: 1, despachos: 1, jornadas: 1, paradas: 1, consumos: 1, movimientos: 1, tramos: 0 });
     const j = (await db.query<{ planta: string; fecha: string; horas: string; informo: string | null }>(
       "select p.nombre as planta, j.fecha::text as fecha, j.horas_jornada::text as horas, j.informo_persona_id as informo from jornadas j join plantas p on p.id = j.planta_id")).rows;
     expect(j).toEqual([{ planta: "Dibacco PA07", fecha: "2026-03-10", horas: "11.5", informo: null }]);
@@ -122,7 +122,7 @@ describe("cargarPartes en las dos plantas Dibacco", () => {
   it("reparte producción y despachos 50/50; jornada, paradas y stock van a las dos; gasoil y viajes una sola vez", async () => {
     const db = await nuevaDb();
     const r = await cargarPartes(db, propuesta(...DIA), DOS);
-    expect(r.nuevas).toEqual({ stock_diario: 2, produccion: 2, despachos: 2, jornadas: 2, paradas: 2, consumos: 1, movimientos: 1 });
+    expect(r.nuevas).toEqual({ stock_diario: 2, produccion: 2, despachos: 2, jornadas: 2, paradas: 2, consumos: 1, movimientos: 1, tramos: 0 });
     expect(await porPlanta(db, DE_JORNADA("cantidad", "produccion"))).toEqual({ "Dibacco PA07": "49.5", "Dibacco PA04": "49.5" });
     expect(await porPlanta(db, "select nombre as planta, resumen_diario(id, '2026-03-10') ->> 'tn_producidas' as v from plantas where nombre like 'Dibacco%'"))
       .toEqual({ "Dibacco PA07": "153.45", "Dibacco PA04": "153.45" });
@@ -151,5 +151,51 @@ describe("cargarPartes en las dos plantas Dibacco", () => {
     await cargarPartes(db, propuesta(...DIA), DOS);
     const r = await cargarPartes(db, propuesta(...DIA), DOS, { simular: true });
     expect(Object.values(r.nuevas).reduce((a, n) => a + n, 0)).toBe(0);
+  });
+});
+
+describe("cargarPartes: tramos horarios", () => {
+  const T = (desde: string, hasta: string, estado: "trabajando" | "descanso" | "rotura", equipo?: string, lugar?: string): Fila =>
+    ({ tabla: "tramos", fecha: "2026-03-10", desde, hasta, estado, nota: "parte de prueba", ...(equipo ? { equipo } : {}), ...(lugar ? { lugar } : {}) });
+  const TRAMOS: Fila[] = [
+    T("07:20", "10:00", "trabajando"), T("10:00", "10:15", "descanso", undefined, "desayuno"),
+    T("07:00", "10:00", "trabajando", "VL-71", "pozo"), T("10:00", "10:15", "descanso", "VL-71", "pozo"), T("10:15", "12:00", "rotura", "VL-71"),
+    T("07:00", "09:00", "trabajando", "ZZ-99", "pozo"),
+  ];
+  const leer = async (db: Awaited<ReturnType<typeof nuevaDb>>) => (await db.query<{ quien: string; desde: string; hasta: string; estado: string; lugar: string | null }>(
+    `select coalesce(e.interno, p.nombre) as quien, to_char(t.desde at time zone 'America/Argentina/Mendoza', 'HH24:MI') as desde,
+            to_char(t.hasta at time zone 'America/Argentina/Mendoza', 'HH24:MI') as hasta, t.estado::text as estado, t.lugar
+     from tramos t left join equipos e on e.id = t.equipo_id left join plantas p on p.id = t.planta_id order by quien, t.desde`)).rows;
+
+  it("los de la planta van a cada planta elegida y los del equipo una vez; el equipo que no esta se avisa", async () => {
+    const db = await nuevaDb();
+    await db.exec("insert into equipos(interno, tipo) values ('VL-71', 'CAMIÓN VOLCADOR')");
+    const r = await cargarPartes(db, propuesta(...TRAMOS), ["Dibacco PA07", "Dibacco PA04"]);
+    expect(r.nuevas.tramos).toBe(7);
+    expect(r.avisos.join("\n")).toMatch(/ZZ-99 no está en la base/);
+    const filas = await leer(db);
+    expect(filas.filter((f) => f.quien === "VL-71").map((f) => `${f.desde}-${f.hasta} ${f.estado} ${f.lugar ?? ""}`.trim())).toEqual([
+      "07:00-10:00 trabajando pozo", "10:00-10:15 descanso pozo", "10:15-12:00 rotura",
+    ]);
+    expect(filas.filter((f) => f.quien === "Dibacco PA04")).toHaveLength(2);
+    expect(filas.filter((f) => f.quien === "Dibacco PA07")).toHaveLength(2);
+  });
+
+  it("cargar dos veces no duplica: lo que ya estaba se cuenta", async () => {
+    const db = await nuevaDb();
+    await db.exec("insert into equipos(interno, tipo) values ('VL-71', 'CAMIÓN VOLCADOR')");
+    await cargarPartes(db, propuesta(...TRAMOS), ["Dibacco PA07", "Dibacco PA04"]);
+    const r = await cargarPartes(db, propuesta(...TRAMOS), ["Dibacco PA07", "Dibacco PA04"]);
+    expect(r.nuevas.tramos).toBe(0);
+    expect(r.yaEstaban.tramos).toBe(7);
+    expect(await contar(db, "tramos")).toBe(7);
+  });
+
+  it("simular no escribe", async () => {
+    const db = await nuevaDb();
+    await db.exec("insert into equipos(interno, tipo) values ('VL-71', 'CAMIÓN VOLCADOR')");
+    const r = await cargarPartes(db, propuesta(...TRAMOS), "Dibacco PA07", { simular: true });
+    expect(r.nuevas.tramos).toBe(5);
+    expect(await contar(db, "tramos")).toBe(0);
   });
 });

@@ -448,7 +448,7 @@ describe("respuestas del dueño (16/12)", () => {
       "VL 09: 7.00 a 12.20 (desacopio arena lavada) 12.20 a 14.20 (fuera de servicio) 14.20 a 18.30 (pozo)",
       "MX 63 regador: 7.30 a 14.45 (buscar agua)",
     );
-    expect(r.filas).toEqual([]);
+    expect(r.filas.filter((f) => f.tabla !== "tramos")).toEqual([]);
     expect(r.consultas).toEqual([]);
   });
 
@@ -456,5 +456,76 @@ describe("respuestas del dueño (16/12)", () => {
     const r = chat("14/04/26 19:35 - Max Test HSV: Producción planta de aridos 14/04/2026", "7.00 se comienza el turno", "7.20 se comienza la producción con 2 zarandas, 40 paladas", "19.00 fin del turno");
     expect(prod(r)).toEqual([]);
     expect(de(r.filas, "movimientos")).toEqual([]);
+  });
+});
+
+describe("tramos horarios (horas reales, spec docs/specs/horas-reales.md)", () => {
+  // Datos inventados con la forma del parte del 15/12.
+  const HORARIO = [
+    "14/04/26 19:35 - Max Test HSV: Producción planta de aridos 14/04/2026",
+    "7.00 se comienza el turno y se revisa generador",
+    "7.10 se revisan plantas de aridos",
+    "7.20 se comienza la producción de aridos con las 2 zarandas y triturador",
+    "10.00 desayuno",
+    "10.15 se sigue la producción con las 2 zarandas y triturador",
+    "13.00 almuerzo",
+    "13.30 se sigue la producción con las 2 zarandas y triturador",
+    "15.45 se para triturador porque la cinta de triturado dejo de funcionar (reductor se rompió)",
+    "18.00 se para la producción para mantenimiento",
+    "18.30 se cargo combustible para generador (234 LTS)",
+    "19.00 fin del turno",
+  ];
+  const HORAS = [
+    "14/04/26 19:52 - Max Test HSV: Horas trabajadas de los equipos ",
+    "Ex 01: 7.00 a 18.15 (pozo)",
+    "CF 27: fuera de servicio ",
+    "VL 09: 7.00 a 12.20 (desacopio arena lavada) 12.20 a 14.20 (fuera de servicio por problema eléctrico) 14.20 a 18.30 (pozo)",
+    "MX 63 regador: 7.30 a 14.45 (buscar agua)",
+  ];
+  type T = Extract<Fila, { tabla: "tramos" }>;
+  const tramos = (r: ReturnType<typeof chat>, equipo?: string) =>
+    de(r.filas, "tramos").filter((f): f is T => f.tabla === "tramos" && f.equipo === equipo).map((f) => `${f.desde}-${f.hasta} ${f.estado}${f.lugar ? ` ${f.lugar}` : ""}`);
+
+  it("el horario da los tramos de la planta: revision, produccion, desayuno, almuerzo y la parada de mantenimiento", () => {
+    expect(tramos(chat(...HORARIO))).toEqual([
+      "07:00-07:20 mantenimiento revisión",
+      "07:20-10:00 trabajando", "10:00-10:15 descanso desayuno", "10:15-13:00 trabajando", "13:00-13:30 descanso almuerzo",
+      "13:30-18:00 trabajando", "18:00-19:00 mantenimiento",
+    ]);
+  });
+
+  it("la trituradora trabaja con la planta hasta que se rompe; la planta sigue", () => {
+    expect(tramos(chat(...HORARIO), "TRIT-PA04")).toEqual([
+      "07:20-10:00 trabajando", "10:00-10:15 descanso desayuno", "10:15-13:00 trabajando", "13:00-13:30 descanso almuerzo",
+      "13:30-15:45 trabajando", "15:45-19:00 rotura",
+    ]);
+  });
+
+  it("las horas trabajadas dan los tramos de cada equipo, partidos por desayuno y almuerzo", () => {
+    const r = chat(...HORARIO, ...HORAS);
+    expect(tramos(r, "EX-01")).toEqual(["07:00-10:00 trabajando pozo", "10:00-10:15 descanso pozo", "10:15-13:00 trabajando pozo", "13:00-13:30 descanso pozo", "13:30-18:15 trabajando pozo"]);
+    expect(tramos(r, "VL-09")).toEqual([
+      "07:00-10:00 trabajando desacopio arena lavada", "10:00-10:15 descanso desacopio arena lavada", "10:15-12:20 trabajando desacopio arena lavada",
+      "12:20-14:20 rotura", "14:20-18:30 trabajando pozo",
+    ]);
+    expect(tramos(r, "MX-63")).toEqual(["07:30-10:00 trabajando buscar agua", "10:00-10:15 descanso buscar agua", "10:15-13:00 trabajando buscar agua", "13:00-13:30 descanso buscar agua", "13:30-14:45 trabajando buscar agua"]);
+    expect(de(r.filas, "tramos").find((f) => f.tabla === "tramos" && f.estado === "rotura" && f.equipo === "VL-09")).toMatchObject({ nota: expect.stringMatching(/problema el[eé]ctrico/) });
+    expect(r.avisos.join("\n")).toMatch(/CF-27 fuera de servicio/);
+    expect(r.consultas).toEqual([]);
+  });
+
+  it("sin parte de horario ese dia, los tramos van sin partir y se avisa", () => {
+    const r = chat(...HORAS);
+    expect(tramos(r, "EX-01")).toEqual(["07:00-18:15 trabajando pozo"]);
+    expect(r.avisos.join("\n")).toMatch(/14\/04.*sin desayuno ni almuerzo/);
+  });
+
+  it("un tramo que se pisa con otro del mismo equipo se avisa", () => {
+    const r = chat("14/04/26 19:52 - Max Test HSV: Horas trabajadas de los equipos", "VL 09: 7.00 a 12.20 (pozo) 12.00 a 14.20 (pozo)", "VL 10: 7.00 a 18.30 (pozo)");
+    expect(r.avisos.join("\n")).toMatch(/VL-09: 12:00-14:20 se pisa con 07:00-12:20/);
+  });
+
+  it("formatear muestra los tramos por equipo", () => {
+    expect(formatear(chat(...HORAS))).toMatch(/Tramos: .*EX-01 07:00-18:15 trabajando/);
   });
 });
