@@ -352,3 +352,29 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 2. Redesplegar el bot: `npm run configurar bot` → `Deployed Functions.`. Comprobar en Telegram: `/jornada` ofrece las 3 plantas y, en PA04, la parada muestra «Trituradora».
 3. Decidir si la zaranda va como equipo aparte de cada planta Dibacco (hoy es uno solo, «PLANTA ZARANDA»).
 4. Pasar marca, modelo e interno real de la trituradora y de los 3 tornillos (hoy «a confirmar»); se cargan con `/editar` → Equipos.
+
+## 16/12/2026 (madrugada) - Chat viejo con las reglas del dueño (tarea programada 2 de 3): HECHO en código, NO cargado
+**Qué se hizo** (plan `docs/planes/2026-12-16-reglas-chat-viejo.md`)
+- `tools/partes.ts` aplica las reglas del dueño del 15/12: paladas sin material = **crudo** (las dos Dibacco, 50/50 al cargar); la **batea nunca es producción** (va a consultas: «¿es despacho?»); ripio sin medida = 6/25 sin aviso; parada sin hora = hora del mensaje con 1 h aproximada y la pregunta de cuánto duró, salvo publicada al final del turno (18 a 7 h: consulta, no se carga); regador VW = `MX-89`, Scania = `MX-63` (el agua queda con su camión).
+- Formatos del chat viejo que antes se perdían sin avisar: material en un renglón y paladas en el siguiente, «a lavada : 8 bateas», stock en m3 dentro del parte, «PRODUCCIÓN:» y «DESPACHADO» con signos, lista de equipos (se ignora). Las paladas sueltas («61 paladas arena lavada») ahora son producción; las de «la cargadora» siguen sin cargarse (decisión del 09/12).
+- **No se descarta nada:** cada cosa sin cargar queda como **consulta del mensaje**, con autor, día, hora, texto y la pregunta. `npm run chat consultas <ruta> <salida.html>` arma la página (una sección por autor, índice arriba, fotos y audios aparte). La charla (ok, gracias, emojis) solo se cuenta.
+- Migración `supabase/migrations/0013_material_crudo.sql` (NO aplicada): suma el material `crudo`. Sin ella, la carga avisa «el material crudo no está en la base» y no carga esas filas.
+- Avisos (chat viejo): antes 365 + 81 sin reconocer (los «445»); ahora 461 + 78, pero 172 de esos son renglones que antes se perdían callados. En las mismas categorías de antes bajan de 365 a 289. Filas propuestas: 845 → 1006 (producción 257 → 345, stock 54 → 115). Consultas: 245 mensajes de 7 personas.
+
+**Evidencia**
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests nuevos en rojo antes del código | `npx vitest run tools/partes.test.ts tools/partes-carga.test.ts tools/consultas.test.ts` | 16 fallas, después 3 más (formatos); commits de tests aparte |
+| Todo en verde | `npx vitest run tools tests` | 252 pasan; 1 falla conocida de fines de línea de `preparar-despliegue` (Windows). Los de `app/` necesitan `app/node_modules` (en la CI sí) |
+| Tipos | `npm run tipos` | sin errores |
+| Topes | `npm run plan -- medir` | 5/8 archivos, 260/300 líneas |
+| Simulación sin planta (no toca la base) | `npm run chat partes datos-reales/chat-whatsapp.txt` | 1006 filas, 461 avisos, 245 consultas, 13 de charla |
+| Página de consultas | captura celular (375 px) y compu (1366 px) | se lee; índice por autor arriba |
+| Detalle de los datos | — | en `privado/continuidad.md` (16/12) |
+
+**Qué tiene que aprobar el dueño a la mañana** (en este orden)
+1. Mirar en el celular `privado/consultas-chat-viejo-por-autor.html`: un botón por persona; en cada mensaje, el día, la hora, el texto y la pregunta. Ir preguntando (marcando el mensaje en WhatsApp o reenviando una captura).
+2. Mirar `privado/carga-chat-viejo-propuesta.txt`: lo que se cargaría en Dibacco PA07 y en Dibacco PA04.
+3. Si está de acuerdo: aplicar las migraciones con `npm run configurar base` (aplica 0012 y 0013).
+4. Con su OK, cargar: `npm run chat partes-cargar datos-reales/chat-whatsapp.txt "Dibacco PA07" "Dibacco PA04"`. Repetirlo tiene que dar 0 filas nuevas.
+5. Lo que respondan los autores se corrige después, mensaje por mensaje.
