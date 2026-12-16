@@ -20,9 +20,7 @@ export function clase(interno: string): "tractor" | "acoplado" | null {
   return null;
 }
 
-const TEXTO: Record<Exclude<EstadoEquipo, "operativo">, string> = {
-  en_reparacion: "en taller", fuera_de_servicio: "fuera de servicio", baja: "de baja",
-};
+const TEXTO: Record<Exclude<EstadoEquipo, "operativo">, string> = { en_reparacion: "en taller", fuera_de_servicio: "fuera de servicio", baja: "de baja" };
 /** Fuera de servicio o de baja libera al compañero; en taller no. */
 const libera = (e: EquipoConjunto) => e.estado === "fuera_de_servicio" || e.estado === "baja";
 const porInterno = (a: EquipoConjunto, b: EquipoConjunto) => a.interno.localeCompare(b.interno);

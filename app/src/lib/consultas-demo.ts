@@ -31,12 +31,9 @@ const EQUIPOS: EquipoFila[] = [
 ];
 // Conjuntos inventados: completo, incompleto por taller, tractor fuera de servicio, acoplado de baja y semi tanque de agua.
 const CONJUNTOS = [
-  { tractor_id: "t1", acoplado_id: "b1", chofer: "Juan Perez", desde: "2026-11-20" },
-  { tractor_id: "t2", acoplado_id: "b2", chofer: "Ana Gomez", desde: "2026-11-02" },
-  { tractor_id: "t3", acoplado_id: "b3", chofer: "Luis Sosa", desde: "2026-10-01" },
-  { tractor_id: "t5", acoplado_id: "b5", chofer: "Paz Ruiz", desde: "2026-09-15" },
-  { tractor_id: "t6", acoplado_id: "s1", chofer: "Juan Perez", desde: "2026-12-01" },
-];
+  ["t1", "b1", "Juan Perez", "2026-11-20"], ["t2", "b2", "Ana Gomez", "2026-11-02"], ["t3", "b3", "Luis Sosa", "2026-10-01"],
+  ["t5", "b5", "Paz Ruiz", "2026-09-15"], ["t6", "s1", "Juan Perez", "2026-12-01"],
+].map(([tractor_id, acoplado_id, chofer, desde]) => ({ tractor_id, acoplado_id, chofer, desde }));
 
 const PESADAS: PesadaDb[] = [
   { numero: 90001, producto: "RIPIO 06/20", patente: "AAA111", chofer: "Juan Perez", neto_kg: 30780, apertura: "2026-11-17T10:41:00-03:00" },

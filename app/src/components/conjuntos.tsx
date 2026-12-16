@@ -7,10 +7,8 @@ import { useTheme } from '@/hooks/use-theme';
 import type { EquipoConjunto, EstadoEquipo, VistaConjuntos } from '../../../core/conjuntos';
 
 export const ESTADO: Record<EstadoEquipo, { texto: string; tono: 'ok' | 'alerta' | 'aviso' }> = {
-  operativo: { texto: 'Operativo', tono: 'ok' },
-  en_reparacion: { texto: 'En taller', tono: 'aviso' },
-  fuera_de_servicio: { texto: 'Fuera de servicio', tono: 'alerta' },
-  baja: { texto: 'Baja', tono: 'alerta' },
+  operativo: { texto: 'Operativo', tono: 'ok' }, en_reparacion: { texto: 'En taller', tono: 'aviso' },
+  fuera_de_servicio: { texto: 'Fuera de servicio', tono: 'alerta' }, baja: { texto: 'Baja', tono: 'alerta' },
 };
 const dm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
 
@@ -73,12 +71,10 @@ export function ListaConjuntos({ vista, soloOperativos }: { vista: VistaConjunto
 }
 
 const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }, columna: { gap: 4, minWidth: 140 },
   par: { flexDirection: 'row', flexWrap: 'wrap', gap: 24, marginVertical: 8 },
-  columna: { gap: 4, minWidth: 140 },
   rol: { fontFamily: Fuentes.textoFuerte, fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 },
-  interno: { fontFamily: Fuentes.display, fontSize: 26, textTransform: 'uppercase' },
-  titulo: { fontFamily: Fuentes.display, fontSize: 24, textTransform: 'uppercase', marginTop: 12 },
+  interno: { fontFamily: Fuentes.display, fontSize: 26, textTransform: 'uppercase' }, titulo: { fontFamily: Fuentes.display, fontSize: 24, textTransform: 'uppercase', marginTop: 12 },
   cuerpo: { fontFamily: Fuentes.textoFuerte, fontSize: 18, lineHeight: 26 },
   nota: { fontFamily: Fuentes.texto, fontSize: 16, fontStyle: 'italic' },
 });

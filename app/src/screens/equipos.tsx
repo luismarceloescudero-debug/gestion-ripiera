@@ -12,8 +12,11 @@ import { consultas } from '@/lib/supabase';
 
 const VISTAS = [{ id: 'equipos', texto: 'Equipos' }, { id: 'conjuntos', texto: 'Conjuntos' }];
 const FILTROS = [
-  { id: 'todos', texto: 'Todos' }, { id: 'operativos', texto: 'Solo operativos' }, { id: 'problemas', texto: 'Con problemas' },
-  { id: 'San Juan', texto: 'San Juan' }, { id: 'Mendoza', texto: 'Mendoza' },
+  { id: 'todos', texto: 'Todos' },
+  { id: 'operativos', texto: 'Solo operativos' },
+  { id: 'problemas', texto: 'Con problemas' },
+  { id: 'San Juan', texto: 'San Juan' },
+  { id: 'Mendoza', texto: 'Mendoza' },
 ];
 
 export function Equipos() {
