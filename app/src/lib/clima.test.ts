@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapearSimboloACondicion, parsearRespuesta } from './clima';
+import { mapearSimboloACondicion, parsearHistorico, parsearRespuesta, resumirPronosticoDia } from './clima';
 
 // ── mapearSimboloACondicion ─────────────────────────────────────────────────
 
@@ -80,5 +80,79 @@ describe('parsearRespuesta', () => {
   });
   it('sensación = temperatura cuando temp > 10 °C', () => {
     expect(parsearRespuesta(MOCK as any).actual.sensacion).toBe(22);
+  });
+});
+
+// ── clima del día elegido (spec clima-del-dia-en-la-escena) ─────────────────
+
+describe('resumirPronosticoDia', () => {
+  // Hora de Mendoza = UTC-3: el 17/12 local va de 03:00Z del 17 a 02:59Z del 18.
+  const h = (iso: string, temperatura: number, condicion: any, lluvia: number, viento: number) =>
+    ({ hora: new Date(iso), temperatura, condicion, lluvia, viento });
+  const horas = [
+    h('2026-12-17T02:00:00Z', 40, 'despejado', 0, 90),      // todavía 16/12 en Mendoza: no cuenta
+    h('2026-12-17T06:00:00Z', 15, 'nublado', 0.5, 10),
+    h('2026-12-17T12:00:00Z', 22, 'lluvia', 1.5, 20),
+    h('2026-12-17T18:00:00Z', 28, 'nublado', 0.4, 30),
+    h('2026-12-18T02:00:00Z', 18, 'despejado', 0, 12),      // 23 h del 17/12 en Mendoza: cuenta
+    h('2026-12-18T04:00:00Z', 5, 'nieve', 9, 99),           // ya es 18/12: no cuenta
+  ];
+  it('junta máxima, mínima, lluvia y viento del día local', () => {
+    const d = resumirPronosticoDia(horas, '2026-12-17')!;
+    expect(d.tMax).toBe(28);
+    expect(d.tMin).toBe(15);
+    expect(d.lluviaMm).toBeCloseTo(2.4);
+    expect(d.vientoMaxKmh).toBe(30);
+    expect(d.condicion).toBe('lluvia');
+  });
+  it('día sin horas → undefined', () => expect(resumirPronosticoDia(horas, '2026-12-25')).toBeUndefined());
+  it('mayoría de horas nubladas y sin lluvia → nublado', () => {
+    const secas = [h('2026-12-20T12:00:00Z', 20, 'nublado', 0, 5), h('2026-12-20T15:00:00Z', 21, 'nublado', 0, 5), h('2026-12-20T18:00:00Z', 22, 'despejado', 0, 5)];
+    expect(resumirPronosticoDia(secas, '2026-12-20')!.condicion).toBe('nublado');
+  });
+});
+
+describe('parsearRespuesta: extendido', () => {
+  it('incluye las entradas de 6 horas para los días siguientes', () => {
+    const seis = {
+      time: '2026-12-20T12:00:00Z',
+      data: {
+        instant: { details: { air_temperature: 30, wind_speed: 2 } },
+        next_6_hours: { summary: { symbol_code: 'rain' }, details: { precipitation_amount: 6 } },
+      },
+    };
+    const json = { properties: { timeseries: [...MOCK.properties.timeseries, seis] } };
+    const ext = parsearRespuesta(json as any).extendido;
+    expect(ext.length).toBe(4);
+    expect(ext[3].lluvia).toBe(6);
+    expect(ext[3].condicion).toBe('lluvia');
+  });
+});
+
+describe('parsearHistorico (NASA POWER)', () => {
+  const power = (v: Record<string, number>) => ({
+    properties: { parameter: Object.fromEntries(Object.entries(v).map(([k, n]) => [k, { '20261210': n }])) },
+  });
+  it('arma el clima del día con viento en km/h', () => {
+    const d = parsearHistorico(power({ T2M_MAX: 24.3, T2M_MIN: 15, PRECTOTCORR: 13.6, WS10M_MAX: 6.1, ALLSKY_KT: 0.3 }) as any, '2026-12-10')!;
+    expect(d.tMax).toBe(24);
+    expect(d.tMin).toBe(15);
+    expect(d.lluviaMm).toBe(13.6);
+    expect(d.vientoMaxKmh).toBe(22);
+    expect(d.condicion).toBe('lluvia');
+  });
+  it('-999 en lo principal → sin dato', () => {
+    expect(parsearHistorico(power({ T2M_MAX: -999, T2M_MIN: -999, PRECTOTCORR: -999, WS10M_MAX: -999 }) as any, '2026-12-10')).toBeUndefined();
+  });
+  it('falta solo la nubosidad → igual hay dato', () => {
+    const d = parsearHistorico(power({ T2M_MAX: 30, T2M_MIN: 16, PRECTOTCORR: 0, WS10M_MAX: 4, ALLSKY_KT: -999 }) as any, '2026-12-10');
+    expect(d?.condicion).toBe('despejado');
+  });
+  it('nubosidad baja (KT < 0,35) y seco → nublado', () => {
+    const d = parsearHistorico(power({ T2M_MAX: 18, T2M_MIN: 8, PRECTOTCORR: 0.2, WS10M_MAX: 4, ALLSKY_KT: 0.25 }) as any, '2026-12-10');
+    expect(d?.condicion).toBe('nublado');
+  });
+  it('fecha que no está en la respuesta → sin dato', () => {
+    expect(parsearHistorico(power({ T2M_MAX: 30, T2M_MIN: 16, PRECTOTCORR: 0, WS10M_MAX: 4 }) as any, '2026-12-11')).toBeUndefined();
   });
 });
