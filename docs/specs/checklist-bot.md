@@ -69,7 +69,7 @@ motivos más comunes salen de dejar escribir libre:
 
 ### `/viajes` — chofer de volcador
 1. Camión: internos con botones + **[Otro / agregar]**. Nunca «el camión» a secas.
-2. Destino: [Zaranda] [Acopio] [Destape] [Rechazo] [Desacopio arena lavada] [Grilla].
+2. Destino: [Zaranda] [Acopio] [Destape] [Rechazo] [Desacopio arena lavada] [Grilla] [Pozo] (Pozo = de donde se saca el crudo; dueño, 16/12).
 3. Cantidad de viajes a ese destino → «¿Otro destino?» [Sí] [No].
 4. El total lo suma el bot.
 
