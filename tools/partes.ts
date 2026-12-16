@@ -53,10 +53,10 @@ function fechaDe(texto: string, m: MensajeChat): { fecha: string; error?: string
 /** Material de la base que nombra el texto; `null` si no es ninguno. */
 function material(s: string): { nombre: string | null } {
   if (/6 ?\/ ?38/.test(s)) return { nombre: "6.38" };
-  if (/6 ?\/ ?25/.test(s)) return { nombre: "ripio 6/25" };
+  if (/6 ?\/ ?(25|30)/.test(s)) return { nombre: "ripio 6/25" }; // 6/30 no existe: es 6/25 (dueño, 16/12)
   if (/\bripio\b/.test(s)) return { nombre: "ripio 6/25" }; // sin medida: 6/25 (dueño, 15/12)
   if (/\b(a|ar|arena) ?lav(ada|da|ad)?\b/.test(s)) return { nombre: "arena lavada" };
-  if (/\b(a|arena) ?comun/.test(s)) return { nombre: "arena comun" };
+  if (/\b(a|arena) ?comun/.test(s) || /\barena\b/.test(s)) return { nombre: "arena comun" }; // sin aclarar: comun (dueño, 16/12)
   if (/\b(t|tierra)( de)? ?embanque/.test(s)) return { nombre: "tierra de embanque" };
   const otro = /\b(barro|rechazo|crudo)\b/.exec(s);
   return { nombre: otro ? otro[1] : null };
@@ -86,7 +86,7 @@ const SECCION = (s: string) => {
 /** Renglones sin datos dentro del parte: la lista de equipos que trabajaron (KTSU 320, CAT950, VL10). */
 const EQUIPO = /^(equipos?|ktsu|cat|vl|scania|retro|pala|pc) ?-?\d*$/;
 /** «a lavada : 8 bateas», «A.LAVADA. 3601 MT3» → «8 bateas a lavada», «3601 m3 a lavada». */
-const DAR_VUELTA = /^((?:\D|6 ?\/ ?(?:25|38))+?) ?:? ?(\d+) ?(bateas?|paladas?|pal|mt?s?3)\b ?(.*)$/;
+const DAR_VUELTA = /^((?:\D|6 ?\/ ?(?:25|30|38))+?) ?:? ?(\d+) ?(bateas?|paladas?|pal|mt?s?3)\b ?(.*)$/;
 
 function produccionYDespacho(lineas: string[], fecha: string): Parte {
   const avisos: string[] = [];
@@ -102,10 +102,11 @@ function produccionYDespacho(lineas: string[], fecha: string): Parte {
     else if (/\bpa ?0?4\b|\bdb ?600\b|\b600 ?db\b/.test(original)) planta = "PA04";
     const sec = SECCION(original);
     if (sec) { seccion = sec; matLinea = null; continue; }
-    const v = DAR_VUELTA.exec(original);
+    // «PLANTA LAVADO N paladas»: crudo que va a la zaranda (dueño, 16/12)
+    const v = DAR_VUELTA.exec(original.replace(/^planta lavad(o|ora)\b(?=\D*\d+ ?(paladas?|pal)\b)/, "crudo"));
     const s = v && material(v[1]).nombre ? `${v[2]} ${v[3]} ${v[1]} ${v[4]}`.trim() : original;
     const n = /^(\d+) (.+)$/.exec(s);
-    if (!n && seccion && material(s).nombre && !/\d/.test(s.replace(/6 ?\/ ?(25|38)/, ""))) { matLinea = material(s).nombre; continue; }
+    if (!n && seccion && material(s).nombre && !/\d/.test(s.replace(/6 ?\/ ?(25|30|38)/, ""))) { matLinea = material(s).nombre; continue; }
     if (!n && /^planta\b/.test(s) && seccion === "produccion") { matLinea = null; continue; }
     if (!n || !seccion) {
       // Un renglon con numeros que no es fecha, planta, equipo ni el detalle de un viaje no se pierde: se pregunta.
@@ -231,8 +232,8 @@ function horario(lineas: string[], fecha: string): Parte {
   return { clave: `horario|${fecha}`, filas, avisos: [], dudas: avisos };
 }
 
-const DESTINOS = ["desacopio arena lavada", "zaranda", "grilla", "acopio", "destape", "rechazo", "arena lavada", "agua"];
-const TOKEN = /(\d+)( ?viajes?| ?paladas?)?|(desacopio (?:de )?(?:arena|a) lavada)|(zaranda|saranda)|(grilla)|(acopio(?: crudo)?|\ba crudo\b)|(destape)|(rechazo)|((?:arena|\ba) lavada)|(agua)/g;
+const DESTINOS = ["desacopio arena lavada", "zaranda", "grilla", "acopio", "destape", "rechazo", "arena lavada", "agua", "pozo"];
+const TOKEN = /(\d+)( ?viajes?| ?paladas?)?|(desacopio (?:de )?(?:arena|a) lavada)|(zaranda|saranda)|(grilla)|(acopio(?: crudo)?|\ba crudo\b)|(destape)|(rechazo)|((?:arena|\ba) lavada)|(agua)|(pozo)/g;
 const interno = (n: string) => `VL-${pad(n)}`;
 
 /** Viajes por camion: «25 viajes saranda», «ZARANDA 34 viajes», «Acopio 4» o el destino en una linea y los viajes en la siguiente. */
@@ -290,6 +291,9 @@ function agua(lineas: string[], fecha: string): Parte {
   return { filas: [...filas, ...sinChofer], avisos: [] };
 }
 
+/** Renglon de horas de un equipo: «ex 01: 7 00 a 18 15 (pozo)». */
+const HORAS_EQUIPO = /^[a-z]{1,4} ?-?\d{1,3}\b[^:]*: ?\d{1,2} \d{2} a \d{1,2} \d{2}\b/;
+
 /** Charla sin datos: saludos, «ok», «entendido», emojis, mensajes borrados o enviados sin querer. */
 const CHARLA = /^[\p{P}\p{S}\p{C}\s]*$|^(ok|okey|oki|entendido|gracias|buen[oa]s?|buen dia|dale|perfecto|listo|bueno|joya|de nada|se elimino este mensaje|se apr?ieta)\b/u;
 
@@ -312,7 +316,9 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
     const horas = lineas.filter((l) => HORA.test(l)).length;
     const e = estado(norm(m.texto));
     let partes: Parte[];
-    if (/^produccion planta/.test(t) || horas >= 3) partes = [horario(lineas, fecha)];
+    // Horas por equipo («VL 10: 7.00 a 18.30 (pozo)»): actividad, no produccion ni viajes (dueño, 16/12)
+    if (/^horas trabajadas/.test(t) || lineas.filter((l) => HORAS_EQUIPO.test(plano(l))).length >= 2) partes = [{ filas: [], avisos: [] }];
+    else if (/^produccion planta/.test(t) || horas >= 3) partes = [horario(lineas, fecha)];
     else if (/\bvl ?\d/.test(t) && /viaje/.test(t) && !/palada|batea|\bpal\b/.test(t)) partes = viajes(lineas, fecha);
     else if (lineas.some((l) => /^(produccion|despachos)$/.test(SECCION(plano(l)) ?? ""))) partes = [produccionYDespacho(lineas, fecha)];
     else if (/^asistencia/.test(t)) partes = [{ filas: [], avisos: [], asistencia: lineas.slice(1).map((l) => l.trim()).filter(Boolean).join(" · ") }];
