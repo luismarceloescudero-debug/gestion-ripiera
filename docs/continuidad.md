@@ -413,3 +413,27 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
    - Tocá [SÍ] → «Guardado: 6 viajes de VL-… el <fecha>.» Repetilo igual: dice que los destinos ya estaban y **no** se duplican.
    - Si era una prueba, borrá esas filas desde la app o pedime que las borre (nota `bot /viajes`).
 5. **Probar CORREGIR en `/jornada`:** hacé un parte corto (12 horas, una planta, NO paró, una producción con su cantidad, Listo, Listo, Omitir, NO). En el resumen tocá [CORREGIR] → «¿Qué línea querés cambiar? 1. Producción: …» con botones [1] … [Volver al resumen]. Tocá [1] → «Escribí la cantidad nueva de … (en paladas).» Escribí otro número → vuelve el resumen con el número nuevo y las demás líneas iguales. Tocá [SÍ] → «Guardado: N dato(s).» (Si era prueba, avisame para borrarlo.)
+
+## 16/12 (tarde) - Respuestas del dueño en el bot y el lector de partes (plan `docs/planes/2026-12-16-respuestas-del-dueno.md`)
+- Bot `/viajes`: destino nuevo **Pozo** (de donde se saca el crudo). Se guarda en `movimientos` como `pozo`: **no hace falta migración** (`destino` es texto libre). Bot **NO redesplegado** (espera el OK del dueño, junto con lo de las tareas 1 y 3).
+- Lector de partes (`tools/partes.ts`), reglas del dueño del 16/12:
+  - arena sin aclarar = **arena común** (lavada solo si lo dice); antes iba a consulta.
+  - «PLANTA LAVADO/LAVADORA N paladas» en un renglón = **crudo** que va a la zaranda (antes ese renglón se perdía sin aviso dentro del parte).
+  - «6/30» = **ripio 6/25**.
+  - **pozo** es destino de viajes del camión.
+  - «Horas trabajadas de los equipos» (o 2+ renglones «VL 10: 7.00 a 18.30 (pozo)») = actividad: **no da filas**. Antes el parte del 15/12 inventaba «agua 45 viajes» y «VL-09 desacopio arena lavada 20» con las horas.
+- Parte del 15/12 releído: queda jornada 12 h, paradas 15:45-18:00 y 18:00-19:00, gasoil 234 L. Lo que dijo el dueño (viajes VL-09 16 y VL-10 53 a zaranda, MX-63 3 de agua, trituradora parada hasta las 19:00) se carga a mano en la sesión de carga, no lo saca el lector.
+- Sigue abierto: paladas de 00 a 06 h (Sergio Brino); «arena 05/07» de Cristian ahora se lee como arena común (si eran plantas, avisar).
+
+**Evidencia**
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Plan | `npm run plan -- revisar docs/planes/2026-12-16-respuestas-del-dueno.md` | OK |
+| Tests en rojo antes | `npx vitest run core/viajes.test.ts tools/partes.test.ts` | 7 fallas (commit `test:` aparte) |
+| Tests en verde | mismos | 57 pasan |
+| Todo | `npx vitest run` | 635 pasan; 1 falla conocida de fines de línea de `preparar-despliegue` (Windows) |
+| Tipos | `npm run tipos` | sin errores |
+| Parte 15/12 | `npx tsx tools/chat-cli.ts partes <copia en el scratchpad>` | 4 filas, sin viajes ni agua inventados |
+| Topes | `npm run plan -- medir` | 2/8 archivos, 24/300 líneas |
+| Bot en Telegram | — | **sin verificar**: no se redesplegó |
+
