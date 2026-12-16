@@ -6,7 +6,7 @@ async function armar() {
   const db = await nuevaDb();
   await db.exec("insert into personas(nombre, telegram_id) values ('Walter Test', 111)");
   const personaId = (await db.query<{ id: string }>("select id from personas limit 1")).rows[0].id;
-  return { db, base: { personaId, planta: "Tecmaq", fecha: "2026-11-17" } };
+  return { db, base: { personaId, planta: "Dibacco PA07", fecha: "2026-11-17" } };
 }
 const n = async (db: Awaited<ReturnType<typeof nuevaDb>>, sql: string) => (await db.query<{ n: number }>(sql)).rows[0].n;
 

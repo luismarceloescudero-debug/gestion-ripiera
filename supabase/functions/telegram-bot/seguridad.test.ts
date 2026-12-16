@@ -108,7 +108,7 @@ describe("comandos, sesiones y fechas", () => {
     const { como, db, reloj } = await habilitada();
     reloj.ahora = new Date("2026-11-17T23:50:00-03:00");
     await como(USER, "/jornada");
-    for (const r of ["10 horas", "Tecmaq", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await como(USER, r);
+    for (const r of ["10 horas", "Dibacco PA07", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await como(USER, r);
     reloj.ahora = new Date("2026-11-18T00:10:00-03:00");
     await como(USER, "SÍ");
     const f = await db.query<{ fecha: string }>("select to_char(fecha, 'YYYY-MM-DD') as fecha from jornadas");
@@ -120,7 +120,7 @@ describe("comandos, sesiones y fechas", () => {
     await x.como(USER, "/start");
     await x.db.exec("update personas set habilitada = true");
     await x.como(USER, "ayer produje 190 paladas de ripio");
-    await x.como(USER, "Tecmaq");
+    await x.como(USER, "Dibacco PA07");
     await x.como(USER, "SÍ");
     const f = await x.db.query<{ fecha: string }>("select to_char(fecha, 'YYYY-MM-DD') as fecha from jornadas");
     expect(f.rows[0].fecha).toBe("2026-11-16");
@@ -129,7 +129,7 @@ describe("comandos, sesiones y fechas", () => {
   it("un checklist sin ningun dato no crea jornada ni pide confirmar", async () => {
     const { como, ultimo, n } = await habilitada();
     await como(USER, "/jornada");
-    for (const r of ["10 horas", "Tecmaq", "NO", "Listo", "Listo", "Listo", "Omitir", "NO"]) await como(USER, r);
+    for (const r of ["10 horas", "Dibacco PA07", "NO", "Listo", "Listo", "Listo", "Omitir", "NO"]) await como(USER, r);
     expect(ultimo().texto).toMatch(/no cargaste/i);
     expect(await n("jornadas")).toBe(0);
     expect(await n("sesiones_bot")).toBe(0);

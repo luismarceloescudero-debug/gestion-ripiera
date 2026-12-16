@@ -32,7 +32,7 @@ describe("checklist /jornada", () => {
     const { db, decir, ultimo } = await armar();
     await decir("/jornada");
     expect(ultimo().texto).toContain("Bienvenido Walter Test");
-    for (const r of ["10 horas", "Tecmaq", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await decir(r);
+    for (const r of ["10 horas", "Dibacco PA07", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await decir(r);
     expect(ultimo().texto).toContain("Entendí esto");
     expect(ultimo().texto).toContain("190 paladas");
     expect(ultimo().botones).toEqual([["SÍ", "CORREGIR"]]);
@@ -45,7 +45,7 @@ describe("checklist /jornada", () => {
   it("CORREGIR descarta todo y no guarda nada", async () => {
     const { db, decir, ultimo } = await armar();
     await decir("/jornada");
-    for (const r of ["10 horas", "Tecmaq", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO", "CORREGIR"]) await decir(r);
+    for (const r of ["10 horas", "Dibacco PA07", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO", "CORREGIR"]) await decir(r);
     expect(ultimo().texto).toMatch(/de nuevo|otra vez/i);
     expect(await n(db, "produccion")).toBe(0);
   });
@@ -76,7 +76,7 @@ describe("texto libre", () => {
     const { db, decir, ultimo } = await armar(despachoYStock);
     await decir("Ripio 17 bateas. Quedaron 5");
     expect(ultimo().texto).toMatch(/planta/i);
-    await decir("Tecmaq");
+    await decir("Dibacco PA07");
     expect(ultimo().texto).toContain("17 bateas");
     expect(ultimo().texto).toContain("5 m3");
     expect(await n(db, "despachos")).toBe(0);
@@ -89,7 +89,7 @@ describe("texto libre", () => {
     const parada: Resultado = { confianza: 0.8, faltan: ["hasta"], eventos: [{ tipo: "parada", desde: "13:00", motivo: "rotura", equipo: "cinta de lavado" }] };
     const { db, decir, ultimo } = await armar(parada);
     await decir("se rompio la cinta a las 13");
-    await decir("Tecmaq");
+    await decir("Dibacco PA07");
     expect(ultimo().texto).toMatch(/hasta/i);
     await decir("14:30");
     expect(ultimo().texto).toContain("14:30");
@@ -110,7 +110,7 @@ describe("horas de la jornada", () => {
   it("las horas elegidas al empezar se muestran en el resumen y quedan guardadas en la jornada", async () => {
     const { db, decir, ultimo } = await armar();
     await decir("/jornada");
-    for (const r of ["12 horas", "Tecmaq", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await decir(r);
+    for (const r of ["12 horas", "Dibacco PA07", "NO", "ripio 6/25", "Listo", "190", "paladas", "Listo", "Listo", "Omitir", "NO"]) await decir(r);
     expect(ultimo().texto).toContain("jornada de 12 h");
     await decir("SÍ");
     const j = await db.query<{ h: string }>("select horas_jornada::int::text as h from jornadas");

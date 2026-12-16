@@ -68,7 +68,7 @@ describe("requerimiento de plantas de hormigon por texto libre", () => {
     const { db, decir, ultimo } = await armar(mezcla);
     await decir("x");
     expect(ultimo().texto).toMatch(/de qué planta/i);
-    await decir("Tecmaq");
+    await decir("Dibacco PA07");
     await decir("SÍ");
     expect(await n(db, "stock_diario")).toBe(1);
     expect(await n(db, "requerimientos")).toBe(1);
