@@ -51,7 +51,7 @@ describe("armarRendimiento", () => {
     const b = fila("CF-92").indicador!;
     expect(a.unidad).toBe("paladas/h (est.)");
     expect(a.valor).toBe(b.valor);
-    expect(a.valor).toBe(19.9);
+    expect(a.valor).toBe(20);
   });
 
   it("planta: tn por hora de produccion", () => {

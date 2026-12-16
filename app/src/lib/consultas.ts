@@ -2,6 +2,7 @@ import { estadoCarga, topeGuiaTn, type EstadoCarga } from "../../../core/tn";
 import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/informe-chat";
 import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
 import type { DetalleDia } from "./ripiera";
+import type { DatosRendimiento } from "./rendimiento";
 
 export type Planta = { id: string; nombre: string };
 export type ResumenDia = {
@@ -57,6 +58,8 @@ export interface Consultas {
   requerimiento(fecha: string): Promise<DiaRequerimiento>;
   /** Informe del chat de WhatsApp, solo con cantidades (sin nombres ni textos). */
   chat(): Promise<InformeAnonimo>;
+  /** Tramos horarios del dia, viajes, paladas, tn por planta e historia de horas para el rendimiento por equipo. */
+  rendimiento(fecha: string): Promise<DatosRendimiento>;
 }
 
 const aNum = (v: Num): number | null => (v === null ? null : Number(v));

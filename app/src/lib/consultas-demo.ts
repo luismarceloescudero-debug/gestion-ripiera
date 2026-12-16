@@ -1,3 +1,4 @@
+import type { TramoDb } from "./rendimiento";
 import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, type Consultas, type RegistroDb, type EquipoFila, type GuiaDb, type PesadaDb } from "./consultas";
 
 // Datos de EJEMPLO inventados para ver la app sin base de datos. No son datos reales.
@@ -94,6 +95,32 @@ export const consultasDemo: Consultas = {
       fecha <= hoy() ? [{ material: "arena lavada", cantidad: 9, unidad: "bateas" }, { material: "ripio 6/30", cantidad: 160, unidad: "m3" }] : [],
     );
   },
+  async rendimiento(fecha) {
+    // Un dia inventado con la forma de un parte real: turno 7-19, desayuno 10:00-10:15, almuerzo 13:00-13:30.
+    const iso = (h: string) => new Date(`${fecha}T${h}:00-03:00`).toISOString();
+    const t = (q: string, tipo: string | null, d: string, h: string, estado: TramoDb["estado"], lugar: string | null = null): TramoDb =>
+      ({ fecha, desde: iso(d), hasta: iso(h), estado, lugar, equipo: tipo ? { interno: q, tipo } : null, planta: tipo ? null : { nombre: q } });
+    const dia = (q: string, tipo: string | null, d: string, h: string, lugar: string | null, roto?: [string, string]): TramoDb[] => {
+      const cortes: [string, string, TramoDb["estado"]][] = [[d, "10:00", "trabajando"], ["10:00", "10:15", "descanso"], ["10:15", "13:00", "trabajando"], ["13:00", "13:30", "descanso"], ["13:30", h, "trabajando"]];
+      if (!roto) return cortes.map(([a, b, e]) => t(q, tipo, a, b, e, lugar));
+      return [t(q, tipo, d, "10:00", "trabajando", lugar), t(q, tipo, "10:00", "10:15", "descanso", lugar), t(q, tipo, "10:15", roto[0], "trabajando", lugar), t(q, tipo, roto[0], roto[1], "rotura"), t(q, tipo, roto[1], h, "trabajando", "pozo")];
+    };
+    const CF = "PALA CARGADORA FRONTAL SOBRE RUEDAS", VL = "CAMIÓN VOLCADOR";
+    return {
+      tramos: [
+        ...["Dibacco PA04", "Dibacco PA07"].flatMap((p) => [t(p, null, "07:00", "07:20", "mantenimiento", "revisión"), ...dia(p, null, "07:20", "18:00", null), t(p, null, "18:00", "19:00", "mantenimiento")]),
+        ...dia("TRIT-PA04", "TRITURADORA", "07:20", "15:45", null).slice(0, 5), t("TRIT-PA04", "TRITURADORA", "15:45", "19:00", "rotura"),
+        ...dia("EX-01", "EXCAVADORA SOBRE ORUGAS", "07:00", "18:15", "pozo"), ...dia("CF-25", CF, "08:00", "18:30", "plantas"), ...dia("CF-37", CF, "07:00", "18:30", "plantas"),
+        ...dia("VL-10", VL, "07:00", "18:30", "pozo"), ...dia("VL-09", VL, "07:00", "18:30", "desacopio arena lavada", ["12:20", "14:20"]),
+        ...dia("MX-63", "CAMIÓN REGADOR", "07:30", "14:45", "buscar agua"),
+      ],
+      viajes: [{ interno: "VL-10", cantidad: 53 }, { interno: "VL-09", cantidad: 16 }],
+      paladas: 420, tn: { "Dibacco PA04": 640, "Dibacco PA07": 640 },
+      historia: [{ interno: "VL-10", fecha, horas: 10.75 }, { interno: "EX-01", fecha, horas: 10.5 }],
+      lecturas: [{ interno: "EX-01", fecha: "2026-01-01", horas: 12450 }],
+    };
+  },
+
   async chat() {
     // Mensajes inventados, solo para ver la pantalla.
     const m = (texto: string, dia: string, persona: string | null) => ({ texto, recibido_en: `${dia}T13:00:00Z`, persona_id: persona });
