@@ -44,7 +44,7 @@ export function armarRendimiento(d: DatosRendimiento): Rendimiento {
     const tipo = ts[0].equipo?.tipo ?? "PLANTA";
     const esPlanta = !ts[0].equipo;
     let indicador: Indicador | null = null;
-    if (esPlanta && d.tn[quien] !== undefined) indicador = { valor: porHora(d.tn[quien], netas), unidad: "tn/h", detalle: `${r2(d.tn[quien])} tn` };
+    if (esPlanta && d.tn[quien] !== undefined) indicador = { valor: porHora(d.tn[quien], netas), unidad: "tn/h", detalle: `${Math.round(d.tn[quien])} tn` };
     else if (/VOLCADOR/i.test(tipo)) {
       const n = d.viajes.filter((v) => v.interno === quien).reduce((a, v) => a + Number(v.cantidad ?? 0), 0);
       indicador = { valor: porHora(n, netas), unidad: "viajes/h", detalle: `${n} viajes` };
