@@ -2,6 +2,7 @@
 // No escribe nada: la carga vive en partes-carga.ts. Lo dudoso no se propone: sale como aviso y como consulta para el
 // autor del mensaje (regla del dueño, 15/12: no se descarta nada; lo que no se entiende se le pregunta a quien lo escribio).
 import type { MensajeChat } from "./importar-chat";
+import { partirPorPausas, problemas, type Estado } from "../core/rendimiento";
 
 export type Motivo = "clima" | "rotura" | "mantenimiento" | "cambio_mallas" | "falta_personal" | "otro";
 export type Fila =
@@ -11,7 +12,9 @@ export type Fila =
   | { tabla: "paradas"; fecha: string; desde: string; hasta: string; motivo: Motivo; nota: string }
   | { tabla: "consumos"; fecha: string; tipo: "gasoil" | "agua"; cantidad: number; unidad: "litros" | "viajes"; nota: string; interno?: string }
   | { tabla: "movimientos"; fecha: string; interno: string; destino: string; cantidad: number }
-  | { tabla: "jornadas"; fecha: string; horas: number };
+  | { tabla: "jornadas"; fecha: string; horas: number }
+  /** Tramo horario (spec horas-reales): de un equipo (interno) o, sin `equipo`, de cada planta elegida al cargar. */
+  | { tabla: "tramos"; fecha: string; equipo?: string; desde: string; hasta: string; estado: Estado; lugar?: string; nota: string };
 /** Planta que nombra el mensaje (si no nombra ninguna, la carga reparte entre las elegidas). */
 export type PlantaDicha = "PA07" | "PA04";
 /** Lo que hay que preguntarle al autor de un mensaje: dia y hora de publicacion (Mendoza) y el texto, para encontrarlo. */
@@ -212,6 +215,16 @@ function horario(lineas: string[], fecha: string): Parte {
   let abierta: { desde: string; motivo: Motivo; nota: string } | null = null;
   let inicio: number | null = null;
   const cerrar = (hasta: string) => { if (abierta) filas.push({ tabla: "paradas", fecha, ...abierta, hasta }); abierta = null; };
+  // Tramos: la planta (sin equipo) y la trituradora, que sigue a la planta hasta que se rompe (spec horas-reales).
+  type Abierto = { desde: string; estado: Estado; lugar?: string; nota: string };
+  const actual = new Map<string | undefined, Abierto>();
+  let trituradora: "no" | "sigue" | "parada" = "no";
+  const pasar = (equipo: string | undefined, hora: string, nuevo: Abierto | null) => {
+    const a = actual.get(equipo);
+    if (a && nuevo && a.estado === nuevo.estado && a.lugar === nuevo.lugar) return;
+    if (a && a.desde !== hora) filas.push({ tabla: "tramos", fecha, ...(equipo ? { equipo } : {}), ...a, hasta: hora });
+    if (nuevo) actual.set(equipo, { ...nuevo, desde: hora }); else actual.delete(equipo);
+  };
   for (const linea of lineas.slice(1)) {
     const h = HORA.exec(linea);
     if (!h) { if (linea.trim()) avisos.push(`${corta(fecha)} horario: línea sin hora, no se carga: "${linea.trim()}"`); continue; }
@@ -223,6 +236,13 @@ function horario(lineas: string[], fecha: string): Parte {
     const litros = /combustible[^(]*\(?\*?(\d+)\s*lts?\b/.exec(t);
     if (litros) filas.push({ tabla: "consumos", fecha, tipo: "gasoil", cantidad: Number(litros[1]), unidad: "litros", nota: "generador" });
     const e = estado(t);
+    const tr = tramoDe(t, e, h[4].trim());
+    if (tr?.trituradora) { trituradora = "parada"; pasar(TRITURADORA, hora, tr.tramo); }
+    else if (tr || e?.tipo === "fin") {
+      if (e?.tipo === "produce" && /triturad/.test(t) && trituradora === "no") trituradora = "sigue";
+      pasar(undefined, hora, tr?.tramo ?? null);
+      if (trituradora === "sigue" || e?.tipo === "fin") pasar(TRITURADORA, hora, tr?.tramo ?? null);
+    }
     if (!e || (e.tipo === "parada" && abierta?.motivo === e.motivo)) continue;
     cerrar(hora);
     if (e.tipo === "parada") abierta = { desde: hora, motivo: e.motivo!, nota: h[4].trim().slice(0, 140) };
@@ -230,6 +250,62 @@ function horario(lineas: string[], fecha: string): Parte {
   }
   if (abierta) avisos.push(`${corta(fecha)} horario: falta «fin del turno»: la última parada no se carga`);
   return { clave: `horario|${fecha}`, filas, avisos: [], dudas: avisos };
+}
+
+const TRITURADORA = "TRIT-PA04";
+const ESTADO_DE: Record<Motivo, Estado> = { rotura: "rotura", mantenimiento: "mantenimiento", cambio_mallas: "mantenimiento", clima: "parado", falta_personal: "parado", otro: "parado" };
+
+/** Estado del tramo que empieza en este renglon del horario; `trituradora` si lo que para es solo la trituradora. */
+function tramoDe(t: string, e: ReturnType<typeof estado>, texto: string): { tramo: { desde: string; estado: Estado; lugar?: string; nota: string }; trituradora?: boolean } | null {
+  const nota = texto.slice(0, 140);
+  if (!e || e.tipo === "fin") return null;
+  if (e.tipo === "produce") return { tramo: { desde: "", estado: "trabajando", nota } };
+  if (e.tipo === "parada") return { tramo: { desde: "", estado: ESTADO_DE[e.motivo!], nota }, trituradora: /se par[ao] (el |la )?triturad/.test(t) };
+  const pausa = /desayuno|almuerzo/.exec(t)?.[0];
+  if (pausa) return { tramo: { desde: "", estado: "descanso", lugar: pausa, nota } };
+  return { tramo: { desde: "", estado: "mantenimiento", lugar: "revisión", nota } };
+}
+
+/** Renglones «Ex 01: 7.00 a 18.15 (pozo)»: tramos por equipo. Entre parentesis va el lugar o, si es una rotura, el motivo. */
+function horasEquipos(lineas: string[], fecha: string): Parte {
+  const filas: Fila[] = [];
+  const avisos: string[] = [];
+  for (const linea of lineas) {
+    const t = norm(linea).trim();
+    if (!t || /^horas trabajadas/.test(t)) continue;
+    const m = /^([a-z]{1,4}) ?-?(\d{1,3})\b[^:]*:\s*(.*)$/.exec(t);
+    if (!m) { avisos.push(`${corta(fecha)} horas: renglón sin equipo, no se carga: "${linea.trim()}"`); continue; }
+    const equipo = `${m[1].toUpperCase()}-${pad(m[2])}`;
+    const tramos = [...m[3].matchAll(/(\d{1,2})[.:](\d{2}) ?a ?(\d{1,2})[.:](\d{2})\s*(?:\(([^)]*)\))?/g)];
+    if (!tramos.length) {
+      avisos.push(/fuera de servicio/.test(m[3]) ? `${corta(fecha)} horas: ${equipo} fuera de servicio: sin tramo` : `${corta(fecha)} horas: ${equipo} sin horario, no se carga: "${linea.trim()}"`);
+      continue;
+    }
+    for (const x of tramos) {
+      const que = (x[5] ?? "").trim();
+      const estado: Estado = /fuera de servicio|rotura|roto|problema|se romp/.test(que) ? "rotura" : /manten|service|engrase/.test(que) ? "mantenimiento" : "trabajando";
+      filas.push({ tabla: "tramos", fecha, equipo, desde: `${pad(x[1])}:${x[2]}`, hasta: `${pad(x[3])}:${x[4]}`, estado, ...(estado === "trabajando" && que ? { lugar: que } : {}), nota: linea.trim().slice(0, 140) });
+    }
+  }
+  return { clave: `horas|${fecha}`, filas, avisos };
+}
+
+/** Parte los tramos de los equipos por el desayuno y el almuerzo de la planta ese dia, y avisa lo que rompe las reglas. */
+function tramosDelDia(filas: Fila[], avisos: string[]): Fila[] {
+  type T = Extract<Fila, { tabla: "tramos" }>;
+  const todos = filas.filter((f): f is T => f.tabla === "tramos");
+  const out: Fila[] = filas.filter((f) => f.tabla !== "tramos");
+  for (const fecha of [...new Set(todos.map((f) => f.fecha))].sort()) {
+    const planta = todos.filter((f) => f.fecha === fecha && !f.equipo);
+    const equipos = todos.filter((f) => f.fecha === fecha && f.equipo);
+    const pausas = planta.filter((f) => f.estado === "descanso").map((f) => ({ desde: f.desde, hasta: f.hasta, tipo: f.lugar === "almuerzo" ? "almuerzo" as const : "desayuno" as const }));
+    if (!pausas.length && equipos.length) avisos.push(`${corta(fecha)} horas: sin desayuno ni almuerzo informado (falta el parte de horario): los tramos van sin partir`);
+    const partidos = partirPorPausas(equipos.map((f) => ({ ...f, quien: f.equipo! })), pausas).map(({ quien, ...f }): T => ({ ...f, tabla: "tramos", fecha, equipo: quien, nota: f.nota ?? "" }));
+    const jornada = planta.length ? { desde: planta[0].desde, hasta: planta[planta.length - 1].hasta } : { desde: "00:00", hasta: "23:59" };
+    avisos.push(...problemas(partidos.map((f) => ({ ...f, quien: f.equipo! })), jornada).map((x) => `${corta(fecha)} horas: ${x}`));
+    out.push(...planta, ...partidos);
+  }
+  return out;
 }
 
 // La grilla es la parrilla de descarga de las Dibacco: llevar a la grilla es llevar a la zaranda (dueño, 16/12).
@@ -320,7 +396,7 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
     const e = estado(norm(m.texto));
     let partes: Parte[];
     // Horas por equipo («VL 10: 7.00 a 18.30 (pozo)»): actividad, no produccion ni viajes (dueño, 16/12)
-    if (/^horas trabajadas/.test(t) || lineas.filter((l) => HORAS_EQUIPO.test(plano(l))).length >= 2) partes = [{ filas: [], avisos: [] }];
+    if (/^horas trabajadas/.test(t) || lineas.filter((l) => HORAS_EQUIPO.test(plano(l))).length >= 2) partes = [horasEquipos(lineas, fecha)];
     else if (/^produccion planta/.test(t) || horas >= 3) partes = [horario(lineas, fecha)];
     else if (/\bvl ?\d/.test(t) && /viaje/.test(t) && !/palada|batea|\bpal\b/.test(t)) partes = viajes(lineas, fecha);
     else if (lineas.some((l) => /^(produccion|despachos)$/.test(SECCION(plano(l)) ?? ""))) partes = [produccionYDespacho(lineas, fecha)];
@@ -373,6 +449,7 @@ export function proponer(mensajes: MensajeChat[]): Propuesta {
     out.filas.push(...ps[ps.length - 1].p.filas);
   }
   out.filas.push(...sumas.values());
+  out.filas = tramosDelDia(out.filas, out.avisos);
   return out;
 }
 
@@ -391,6 +468,8 @@ export function formatear(p: Propuesta): string {
     fila("Jornada", de("jornadas").map((f) => `${f.horas} h`));
     fila("Paradas", de("paradas").map((f) => `${f.desde}-${f.hasta} ${f.motivo} («${f.nota.slice(0, 60)}»)`));
     fila("Consumos", de("consumos").map((f) => `${f.tipo} ${f.cantidad} ${f.unidad} (${f.nota})`));
+    const tramos = de("tramos");
+    fila("Tramos", [...new Set(tramos.map((f) => f.equipo ?? "planta"))].map((q) => `${q} ${tramos.filter((f) => (f.equipo ?? "planta") === q).map((f) => `${f.desde}-${f.hasta} ${f.estado}${f.lugar ? ` ${f.lugar}` : ""}`).join(", ")}`));
     fila("Viajes", de("movimientos").map((f) => `${f.interno} ${f.destino} ${f.cantidad}`));
     fila("Asistencia (no se guarda)", p.asistencia.filter((a) => a.fecha === dia).map((a) => a.texto));
   }
