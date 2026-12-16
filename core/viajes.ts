@@ -2,7 +2,7 @@ import type { Pregunta } from "./checklist.ts";
 
 // ---------- /viajes: el chofer de volcador informa sus viajes por destino (spec docs/specs/checklist-bot.md) ----------
 
-export const DESTINOS = ["Zaranda", "Acopio", "Destape", "Rechazo", "Desacopio arena lavada", "Grilla"];
+export const DESTINOS = ["Zaranda", "Acopio", "Destape", "Rechazo", "Desacopio arena lavada", "Grilla", "Pozo"];
 export const OTRO_CAMION = "Otro / agregar";
 const VOLVER = "Volver al resumen";
 
