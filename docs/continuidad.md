@@ -466,7 +466,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - `supabase/politicas.sql`: la app puede leer `movimientos` (solo lectura con sesión).
 
 **Qué falta**
-- Visto bueno del dueño a las capturas (DEMO); OK para `npm run configurar base` (aplica el permiso en la base real; sin eso la app real no muestra viajes); respuesta de si «Lavado de arena» va adentro de la Ripiera. Después: merge `--rebase` con checks verdes y limpiar rama/worktree.
+- Visto bueno del dueño a las capturas (DEMO); OK para `npm run configurar base` (aplica el permiso en la base real; sin eso la app real no muestra viajes). Lavado ya va adentro de la Ripiera (dueño 16/12): en el Total sus tn van aparte, sin sumar. Después: merge `--rebase` con checks verdes y limpiar rama/worktree.
 
 **Qué NO rehacer**
-- No volver a partir las tn al sumar el Total (ya están partidas por la migración 0011). No poner viajes a zaranda en Lavado.
+- No volver a partir las tn al sumar el Total (ya están partidas por la migración 0011). No poner viajes a zaranda en Lavado. No sumar las tn del Lavado al Total (doble conteo según el esquema).
