@@ -4,14 +4,17 @@ import type { Planta, ProduccionDia, ResumenDia } from "./consultas";
 // Ripiera Hormiserv = las dos plantas Dibacco juntas (spec docs/specs/ripiera-hormiserv-app.md).
 
 type Num = number | string | null;
-export type ParadaDb = { motivo: string; desde: string; hasta: string; equipo: { interno: string; tipo: string } | null };
+export type ParadaDb = { motivo: string; desde: string; hasta: string; equipo: { interno: string; tipo: string } | null; plantaId?: string };
 export type ViajeDb = { origen: string; destino: string; cantidad: Num };
 export type ConsumoDb = { tipo: string; cantidad: Num; unidad: string };
 /** Lo del día que el resumen de la base no trae: paradas con su equipo, viajes de volcadores y consumos. */
 export type DetalleDia = { paradas: ParadaDb[]; viajes: ViajeDb[]; consumos: ConsumoDb[] };
 
-/** Un botón de lugar: qué plantas suma y qué parte de los viajes sin planta le toca (Total 1, cada Dibacco la mitad, Lavado 0). */
-export type Lugar = { clave: string; nombre: string; plantaIds: string[]; parteViajes: number };
+/**
+ * Un botón de lugar: qué plantas suma y qué parte de los viajes sin planta le toca (Total 1, cada Dibacco la mitad, Lavado 0).
+ * `anexas`: plantas del proceso (Lavado) que el Total muestra aparte sin sumar sus tn (su arena sale de las zarandas).
+ */
+export type Lugar = { clave: string; nombre: string; plantaIds: string[]; parteViajes: number; anexas: { id: string; nombre: string }[] };
 /** Botón de arriba; `lugares[0]` es el que se abre al elegirlo. */
 export type GrupoLugar = { clave: string; nombre: string; lugares: Lugar[] };
 
@@ -22,6 +25,7 @@ export type VistaDia = ResumenDia & {
   viajes_camion: { interno: string; viajes: number }[];
   agua_viajes: number;
   gasoil_litros: number;
+  anexas_tn: { nombre: string; tn: number }[];
 };
 
 export const RIPIERA = "RIPIERA HORMISERV";
@@ -32,20 +36,18 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function agruparPlantas(plantas: Planta[]): GrupoLugar[] {
   const dibacco = plantas.filter((p) => esDibacco(p.nombre)).sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const grupos: GrupoLugar[] = [];
-  if (dibacco.length > 0) {
-    grupos.push({
-      clave: "ripiera", nombre: RIPIERA,
-      lugares: [
-        { clave: "ripiera", nombre: "Total", plantaIds: dibacco.map((p) => p.id), parteViajes: 1 },
-        ...dibacco.map((p) => ({ clave: p.id, nombre: p.nombre, plantaIds: [p.id], parteViajes: 1 / dibacco.length })),
-      ],
-    });
-  }
-  for (const p of plantas.filter((x) => !esDibacco(x.nombre))) {
-    grupos.push({ clave: p.id, nombre: p.nombre, lugares: [{ clave: p.id, nombre: p.nombre, plantaIds: [p.id], parteViajes: 0 }] });
-  }
-  return grupos;
+  const otras = plantas.filter((p) => !esDibacco(p.nombre));
+  const sola = (p: Planta, parteViajes: number): Lugar => ({ clave: p.id, nombre: p.nombre, plantaIds: [p.id], parteViajes, anexas: [] });
+  if (dibacco.length === 0) return otras.map((p) => ({ clave: p.id, nombre: p.nombre, lugares: [sola(p, 0)] }));
+  // Dueño (16/12): «Lavado de arena, forma parte de un proceso de producción; ver ESQUEMA»: va adentro de la Ripiera.
+  return [{
+    clave: "ripiera", nombre: RIPIERA,
+    lugares: [
+      { clave: "ripiera", nombre: "Total", plantaIds: dibacco.map((p) => p.id), parteViajes: 1, anexas: otras.map(({ id, nombre }) => ({ id, nombre })) },
+      ...dibacco.map((p) => sola(p, 1 / dibacco.length)),
+      ...otras.map((p) => sola(p, 0)),
+    ],
+  }];
 }
 
 /** Sin equipo, o con un equipo de tipo PLANTA…, para la planta entera; otro equipo (trituradora, tornillo) para solo ese equipo. */
@@ -59,9 +61,16 @@ function agrupar<T>(xs: T[], clave: (x: T) => string): Map<string, T[]> {
 }
 
 /** Junta los resúmenes de las plantas elegidas con el detalle del día. Las tn ya vienen partidas en la base: se suman. */
-export function armarVistaDia(resumenes: ResumenDia[], detalle: DetalleDia, parteViajes: number): VistaDia {
-  const dePlanta = detalle.paradas.filter(esParadaDePlanta);
-  const deEquipo = detalle.paradas.filter((p) => !esParadaDePlanta(p));
+export function armarVistaDia(
+  resumenes: ResumenDia[], detalle: DetalleDia, parteViajes: number, anexas: { id: string; nombre: string; resumen: ResumenDia }[] = [],
+): VistaDia {
+  // Una parada de una planta anexa (Lavado) en el Total es como la de un equipo: las zarandas siguieron.
+  const paradas = detalle.paradas.map((p) => {
+    const a = anexas.find((x) => x.id === p.plantaId);
+    return a ? { ...p, equipo: { interno: a.nombre, tipo: "ANEXA" } } : p;
+  });
+  const dePlanta = paradas.filter(esParadaDePlanta);
+  const deEquipo = paradas.filter((p) => !esParadaDePlanta(p));
   const jornada = Math.max(0, ...resumenes.map((r) => r.horas_jornada));
   const parada = Math.min(horas(dePlanta), jornada);
   const tn = resumenes.reduce((s, r) => s + num(r.tn_producidas), 0);
@@ -74,7 +83,9 @@ export function armarVistaDia(resumenes: ResumenDia[], detalle: DetalleDia, part
   const viajes_camion = enTotal ? [...agrupar(viajes, (v) => v.origen)].map(([interno, vs]) => ({ interno, viajes: suma(vs) })).sort((a, b) => a.interno.localeCompare(b.interno)) : [];
   const consumo = (tipo: string) => detalle.consumos.filter((c) => norm(c.tipo) === tipo).reduce((s, c) => s + num(c.cantidad), 0);
 
-  const trabajo = tn > 0 || detalle.paradas.length > 0 || zaranda > 0 || resumenes.some((r) => r.horas_produccion > 0);
+  const stock = [...resumenes, ...anexas.map((a) => a.resumen)].flatMap((r) => r.stock)
+    .filter((x, i, todo) => todo.findIndex((y) => norm(y.material) === norm(x.material)) === i);
+  const trabajo = tn > 0 || dePlanta.length + deEquipo.length > 0 || zaranda > 0 || resumenes.some((r) => r.horas_produccion > 0);
   return {
     horas_jornada: jornada,
     horas_parada: parada,
@@ -83,10 +94,11 @@ export function armarVistaDia(resumenes: ResumenDia[], detalle: DetalleDia, part
     paradas_equipo: [...agrupar(deEquipo, (p) => `${p.equipo!.interno}|${p.motivo}`)].map(([, ps]) => ({ equipo: ps[0].equipo!.interno, motivo: ps[0].motivo, horas: horas(ps) })),
     tn_producidas: tn,
     tn_previstas: resumenes.reduce((s, r) => s + num(r.tn_previstas), 0),
-    stock: resumenes[0]?.stock ?? [],
+    stock,
     roturas_abiertas: resumenes[0]?.roturas_abiertas ?? [],
     viajes_zaranda: zaranda, viajes_otros, viajes_camion,
     agua_viajes: consumo("agua"), gasoil_litros: consumo("gasoil"),
+    anexas_tn: anexas.map((a) => ({ nombre: a.nombre, tn: num(a.resumen.tn_producidas) })),
   };
 }
 

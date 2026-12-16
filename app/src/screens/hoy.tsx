@@ -143,11 +143,12 @@ export function Hoy() {
   const resumen = useCarga(
     async () => {
       if (!lugar) return undefined;
-      const [resumenes, detalle] = await Promise.all([
-        Promise.all(lugar.plantaIds.map((id) => consultas.resumenDia(id, fecha))), consultas.detalleDia(lugar.plantaIds, fecha)]);
-      return armarVistaDia(resumenes, detalle, lugar.parteViajes);
+      const resumir = (ids: string[]) => Promise.all(ids.map((id) => consultas.resumenDia(id, fecha)));
+      const [resumenes, deAnexas, detalle] = await Promise.all([resumir(lugar.plantaIds), resumir(lugar.anexas.map((a) => a.id)),
+        consultas.detalleDia([...lugar.plantaIds, ...lugar.anexas.map((a) => a.id)], fecha)]);
+      return armarVistaDia(resumenes, detalle, lugar.parteViajes, lugar.anexas.map((a, i) => ({ ...a, resumen: deAnexas[i] })));
     },
-    [lugar?.clave, lugar?.plantaIds, fecha],
+    [lugar?.clave, lugar?.plantaIds, lugar?.anexas, fecha],
   );
   const r = resumen.datos;
   const clima = useClima(coords.lat, coords.lon);
@@ -191,6 +192,7 @@ export function Hoy() {
       ayuda="Una tonelada (tn) pesa 1.000 kilos, como un auto chico. Acá se compara lo que se produjo hoy con lo que se había planeado producir."
       explica={r.tn_previstas > 0 ? `Se esperaban ${formatearTn(r.tn_previstas)}. Ya se llegó al ${pct} %.` : 'Todavía no hay una meta cargada para hoy.'}>
       <CifraGrande tn={r.tn_producidas} compu={compu} />
+      {r.anexas_tn.map((a) => <Linea key={a.nombre}>{a.nombre}: {formatearTn(a.tn)} (sale de la arena de las zarandas; no se suma)</Linea>)}
       {r.viajes_zaranda > 0 ? (
         <Linea fuerte>Entraron a la zaranda: {formatearViajes(r.viajes_zaranda)}{lugar && lugar.parteViajes < 1 ? ' (la mitad de la Ripiera)' : ''}</Linea>
       ) : null}

@@ -55,7 +55,8 @@ export const consultasDemo: Consultas = {
     const dibacco = plantaIds.some((id) => id !== "demo-lavado");
     return {
       paradas: [
-        ...(dibacco ? [{ motivo: "clima", desde: h("07:00"), hasta: h("10:00"), equipo: null }] : []),
+        ...(dibacco ? [{ motivo: "clima", desde: h("07:00"), hasta: h("10:00"), equipo: null, plantaId: plantaIds[0] }] : []),
+        ...(plantaIds.includes("demo-lavado") ? [{ motivo: "mantenimiento", desde: h("13:00"), hasta: h("14:30"), equipo: null, plantaId: "demo-lavado" }] : []),
         ...(plantaIds.includes("demo-pa04") ? [{ motivo: "rotura", desde: h("15:45"), hasta: h("19:00"), equipo: { interno: "TRIT-PA04", tipo: "TRITURADORA" } }] : []),
       ],
       viajes: [{ origen: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "VL-10", destino: "zaranda", cantidad: 53 }, { origen: "VL-10", destino: "acopio", cantidad: 4 }],
