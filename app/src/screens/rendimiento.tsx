@@ -9,7 +9,7 @@ import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 import { hoy } from '@/lib/consultas';
-import { formatearHoras, moverDia } from '@/lib/formato';
+import { formatearHoras, moverDia, numero } from '@/lib/formato';
 import { armarRendimiento, type FilaRendimiento } from '@/lib/rendimiento';
 import { consultas } from '@/lib/supabase';
 
@@ -67,7 +67,7 @@ function Fila({ f }: { f: FilaRendimiento }) {
       </View>
       {f.indicador ? (
         <Text style={[styles.cuerpo, { color: t.text }]}>
-          <Text style={styles.grande}>{f.indicador.valor ?? 'sin dato'}</Text> {f.indicador.unidad} · {f.indicador.detalle}
+          <Text style={styles.grande}>{f.indicador.valor === null ? 'sin dato' : numero(f.indicador.valor)}</Text> {f.indicador.unidad} · {f.indicador.detalle}
         </Text>
       ) : null}
       {f.horometro ? (

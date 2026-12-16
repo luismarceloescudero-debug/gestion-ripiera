@@ -1,6 +1,6 @@
 // Formatos en español rioplatense (punto de miles, coma decimal), sin depender de Intl (Hermes lo trae incompleto).
 
-const numero = (n: number): string => {
+export const numero = (n: number): string => {
   const [entera, decimal] = n.toFixed(2).replace(/\.?0+$/, "").split(".");
   const miles = entera.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return decimal ? `${miles},${decimal}` : miles;
