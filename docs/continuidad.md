@@ -526,6 +526,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 
 **Qué falta**
 - Visto bueno del dueño al PR 39 → `gh pr merge 39 --rebase`, borrar rama y worktree, plan a «Estado: hecho», revisar el 15/12 real en la app publicada.
+- Estado de la base (16/12, confirmado por la sesión de /deshacer): las migraciones 0015, 0016 (tramos) y 0017 ya están aplicadas en la base real y el bot ya está redesplegado; nada espera OK de migración.
 - Confirmar supuestos: pausas iguales para todos los equipos, revisión del arranque = mantenimiento, paladas repartidas por horas.
 - Intervalos de service por equipo (no están en la base).
 
