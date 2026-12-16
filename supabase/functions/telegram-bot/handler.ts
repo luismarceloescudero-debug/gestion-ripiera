@@ -6,6 +6,7 @@ import { asignarAdmin, esAdmin } from "./admin.ts";
 import { abrirEditar, pasoEditar, type EstadoEditar } from "./editar.ts";
 import { textoDeFecha } from "./requerimiento.ts";
 import { guardarViajes } from "./guardar.ts";
+import { deshacerCarga, ultimaCarga } from "./deshacer.ts";
 import { inicialViajes, pasoViajes, preguntaViajes, totalViajes, type SesionViajes } from "../../../core/viajes.ts";
 import { parsearPlanilla, MAX_BYTES } from "../../../core/importar.ts";
 import { aplicarPlan, armarPlan, textoVistaPrevia, type Plan } from "./importar.ts";
@@ -47,6 +48,7 @@ type Sesion = EstadoJornada | Marco & (
   | { modo: "viajes"; viajes: SesionViajes }
   | { modo: "editar"; editar: EstadoEditar }
   | { modo: "importar"; plan: Plan }
+  | { modo: "deshacer"; cargaId: string; resumen: string }
 );
 
 export { describir } from "./jornada-pasos.ts";
@@ -159,13 +161,21 @@ async function continuar(s: Sesion, texto: string, personaId: string, chatId: nu
       if (estado.paso === "fin") {
         if (!estado.camion || estado.viajes.length === 0) { await sesion.cerrar(); await enviar(chatId, "No cargaste ningún viaje, así que no guardé nada."); return; }
         // Primero se guarda: si falla, la sesion sigue abierta y el SÍ se puede repetir.
-        const g = await guardarViajes(db, { fecha: s.fecha, camion: estado.camion, viajes: estado.viajes });
+        const g = await guardarViajes(db, { fecha: s.fecha, camion: estado.camion, viajes: estado.viajes, personaId });
         await sesion.cerrar();
         await enviar(chatId, `Guardado: ${totalViajes(estado)} viajes de ${estado.camion} el ${s.fecha}.${g.reemplazados ? ` (${g.reemplazados} viaje(s) con el mismo origen y destino ya estaban cargados hoy: quedó la cantidad nueva.)` : ""}`);
         return;
       }
       await sesion.guardar({ modo: "viajes", viajes: estado, fecha: s.fecha });
       if (pregunta) await enviar(chatId, (estado === s.viajes ? "No entendí esa respuesta. " : "") + pregunta.texto, pregunta.botones.length ? pregunta.botones : undefined);
+      return;
+    }
+    case "deshacer": {
+      if (r === "no") { await sesion.cerrar(); await enviar(chatId, "Dale, no borré nada."); return; }
+      if (r !== "si") { await enviar(chatId, "Tocá SÍ para borrarlo o NO para dejarlo.", [["SÍ", "NO"]]); return; }
+      if (!(await sesion.tomarParaAplicar())) return;
+      const d = await deshacerCarga(db, s.cargaId, personaId);
+      await enviar(chatId, d.ok ? `Borrado: ${d.resumen}.\nSi querés borrar otra carga de hoy, tocá /deshacer de nuevo.` : d.texto);
       return;
     }
     case "flota": {
@@ -320,6 +330,12 @@ const COMANDOS: Record<NombreComando, (p: Pedido) => Promise<void>> = {
     await sesion.guardar({ modo: "viajes", viajes: s, fecha });
     const p = preguntaViajes(s)!;
     await deps.enviar(chatId, p.texto + SALIR, p.botones);
+  },
+  async deshacer({ personaId, chatId, deps, fecha, sesion }) {
+    const c = await ultimaCarga(deps.db, personaId, fecha);
+    if (!c) { await sesion.cerrar(); await deps.enviar(chatId, "No tenés cargas de hoy para deshacer."); return; }
+    await sesion.guardar({ modo: "deshacer", cargaId: c.id, resumen: c.resumen, fecha });
+    await deps.enviar(chatId, `Lo último que guardaste: ${c.resumen}.\n¿Lo borro?` + SALIR, [["SÍ", "NO"]]);
   },
   async jornada({ personaId, chatId, deps, fecha, sesion }) {
     const nombre = (await deps.db.query<{ nombre: string }>("select nombre from personas where id = $1", [personaId])).rows[0]?.nombre;

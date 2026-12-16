@@ -72,7 +72,7 @@ describe("menú de comandos", () => {
 
   it("cada uno ve solo lo que puede usar", () => {
     const m = menusPorAlcance();
-    expect(nombres(m.todos)).toEqual(["cancelar", "chatid", "flota", "jornada", "requerimiento", "start", "viajes"]);
+    expect(nombres(m.todos)).toEqual(["cancelar", "chatid", "deshacer", "flota", "jornada", "requerimiento", "start", "viajes"]);
     expect(nombres(m.adminsDeGrupo)).toEqual([...nombres(m.todos), "asignar", "editar", "quitar"].sort());
     expect(nombres(m.dueño)).toEqual(["start", ...Object.keys(PERMISOS)].sort());
   });
@@ -88,7 +88,7 @@ describe("menú de comandos", () => {
     expect(pedidos.map((p) => p.cuerpo?.scope)).toEqual([
       { type: "default" }, { type: "all_chat_administrators" }, { type: "chat", chat_id: 42 },
     ]);
-    expect((pedidos[2].cuerpo?.commands as unknown[]).length).toBe(12);
+    expect((pedidos[2].cuerpo?.commands as unknown[]).length).toBe(13);
   });
 
   it("si Telegram rechaza el menú, el error no muestra el token", async () => {

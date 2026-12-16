@@ -172,7 +172,7 @@ export async function pasoJornada(db: Db, s: EstadoJornada, texto: string, ctx: 
     case "confirmar": {
       if (r === "corregir") return elegirLinea(s);
       if (r !== "si") return { mensajes: [{ texto: "Tocá SÍ para guardar o CORREGIR para cambiar una línea.", botones: SI_CORREGIR }] };
-      const { guardados, omitidos } = await guardarEventos(db, { personaId: ctx.personaId, planta: s.planta, fecha: s.fecha, eventos: s.eventos, horasJornada: s.horas, texto: s.texto });
+      const { guardados, omitidos } = await guardarEventos(db, { personaId: ctx.personaId, planta: s.planta, fecha: s.fecha, eventos: s.eventos, horasJornada: s.horas, texto: s.texto, hoy: ctx.hoy });
       // Si hubo requerimientos, se responde con lo que quedo para cada fecha (viajes por material o el aviso de recetas vacias).
       const fechas = [...new Set(s.eventos.flatMap((e) => (e.tipo === "requerimiento" ? [e.fecha ?? diaSiguiente(s.fecha)] : [])))].filter((f) => f >= s.fecha).sort();
       const calculo = guardados > 0 ? await Promise.all(fechas.map((f) => textoDeFecha(db, f, ctx.hoy))) : [];

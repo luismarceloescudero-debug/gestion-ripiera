@@ -1,5 +1,6 @@
 import type { Db } from "../../../tools/db.ts";
 import { describirRegistro, type RegistroTexto } from "../../../core/flota.ts";
+import { conCarga, type Anotador } from "./deshacer.ts";
 
 // ---------- datos de /flota: consultas y guardado ----------
 
@@ -50,11 +51,24 @@ export async function tiposServiceDe(db: Db, tipoEquipo: string): Promise<string
   return r.rows.filter((x) => norm(x.tipo_equipo) === norm(tipoEquipo)).map((x) => x.nombre).filter((n) => !vistos.has(norm(n)) && vistos.add(norm(n)));
 }
 
-export async function guardarRegistro(db: Db, r: NuevoRegistro): Promise<void> {
-  await db.query(
+async function insertarRegistro(db: Db, r: NuevoRegistro, a: Anotador): Promise<void> {
+  const f = await db.query<{ id: string }>(
     `insert into registros_equipo(equipo_id, fecha, tipo, cantidad, unidad, servicio, km, horas, nota, persona_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
     [r.equipoId, r.fecha, r.tipo, r.cantidad ?? null, r.unidad ?? null, r.servicio ?? null, r.km ?? null, r.horas ?? null, r.nota ?? null, r.personaId]);
+  a.nueva("registros_equipo", f.rows[0].id);
+}
+
+/** Lo que se muestra en /deshacer: «VL-10: ⛽ 200 litros, 16/12». */
+const resumen = async (db: Db, r: NuevoRegistro) => {
+  const interno = (await db.query<{ interno: string }>("select interno from equipos where id = $1", [r.equipoId])).rows[0]?.interno ?? "equipo";
+  return `${interno}: ${describirRegistro(r)}, ${r.fecha.slice(8, 10)}/${r.fecha.slice(5, 7)}`;
+};
+
+/** Cada registro es una carga que se puede deshacer con /deshacer. */
+export async function guardarRegistro(db: Db, r: NuevoRegistro): Promise<void> {
+  const texto = await resumen(db, r);
+  await conCarga(db, (tx, a) => insertarRegistro(tx, r, a), () => ({ personaId: r.personaId, tipo: "flota", resumen: texto, dia: r.fecha }));
 }
 
 /**
@@ -62,12 +76,15 @@ export async function guardarRegistro(db: Db, r: NuevoRegistro): Promise<void> {
  * Igual que /jornada: "operativo" cierra lo que haya abierto; cualquier otro estado cierra lo anterior y abre uno nuevo.
  */
 export async function guardarRotura(db: Db, p: { equipoId: string; fecha: string; estado: EstadoRotura; nota?: string; personaId: string }): Promise<void> {
-  const hacer = async (tx: Db) => {
+  const nota = p.estado === "operativo" ? ["Vuelve a operar", p.nota].filter(Boolean).join(": ") : p.nota;
+  const r: NuevoRegistro = { equipoId: p.equipoId, fecha: p.fecha, tipo: "rotura", nota, personaId: p.personaId };
+  const texto = await resumen(db, r);
+  await conCarga(db, async (tx, a) => {
+    for (const n of (await tx.query<{ id: string }>("select id from novedades_equipo where equipo_id = $1 and cerrada_en is null", [p.equipoId])).rows) await a.antes("novedades_equipo", n.id);
     await tx.query("update novedades_equipo set cerrada_en = now() where equipo_id = $1 and cerrada_en is null", [p.equipoId]);
-    if (p.estado !== "operativo") await tx.query("insert into novedades_equipo(equipo_id, tipo, estado, nota) values ($1,'rotura',$2,$3)", [p.equipoId, p.estado, p.nota ?? null]);
-    const nota = p.estado === "operativo" ? ["Vuelve a operar", p.nota].filter(Boolean).join(": ") : p.nota;
-    await guardarRegistro(tx, { equipoId: p.equipoId, fecha: p.fecha, tipo: "rotura", nota, personaId: p.personaId });
-  };
-  if (db.transaccion) await db.transaccion(hacer);
-  else await hacer(db);
+    if (p.estado !== "operativo") {
+      a.nueva("novedades_equipo", (await tx.query<{ id: string }>("insert into novedades_equipo(equipo_id, tipo, estado, nota) values ($1,'rotura',$2,$3) returning id", [p.equipoId, p.estado, p.nota ?? null])).rows[0].id);
+    }
+    await insertarRegistro(tx, r, a);
+  }, () => ({ personaId: p.personaId, tipo: "flota", resumen: texto, dia: r.fecha }));
 }
