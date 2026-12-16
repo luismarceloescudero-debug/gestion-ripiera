@@ -55,6 +55,13 @@ describe("politicas de acceso", () => {
     expect((await como(db, "authenticated", "select count(*)::int n from etiquetas")).rows[0].n).toBe(1);
     await expect(como(db, "authenticated", "delete from etiquetas")).rejects.toThrow(/permission denied/);
   });
+  it("los conjuntos se leen con sesion, no sin ella, y no se escriben desde la app", async () => {
+    const db = await conPoliticas();
+    await expect(como(db, "anon", "select count(*)::int n from conjuntos")).rejects.toThrow(/permission denied/);
+    expect((await como(db, "authenticated", "select count(*)::int n from conjuntos")).rows[0].n).toBe(0);
+    await expect(como(db, "authenticated", "delete from conjuntos")).rejects.toThrow(/permission denied/);
+    await expect(como(db, "authenticated", "select cambiar_conjunto('TR-1','BA-1',null,'2026-12-01')")).rejects.toThrow(/permission denied/);
+  });
   it("las politicas se pueden aplicar dos veces sin error y siguen igual", async () => {
     const db = await conPoliticas();
     await db.exec(readFileSync(join(import.meta.dirname, "..", "..", "supabase", "politicas.sql"), "utf8"));
