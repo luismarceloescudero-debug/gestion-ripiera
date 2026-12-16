@@ -145,7 +145,9 @@ los nombres de las cinco plantas para cargarlas.
 
 ## Orden sugerido
 
-1. CORREGIR que cambia una línea + `/viajes` (las dos causas más grandes de confusión).
+1. CORREGIR que cambia una línea + `/viajes` (las dos causas más grandes de confusión). **Hecho en código el 16/12**
+   (plan `docs/planes/2026-12-16-checklist-viajes.md`); falta redesplegar el bot con el OK del dueño. `/viajes` no da de
+   alta el camión escrito con [Otro / agregar]: solo lo usa como origen del movimiento (el alta «a confirmar» es el punto 2).
 2. [Otro / agregar] y altas, bajas y traslados entre plantas.
 3. Paradas con hora aproximada y «¿Paró otra vez?», fecha confirmada y recordatorio.
 4. `/agua`, `/despacho`, `/combustible`, `/novedad`.

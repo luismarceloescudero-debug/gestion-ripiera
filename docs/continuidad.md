@@ -378,3 +378,38 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 3. Si está de acuerdo: aplicar las migraciones con `npm run configurar base` (aplica 0012 y 0013).
 4. Con su OK, cargar: `npm run chat partes-cargar datos-reales/chat-whatsapp.txt "Dibacco PA07" "Dibacco PA04"`. Repetirlo tiene que dar 0 filas nuevas.
 5. Lo que respondan los autores se corrige después, mensaje por mensaje.
+
+## 16/12/2026 (madrugada) - Checklist del bot, parte 1 (tarea programada 3 de 3): HECHO en código, bot NO redesplegado
+**Qué se hizo** (plan `docs/planes/2026-12-16-checklist-viajes.md`, punto 1 del «Orden sugerido» de `docs/specs/checklist-bot.md`)
+- **CORREGIR cambia una sola línea** (diferencia 2 de `docs/specs/comportamiento-app.md`, resuelta). En el resumen de `/jornada` (y del texto libre), CORREGIR ya no descarta: muestra las líneas numeradas con un botón por línea y [Volver al resumen]. Al elegir una pide el dato nuevo en la misma unidad (cantidad, litros, horario «13:00 a 14:30» o estado del equipo) o [Borrar línea], y vuelve al resumen con SÍ / CORREGIR sin tocar las demás. Código: `supabase/functions/telegram-bot/jornada-pasos.ts`.
+- **`/viajes` para choferes de volcador** (`core/viajes.ts`): camión con botones (internos activos de tipo `CAMIÓN VOLCADOR` de la base) + [Otro / agregar] (escribe el interno; queda `VL-12`, con guion y mayúsculas); destino [Zaranda] [Acopio] [Destape] [Rechazo] [Desacopio arena lavada] [Grilla]; cantidad (número entero) y «¿Otro destino?». El mismo destino dos veces se suma. El bot muestra el total y [SÍ] / [CORREGIR] (CORREGIR: cambiar el camión o la cantidad de un destino; 0 saca la línea).
+- Se guarda en `movimientos` (origen = interno, destino en minúsculas como el chat, cantidad, unidad `viajes`, nota `bot /viajes`). **Si se repite el mismo camión, día y destino no se duplica: queda la cantidad nueva** (decisión de esta tarea: el último parte del chofer manda, así un error se arregla mandándolo de nuevo). `guardarViajes` en `guardar.ts`.
+- `/viajes` sumado al menú de Telegram (`tools/telegram.ts`) y `core/viajes.ts` a la lista del despliegue (`tools/preparar-despliegue.ts`; sin eso el bot desplegado no arrancaba).
+- No hace: dar de alta el camión escrito con [Otro / agregar] (eso es el punto 2 de la spec, «a confirmar»).
+
+**Evidencia**
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Plan | `npm run plan -- revisar docs/planes/2026-12-16-checklist-viajes.md` | OK |
+| Tests nuevos en rojo antes del código | `npx vitest run core/viajes.test.ts .../jornada-pasos.test.ts .../flujo-viajes.test.ts .../flujo.test.ts` | 9 fallas + `core/viajes.test.ts` sin módulo (commit `test:` aparte) |
+| Tests nuevos en verde | mismos archivos | 10 + 13 + 3 + flujo en verde |
+| Todo | `npx vitest run tools supabase core tests` | 628 pasan; 1 falla conocida de fines de línea de `preparar-despliegue` (Windows). Los de `app/` necesitan `app/node_modules` (en la CI sí) |
+| Tipos | `npm run tipos` | sin errores |
+| Topes | `npm run plan -- medir` | 7/8 archivos, 229/300 líneas |
+| CI y merge | `gh pr checks --watch` | ver el PR |
+| Bot en Telegram | — | **sin verificar**: no se redesplegó (espera el OK del dueño) |
+
+**Qué tiene que hacer el dueño a la mañana** (en este orden)
+1. **Dar el OK para redesplegar el bot.** Ojo: el redespliegue lleva también lo de la tarea 1 (Trituradora, sin Tecmaq), así que primero va la migración de esa tarea (paso 1 de la sección «Estructura de la Ripiera»: `npm run configurar base`).
+2. Desde la carpeta del proyecto: `npm run configurar bot` → tiene que decir `Deployed Functions.`
+3. `npm run configurar telegram` → carga el menú; al escribir «/» en Telegram aparece `/viajes — Cargar los viajes del volcador por destino`.
+4. **Probar `/viajes`** en el chat privado con el bot:
+   - Escribí `/viajes` → «¿Con qué camión hiciste los viajes? Tocá el interno.» y botones con los volcadores (VL-…) y [Otro / agregar].
+   - Tocá un volcador → «¿A qué destino fueron los viajes de VL-…?» con 6 botones.
+   - Tocá [Zaranda] → «¿Cuántos viajes a Zaranda? Escribí solo el número.» Escribí `3`.
+   - → «Anotado: 3 viajes a Zaranda. ¿Otro destino?» [SÍ] [NO]. Tocá [SÍ], [Acopio], escribí `2`, tocá [NO].
+   - → «Entendí esto (camión VL-…): • Zaranda: 3 viajes • Acopio: 2 viajes · Total: 5 viajes · ¿Está bien?» [SÍ] [CORREGIR].
+   - Tocá [CORREGIR] → «¿Qué línea querés cambiar?» con [Camión: VL-…] [Zaranda: 3] [Acopio: 2] [Volver al resumen]. Tocá [Zaranda: 3], escribí `4` → el resumen vuelve con Zaranda 4, Acopio 2, Total 6.
+   - Tocá [SÍ] → «Guardado: 6 viajes de VL-… el <fecha>.» Repetilo igual: dice que los destinos ya estaban y **no** se duplican.
+   - Si era una prueba, borrá esas filas desde la app o pedime que las borre (nota `bot /viajes`).
+5. **Probar CORREGIR en `/jornada`:** hacé un parte corto (12 horas, una planta, NO paró, una producción con su cantidad, Listo, Listo, Omitir, NO). En el resumen tocá [CORREGIR] → «¿Qué línea querés cambiar? 1. Producción: …» con botones [1] … [Volver al resumen]. Tocá [1] → «Escribí la cantidad nueva de … (en paladas).» Escribí otro número → vuelve el resumen con el número nuevo y las demás líneas iguales. Tocá [SÍ] → «Guardado: N dato(s).» (Si era prueba, avisame para borrarlo.)
