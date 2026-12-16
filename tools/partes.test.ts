@@ -324,10 +324,10 @@ describe("reglas del dueño para el chat viejo (15/12)", () => {
     expect(r.avisos).toEqual([]);
   });
 
-  it("paladas de «arena» sin decir cuál, o un total que no cierra, van a consultas", () => {
+  it("un total de paladas que no cierra va a consultas (la arena sin aclarar ya es común: dueño, 16/12)", () => {
     const r = chat("20/03/26 20:30 - Tito Test: Planta de lavado..", "41 paladas con arena 05 hasta el almuerzo", "21 paladas arena 07", "Total 61 paladas");
     expect(prod(r)).toEqual([]);
-    expect(r.consultas[0].preguntas.join(" ")).toMatch(/arena/i);
+    expect(r.consultas[0].preguntas.join(" ")).toMatch(/total 61 pero suma 62/i);
   });
 
   it("las paladas con la cargadora siguen sin cargarse (decisión del 09/12)", () => {
