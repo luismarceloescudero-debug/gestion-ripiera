@@ -1,6 +1,7 @@
 # Plan: vista previa en vivo por PR
 
 Modo: cambio
+Estado: hecho (PR 32 y 34; probado con el PR 35 de prueba, cerrado)
 Fecha: 2026-12-16
 
 ## Tarea
