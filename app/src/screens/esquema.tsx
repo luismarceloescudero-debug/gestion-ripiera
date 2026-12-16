@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg';
 
@@ -120,21 +120,19 @@ const centro = (c: Caja) => ({ x: c.x + c.ancho / 2, y: c.y + c.alto / 2 });
 /** Caja que se arrastra con el dedo o el mouse; si casi no se movió, cuenta como un toque. */
 function CajaMovil({ caja, escala, fondo, tinta, marcada, alSoltar, alTocar }: { caja: Caja; escala: number; fondo: string; tinta: string; marcada: boolean; alSoltar: (x: number, y: number) => void; alTocar: () => void }) {
   const [arrastre, setArrastre] = useState({ dx: 0, dy: 0 });
-  const ultimo = useRef({ caja, escala, alSoltar, alTocar });
-  ultimo.current = { caja, escala, alSoltar, alTocar };
+  // Se rearma solo cuando cambian los datos de la caja; durante el arrastre solo cambia `arrastre`, así que no se corta.
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponderCapture: () => true,
     onPanResponderTerminationRequest: () => false,
     onPanResponderMove: (_, g) => setArrastre({ dx: g.dx, dy: g.dy }),
     onPanResponderRelease: (_, g) => {
-      const u = ultimo.current;
       setArrastre({ dx: 0, dy: 0 });
-      if (Math.abs(g.dx) + Math.abs(g.dy) < 6) return u.alTocar();
-      u.alSoltar(u.caja.x + g.dx / u.escala, u.caja.y + g.dy / u.escala);
+      if (Math.abs(g.dx) + Math.abs(g.dy) < 6) return alTocar();
+      alSoltar(caja.x + g.dx / escala, caja.y + g.dy / escala);
     },
     onPanResponderTerminate: () => setArrastre({ dx: 0, dy: 0 }),
-  }), []);
+  }), [caja, escala, alSoltar, alTocar]);
   const letra = Math.max(11, 17 * escala);
   return (
     <View {...pan.panHandlers} accessibilityLabel={caja.nombre}
