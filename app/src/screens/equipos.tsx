@@ -10,16 +10,10 @@ import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 import { consultas } from '@/lib/supabase';
 
-const VISTAS = [
-  { id: 'equipos', texto: 'Equipos' },
-  { id: 'conjuntos', texto: 'Conjuntos' },
-];
+const VISTAS = [{ id: 'equipos', texto: 'Equipos' }, { id: 'conjuntos', texto: 'Conjuntos' }];
 const FILTROS = [
-  { id: 'todos', texto: 'Todos' },
-  { id: 'operativos', texto: 'Solo operativos' },
-  { id: 'problemas', texto: 'Con problemas' },
-  { id: 'San Juan', texto: 'San Juan' },
-  { id: 'Mendoza', texto: 'Mendoza' },
+  { id: 'todos', texto: 'Todos' }, { id: 'operativos', texto: 'Solo operativos' }, { id: 'problemas', texto: 'Con problemas' },
+  { id: 'San Juan', texto: 'San Juan' }, { id: 'Mendoza', texto: 'Mendoza' },
 ];
 
 export function Equipos() {
@@ -27,10 +21,7 @@ export function Equipos() {
   const [vista, setVista] = useState('equipos');
   const [filtro, setFiltro] = useState('todos');
   const lista = useCarga(
-    () => consultas.equipos({
-      soloConProblemas: filtro === 'problemas', soloOperativos: filtro === 'operativos',
-      ubicacion: filtro === 'San Juan' || filtro === 'Mendoza' ? filtro : undefined,
-    }),
+    () => consultas.equipos({ soloConProblemas: filtro === 'problemas', soloOperativos: filtro === 'operativos', ubicacion: filtro === 'San Juan' || filtro === 'Mendoza' ? filtro : undefined }),
     [filtro],
   );
   const conjuntos = useCarga(() => consultas.conjuntos(), []);
