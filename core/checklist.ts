@@ -26,9 +26,9 @@ export type Pregunta = { texto: string; botones: string[][] };
 export const LUGAR = "Ripiera";
 export const PLANTAS = ["Dibacco PA07", "Dibacco PA04", "Lavado de arena"];
 /** Equipos de cada planta para paradas y roturas: boton -> interno en la base. La zaranda va con su planta hasta que el dueño
- * diga si se separa. La trituradora es solo de PA04; los tornillos, solo del lavado. Los demas botones se guardan como texto. */
+ * diga si se separa. La trituradora la usan PA04 y PA07 (dueño, 16/12: se desvia la banda); los tornillos, solo del lavado. Los demas botones se guardan como texto. */
 const EQUIPOS_DE: Record<string, Record<string, string>> = {
-  "Dibacco PA07": { "Planta zaranda DB900": "PA07", Tolva: "Tolva", Cargadora: "Cargadora" },
+  "Dibacco PA07": { "Planta zaranda DB900": "PA07", Trituradora: "TRIT-PA04", Tolva: "Tolva", Cargadora: "Cargadora" },
   "Dibacco PA04": { "Planta zaranda DB600": "PA04", Trituradora: "TRIT-PA04", Tolva: "Tolva", Cargadora: "Cargadora" },
   "Lavado de arena": { "Tornillo 1 (110 m3)": "TORN-1", "Tornillo 2 (110 m3)": "TORN-2", "Tornillo 3 (180 m3)": "TORN-3", "Cinta de lavado": "Cinta de lavado" },
 };
