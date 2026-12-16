@@ -50,8 +50,10 @@ Opciones: `-Real` usa la base real (pide tu usuario y clave; necesita `app\.env`
 ## Cómo funciona (para las sesiones)
 
 - `.github/workflows/pages.yml` arma `main` en la raíz y cada PR abierto en `/pr-N/` (`EXPO_PUBLIC_DEMO=1`), en una sola
-  publicación. Corre con cada push a `main` y cada vez que un PR se abre, cambia o se cierra (`pull_request_target`).
+  publicación. Corre con cada push a `main` y cada vez que termina la CI de un PR (`workflow_run`); la CI corre también
+  al cerrar un PR, sin verificar nada, para que la vista se borre. No se usa `pull_request_target`: GitHub lo bloquea por
+  defecto en repos públicos (lo vimos el 16/12) y no hace falta aflojar esa protección.
 - El código del PR se arma en un trabajo que **solo puede leer** y sin llaves; publicar y comentar van aparte. Los PR
   de forks no se arman. La lógica (filtro, 404, comentario) está en `tools/vista-previa.ts` con sus tests.
-- Cambios al propio `pages.yml` solo cuentan después del merge: `pull_request_target` siempre usa la versión de `main`.
+- Cambios al propio `pages.yml` solo cuentan después del merge: `workflow_run` siempre usa la versión de `main`.
 - Si el armado de un PR falla, su carpeta muestra una página que lo explica y el comentario lo dice; los demás siguen.
