@@ -1,6 +1,7 @@
 # Plan: Ripiera Hormiserv en la app
 
 Modo: cambio
+Estado: hecho
 Fecha: 2026-12-16
 
 ## Tarea
