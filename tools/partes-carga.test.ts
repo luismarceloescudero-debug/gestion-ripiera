@@ -6,7 +6,7 @@ import type { Fila, Propuesta } from "./partes";
 afterAll(cerrarTodas);
 
 // Datos inventados: no salen del chat real.
-const propuesta = (...filas: Fila[]): Propuesta => ({ filas, avisos: [], asistencia: [], sinReconocer: [] });
+const propuesta = (...filas: Fila[]): Propuesta => ({ filas, avisos: [], asistencia: [], sinReconocer: [], consultas: [], charla: 0 });
 const DIA: Fila[] = [
   { tabla: "stock_diario", fecha: "2026-03-10", material: "arena lavada", m3: 410 },
   { tabla: "produccion", fecha: "2026-03-10", material: "ripio 6/25", cantidad: 99 },
@@ -75,6 +75,27 @@ describe("cargarPartes", () => {
     const r = await cargarPartes(db, propuesta({ tabla: "stock_diario", fecha: "2026-03-10", material: "granza fina", m3: 5 }), "Dibacco PA07");
     expect(r.nuevas.stock_diario).toBe(0);
     expect(r.avisos.join("\n")).toMatch(/granza fina/);
+  });
+
+  it("el material crudo existe en la base (paladas sin material del chat viejo)", async () => {
+    const db = await nuevaDb();
+    const r = await cargarPartes(db, propuesta({ tabla: "produccion", fecha: "2026-03-10", material: "crudo", cantidad: 70 }), "Dibacco PA07");
+    expect(r.nuevas.produccion).toBe(1);
+    expect(r.avisos).toEqual([]);
+  });
+
+  it("el agua del regador queda con su camión por el interno; un interno que no está avisa y se carga sin camión", async () => {
+    const db = await nuevaDb();
+    await db.query("insert into equipos(interno, tipo) values ('MX-77', 'camion regador test')");
+    const r = await cargarPartes(db, propuesta(
+      { tabla: "consumos", fecha: "2026-03-10", tipo: "agua", cantidad: 3, unidad: "viajes", nota: "regador VW", interno: "MX-77" },
+      { tabla: "consumos", fecha: "2026-03-10", tipo: "agua", cantidad: 1, unidad: "viajes", nota: "regador Scania", interno: "MX-00" },
+    ), "Dibacco PA07");
+    expect(r.nuevas.consumos).toBe(2);
+    const filas = (await db.query<{ nota: string; interno: string | null }>(
+      "select c.nota, e.interno from consumos c left join equipos e on e.id = c.equipo_id order by c.cantidad desc")).rows;
+    expect(filas).toEqual([{ nota: "regador VW", interno: "MX-77" }, { nota: "regador Scania", interno: null }]);
+    expect(r.avisos.join("\n")).toMatch(/MX-00/);
   });
 
   it("una parada que pasa la medianoche termina al día siguiente", async () => {
