@@ -459,3 +459,14 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Trituradora: la usan PA04 y PA07 (corrección del dueño): aparece en las paradas de las dos con el mismo interno `TRIT-PA04`.
 - Pendiente aparte: que la app muestre los viajes a Zaranda como producción del día 50/50 (lleva capturas y visto bueno); reproceso de arena común no se cuenta como producción (para no contarla dos veces) — confirmar con el dueño.
 - Para que llegue a Telegram: `npm run configurar base` (aplica 0015) y después `npm run configurar bot` y `npm run configurar telegram`, con el OK del dueño.
+
+## 16/12 (tarde) - App: RIPIERA HORMISERV con PA04 y PA07 al 50 % (PR 27, espera visto bueno)
+**Qué se hizo**
+- Hoy e Histórico: botones «RIPIERA HORMISERV» (Total / Dibacco PA04 / Dibacco PA07) y «Lavado de arena» aparte. Total tn = PA04 + PA07 (la base ya guarda la mitad en cada una); viajes a zaranda de `movimientos` totales y 50 % por planta; parada de un equipo que no es tipo PLANTA (trituradora) aparte, sin bajar «Trabajó»; agua y gasoil (en PA07). Lógica en `app/src/lib/ripiera.ts`. Spec `docs/specs/ripiera-hormiserv-app.md`.
+- `supabase/politicas.sql`: la app puede leer `movimientos` (solo lectura con sesión).
+
+**Qué falta**
+- Visto bueno del dueño a las capturas (DEMO); OK para `npm run configurar base` (aplica el permiso en la base real; sin eso la app real no muestra viajes); respuesta de si «Lavado de arena» va adentro de la Ripiera. Después: merge `--rebase` con checks verdes y limpiar rama/worktree.
+
+**Qué NO rehacer**
+- No volver a partir las tn al sumar el Total (ya están partidas por la migración 0011). No poner viajes a zaranda en Lavado.
