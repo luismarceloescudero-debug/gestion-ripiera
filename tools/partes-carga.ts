@@ -122,11 +122,12 @@ export async function cargarPartes(db: Db, p: Propuesta, plantas: string | strin
 
       // Viajes de cada camion: uno por dia, camion y destino.
       for (const f of del("movimientos")) {
-        const ya = (await tx.query("select 1 from movimientos where fecha = $1 and origen = $2 and destino = $3 and unidad = 'viajes'", [fecha, f.origen, f.destino])).rows.length > 0;
+        // El chat dice el camion y el destino, no de donde cargo: origen «sin dato» (dueño, 16/12: Pozo es origen).
+        const ya = (await tx.query("select 1 from movimientos where fecha = $1 and interno = $2 and destino = $3 and unidad = 'viajes'", [fecha, f.interno, f.destino])).rows.length > 0;
         if (ya) { r.yaEstaban.movimientos++; continue; }
         r.nuevas.movimientos++;
         if (escribir) await tx.query(
-          "insert into movimientos(fecha, origen, destino, cantidad, unidad, nota) values ($1, $2, $3, $4, 'viajes', 'parte del chat')", [fecha, f.origen, f.destino, f.cantidad]);
+          "insert into movimientos(fecha, interno, origen, destino, cantidad, unidad, nota) values ($1, $2, 'sin dato', $3, $4, 'viajes', 'parte del chat')", [fecha, f.interno, f.destino, f.cantidad]);
       }
     }
     return r;

@@ -10,7 +10,7 @@ export type Fila =
   | { tabla: "despachos"; fecha: string; material: string; bateas: number; planta?: PlantaDicha }
   | { tabla: "paradas"; fecha: string; desde: string; hasta: string; motivo: Motivo; nota: string }
   | { tabla: "consumos"; fecha: string; tipo: "gasoil" | "agua"; cantidad: number; unidad: "litros" | "viajes"; nota: string; interno?: string }
-  | { tabla: "movimientos"; fecha: string; origen: string; destino: string; cantidad: number }
+  | { tabla: "movimientos"; fecha: string; interno: string; destino: string; cantidad: number }
   | { tabla: "jornadas"; fecha: string; horas: number };
 /** Planta que nombra el mensaje (si no nombra ninguna, la carga reparte entre las elegidas). */
 export type PlantaDicha = "PA07" | "PA04";
@@ -232,8 +232,9 @@ function horario(lineas: string[], fecha: string): Parte {
   return { clave: `horario|${fecha}`, filas, avisos: [], dudas: avisos };
 }
 
-const DESTINOS = ["desacopio arena lavada", "zaranda", "grilla", "acopio", "destape", "rechazo", "arena lavada", "agua", "pozo"];
-const TOKEN = /(\d+)( ?viajes?| ?paladas?)?|(desacopio (?:de )?(?:arena|a) lavada)|(zaranda|saranda)|(grilla)|(acopio(?: crudo)?|\ba crudo\b)|(destape)|(rechazo)|((?:arena|\ba) lavada)|(agua)|(pozo)/g;
+// La grilla es la parrilla de descarga de las Dibacco: llevar a la grilla es llevar a la zaranda (dueño, 16/12).
+const DESTINOS = ["desacopio arena lavada", "zaranda", "zaranda", "acopio", "destape", "rechazo", "arena lavada", "agua"];
+const TOKEN = /(\d+)( ?viajes?| ?paladas?)?|(desacopio (?:de )?(?:arena|a) lavada)|(zaranda|saranda)|(grilla)|(acopio(?: crudo)?|\ba crudo\b)|(destape)|(rechazo)|((?:arena|\ba) lavada)|(agua)/g;
 const interno = (n: string) => `VL-${pad(n)}`;
 
 /** Viajes por camion: «25 viajes saranda», «ZARANDA 34 viajes», «Acopio 4» o el destino en una linea y los viajes en la siguiente. */
@@ -249,6 +250,8 @@ function viajes(lineas: string[], fecha: string): Parte[] {
     const tot = /total (\d+)/.exec(s);
     if (tot) { total = Number(tot[1]); continue; }
     s = s.replace(/\bvl ?-?\d{1,2}\b/g, " ").replace(new RegExp(FECHA.source, "g"), " ");
+    // «pozo» es de donde sale el crudo, no un destino (dueño, 16/12): sin saber adonde fue, se pregunta.
+    if (/\bpozo\b/.test(s) && /\d/.test(s)) { avisos.push(`${corta(fecha)}: "${s.trim()}": el pozo es el origen del crudo: ¿adónde lo llevó? No se carga`); continue; }
     const tokens = [...s.matchAll(TOKEN)].map((t) => (t[1] ? { n: Number(t[1]), paladas: /palada/.test(t[2] ?? "") } : { destino: DESTINOS[t.slice(3).findIndex(Boolean)] }));
     if (tokens.some((t) => "paladas" in t && t.paladas)) { avisos.push(`${corta(fecha)}: "${s}": paladas sueltas, no se cargan`); continue; }
     const numeroPrimero = tokens[0] && "n" in tokens[0];
@@ -268,7 +271,7 @@ function viajes(lineas: string[], fecha: string): Parte[] {
   const partes: Parte[] = [{ filas: agua, avisos: [], dudas: avisos }];
   for (const vl of new Set(pares.filter((p) => p.destino !== "agua").map((p) => p.vl))) {
     if (!vl) { avisos.push(`${corta(fecha)} viajes: no dice qué camión: no se carga`); continue; }
-    const filas = pares.filter((p) => p.vl === vl && p.destino !== "agua").map((p): Fila => ({ tabla: "movimientos", fecha, origen: interno(vl), destino: p.destino, cantidad: p.n }));
+    const filas = pares.filter((p) => p.vl === vl && p.destino !== "agua").map((p): Fila => ({ tabla: "movimientos", fecha, interno: interno(vl), destino: p.destino, cantidad: p.n }));
     partes.push({ clave: `viajes|${fecha}|${interno(vl)}`, filas, avisos: [] });
   }
   return partes;
@@ -388,7 +391,7 @@ export function formatear(p: Propuesta): string {
     fila("Jornada", de("jornadas").map((f) => `${f.horas} h`));
     fila("Paradas", de("paradas").map((f) => `${f.desde}-${f.hasta} ${f.motivo} («${f.nota.slice(0, 60)}»)`));
     fila("Consumos", de("consumos").map((f) => `${f.tipo} ${f.cantidad} ${f.unidad} (${f.nota})`));
-    fila("Viajes", de("movimientos").map((f) => `${f.origen} ${f.destino} ${f.cantidad}`));
+    fila("Viajes", de("movimientos").map((f) => `${f.interno} ${f.destino} ${f.cantidad}`));
     fila("Asistencia (no se guarda)", p.asistencia.filter((a) => a.fecha === dia).map((a) => a.texto));
   }
   const listar = (titulo: string, xs: string[]) => { if (xs.length) out.push("", titulo, ...xs.map((x) => `  - ${x}`)); };
