@@ -34,6 +34,7 @@ export async function configurarWebhook(p: { token: string; url: string; secreto
 export const MENU: Record<"start" | NombreComando, string> = {
   jornada: "Cargar el parte del día",
   flota: "Cargar combustible, aceite, service o rotura de un equipo",
+  viajes: "Cargar los viajes del volcador por destino",
   requerimiento: "Ver el requerimiento de hormigón de hoy y de mañana",
   cancelar: "Dejar lo que estás cargando",
   chatid: "Ver el número de este chat",

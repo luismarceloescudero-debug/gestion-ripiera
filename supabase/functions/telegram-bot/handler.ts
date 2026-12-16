@@ -5,6 +5,8 @@ import { abrirFlota, pasoFlota, type EstadoFlota } from "./flota-pasos.ts";
 import { asignarAdmin, esAdmin } from "./admin.ts";
 import { abrirEditar, pasoEditar, type EstadoEditar } from "./editar.ts";
 import { textoDeFecha } from "./requerimiento.ts";
+import { guardarViajes } from "./guardar.ts";
+import { inicialViajes, pasoViajes, preguntaViajes, totalViajes, type SesionViajes } from "../../../core/viajes.ts";
 import { parsearPlanilla, MAX_BYTES } from "../../../core/importar.ts";
 import { aplicarPlan, armarPlan, textoVistaPrevia, type Plan } from "./importar.ts";
 import { libreta, type Libreta } from "./sesiones.ts";
@@ -42,6 +44,7 @@ export type Deps = {
 type Marco = { fecha: string };
 type Sesion = EstadoJornada | Marco & (
   | { modo: "flota"; flota: EstadoFlota }
+  | { modo: "viajes"; viajes: SesionViajes }
   | { modo: "editar"; editar: EstadoEditar }
   | { modo: "importar"; plan: Plan }
 );
@@ -119,6 +122,8 @@ async function continuar(s: Sesion, texto: string, personaId: string, chatId: nu
     case "planta":
     case "completar":
     case "confirmar":
+    case "corregir":
+    case "corregir_linea":
       return aplicarJornada(await pasoJornada(db, s, texto, { personaId, hoy: fechaHoy(ahora) }), chatId, deps, sesion);
     case "editar": {
       const sal = await pasoEditar(db, s.editar, texto, { personaId, adminChatId: deps.adminChatId });
@@ -147,6 +152,19 @@ async function continuar(s: Sesion, texto: string, personaId: string, chatId: nu
         for (const parte of partes) await enviar(chatId, parte);
       }
       await enviar(chatId, "Borrá la planilla y estos mensajes de este chat cuando termines: tienen datos personales.");
+      return;
+    }
+    case "viajes": {
+      const { estado, pregunta } = pasoViajes(s.viajes, texto);
+      if (estado.paso === "fin") {
+        await sesion.cerrar();
+        if (!estado.camion || estado.viajes.length === 0) { await enviar(chatId, "No cargaste ningún viaje, así que no guardé nada."); return; }
+        const g = await guardarViajes(db, { fecha: s.fecha, camion: estado.camion, viajes: estado.viajes });
+        await enviar(chatId, `Guardado: ${totalViajes(estado)} viajes de ${estado.camion} el ${s.fecha}.${g.reemplazados ? ` (${g.reemplazados} destino(s) ya estaban cargados hoy: quedó la cantidad nueva.)` : ""}`);
+        return;
+      }
+      await sesion.guardar({ modo: "viajes", viajes: estado, fecha: s.fecha });
+      if (pregunta) await enviar(chatId, (estado === s.viajes ? "No entendí esa respuesta. " : "") + pregunta.texto, pregunta.botones.length ? pregunta.botones : undefined);
       return;
     }
     case "flota": {
@@ -294,6 +312,13 @@ const COMANDOS: Record<NombreComando, (p: Pedido) => Promise<void>> = {
     const ini = await abrirFlota(deps.db, fecha);
     await sesion.guardar({ modo: "flota", flota: ini.estado, fecha });
     await deps.enviar(chatId, ini.pregunta.texto + SALIR, ini.pregunta.botones);
+  },
+  async viajes({ chatId, deps, fecha, sesion }) {
+    const camiones = (await deps.db.query<{ interno: string }>("select interno from equipos where activo and tipo = 'CAMIÓN VOLCADOR' order by interno")).rows.map((x) => x.interno);
+    const s = inicialViajes(camiones);
+    await sesion.guardar({ modo: "viajes", viajes: s, fecha });
+    const p = preguntaViajes(s)!;
+    await deps.enviar(chatId, p.texto + SALIR, p.botones);
   },
   async jornada({ personaId, chatId, deps, fecha, sesion }) {
     const nombre = (await deps.db.query<{ nombre: string }>("select nombre from personas where id = $1", [personaId])).rows[0]?.nombre;
