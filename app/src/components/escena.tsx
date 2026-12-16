@@ -3,7 +3,8 @@
  * (stock), camión con la producción y franja de jornada al pie.
  * react-native-svg (ya instalado). ViewBox 390x260, se estira al ancho disponible.
  */
-import { useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import Svg, {
   Circle, Defs, Ellipse, G, LinearGradient,
   Path, Rect, Stop, Text as SvgText, Polygon,
@@ -199,7 +200,10 @@ function Relampago({ visible }: { visible: boolean }) {
 // ── componente principal ─────────────────────────────────────────────────────
 
 export function EscenaCantera({ pilas, produccionTn, franjas, escenario: e, etiqueta, oscuro = false }: Props) {
-  const { width: W } = useWindowDimensions();
+  // Ancho real del lugar (en compu hay menú al costado), no el de la ventana entera.
+  const ventana = useWindowDimensions().width;
+  const [ancho, setAncho] = useState(0);
+  const W = ancho || ventana;
   const h = Math.round(W * 0.62);  // proporción 390:240
   const [cieloArr, cieloAbajo] = e.cielo;
 
@@ -217,6 +221,7 @@ export function EscenaCantera({ pilas, produccionTn, franjas, escenario: e, etiq
   const colorCamion = oscuro ? '#94a3b8' : '#475569';
 
   return (
+    <View onLayout={(ev) => setAncho(Math.round(ev.nativeEvent.layout.width))}>
     <Svg
       width={W}
       height={h}
@@ -316,5 +321,6 @@ export function EscenaCantera({ pilas, produccionTn, franjas, escenario: e, etiq
       {/* borde inferior de la escena */}
       <Rect x={0} y={FRANJA_Y - 1} width={W0} height={1} fill="rgba(255,255,255,0.15)" />
     </Svg>
+    </View>
   );
 }
