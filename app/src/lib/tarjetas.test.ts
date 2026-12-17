@@ -74,3 +74,29 @@ describe("recorrido enlazado: equipo, destino y hora", () => {
     expect(quienEstabaA(tramos, "2026-12-16T12:00:00-03:00").map((x) => x.quien)).toEqual(["Dibacco PA07"]);
   });
 });
+
+import { produccionDeMaterial, registrosDeEquipo } from "./tarjetas";
+
+describe("recorrido de un producto y cargas de un equipo", () => {
+  const prod = [
+    { planta: "Dibacco PA04", material: "Arena Lavada", cantidad: 300, unidad: "tn", tn: 300 },
+    { planta: "Dibacco PA07", material: "arena lavada", cantidad: 250, unidad: "tn", tn: 250 },
+    { planta: "Dibacco PA07", material: "ripio 6/25", cantidad: 90, unidad: "m3", tn: null },
+  ];
+  it("produccionDeMaterial: junta por planta sin importar mayúsculas y da el total", () => {
+    expect(produccionDeMaterial(prod, "arena lavada")).toEqual({
+      total: 550, filas: [{ planta: "Dibacco PA04", cantidad: 300, unidad: "tn" }, { planta: "Dibacco PA07", cantidad: 250, unidad: "tn" }],
+    });
+  });
+  it("material sin producción hoy: vacío, no inventa", () => expect(produccionDeMaterial(prod, "arena comun")).toEqual({ total: 0, filas: [] }));
+
+  it("registrosDeEquipo: solo los del equipo, con texto legible", () => {
+    const regs = [
+      { interno: "VL-10", tipo: "combustible", cantidad: 120, servicio: null, km: null, horas: null },
+      { interno: "VL-10", tipo: "lectura", cantidad: null, servicio: null, km: 85000, horas: null },
+      { interno: "CF-27", tipo: "service", cantidad: null, servicio: "Frenos", km: null, horas: null },
+    ];
+    expect(registrosDeEquipo(regs, "VL-10")).toEqual(["⛽ 120 litros", "📏 85.000 km"]);
+    expect(registrosDeEquipo(regs, "XX")).toEqual([]);
+  });
+});
