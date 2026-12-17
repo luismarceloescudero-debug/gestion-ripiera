@@ -6,7 +6,7 @@ Estado: en curso
 
 ## Tarea
 
-La pestaña Flota pasa a «Infraestructura»: plantas Dibacco PA04 y PA07, tolvas, cintas y bandas, zarandas, trituradora, tornillos de lavado y motores, con valores de referencia editables (marcados «referencia» hasta que el dueño los cambie). Km, horas y service de Flota pasan a la tarjeta de cada equipo.
+La pestaña Flota pasa a Infraestructura (Dibacco, tolvas, cintas, zarandas, trituradora, tornillos, motores) con valores de referencia editables; km y service pasan a Equipos.
 
 ## Carriles
 
