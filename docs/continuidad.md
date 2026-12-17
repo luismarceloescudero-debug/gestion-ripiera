@@ -609,3 +609,9 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 2. Dar el visto bueno al PR 24: https://github.com/luismarceloescudero-debug/gestion-ripiera/pull/24
 3. Confirmar lo dudoso (lista en la continuidad privada).
 4. Dar el OK para aplicar la migración y cargar. La 0014 se aplica desde la carpeta del PR (`../gr-conjuntos`, que se deja a propósito hasta el merge): `npx tsx --env-file=../gestion-ripiera/.env tools/configurar-cli.ts base`; después, desde la carpeta principal, `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24 (`gh pr merge 24 --rebase`) y se borra el worktree.
+
+## 17/12/2026 - Bloque 3 parte A: Equipos en una sola lista (retoma el PR 24)
+**Hecho:** pantalla Equipos = una lista con chips Todos · San Juan · Mendoza · Conjuntos · Operativos (+ Con problemas), agrupada TR+BA, TR+ST, TR+TO, TR, BA, ST, TO, CF, EX, GE, VL, MX, TP, CH, CM, Agua, Otros. «interno + dominio» (MX-63 OXZ911; sin dominio solo el interno). Combustible por equipo (última carga y litros de 30 días, de `registros_equipo`) y checklist del día (6 puntos, guardado en el aparato como el esquema, sin migración). Spec `docs/specs/equipos-una-lista.md`, plan `docs/planes/2026-12-17-equipos-una-lista.md`, lógica en `core/grupos.ts`.
+**Supuestos a confirmar con el dueño:** MX-63 y MX-89 son «Agua (regadores)» (tabla `FUNCION_ACTUAL` en `core/grupos.ts`); las tolvas TO ahora entran a los conjuntos (TR+TO).
+**Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
+**No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
