@@ -63,3 +63,34 @@ día pasado → noche con el clima de ese día; «reducir movimiento» (la escen
 
 ## 8. Qué NO se hace
 No se toca la base, el bot, ni Historia/Esquema (otras sesiones). No se publica la app nueva hasta el visto bueno.
+
+## 9. Ampliación del 17/12/2026 (bloque 1 de `docs/planes/2026-12-17-pedidos-del-dueno.md`): que el clima no falte
+**Problema comprobado:** NASA POWER solo tiene datos hasta el 14/12; 15, 16 y 17 dan −999. Desde el PR 42 la app abre en el
+último día con datos, así que la escena decía siempre «Sin dato del clima de este día todavía».
+
+**Qué se agrega**
+1. **Base propia** (migración `0019_clima.sql`): `clima_horas` (una fila por hora: temperatura, lluvia, viento, símbolo) y
+   `clima_diario` (fecha, máx, mín, lluvia mm, viento máx, nublado, horas con dato, fuente). La función SQL
+   `resumir_clima_dia(fecha)` arma el resumen del día desde las horas (mínimo 6 horas; si no, no guarda nada). La app solo lee.
+2. **Tarea cada hora** (función `clima-diario` + cron de Supabase): pide a MET Norway (solo latitud y longitud de la Ripiera,
+   −33.04, −68.88) y guarda la hora en curso; después actualiza el resumen del día. MET no da historia, por eso se guarda hora por hora.
+3. **Día pasado, en este orden:** `clima_diario` → NASA POWER → «sin dato».
+4. **Botón «📍 clima donde estoy»**: pide la ubicación del celular (`navigator.geolocation`, sin librerías nuevas) y muestra
+   un momento el clima de ahí en una tarjeta aparte; la escena sigue con la ubicación fija de la planta. Sin permiso, sin
+   ubicación (web sin GPS) o con error: aviso corto y no se rompe nada. La ubicación no se guarda ni se manda a la base.
+5. **Tocar la escena** abre el detalle **por hora** del día elegido (temperatura, lluvia, viento): horas guardadas + pronóstico de MET.
+
+**Criterio de éxito (medible)**
+- `tests/db/clima.test.ts`: resumen correcto (máx, mín, suma de lluvia, viento máx, nublado), sin resumen con menos de 6 horas,
+  re-resumir actualiza sin duplicar, la app (rol authenticated) lee y no puede escribir.
+- `supabase/functions/clima-diario/met.test.ts`: la hora en curso sale de la respuesta de MET; respuesta rota → sin fila.
+- `app/src/lib/clima.test.ts` y `ubicacion.test.ts`: orden guardado → NASA → sin dato; unión de horas guardadas y pronóstico
+  sin repetir; ubicación sin permiso o sin soporte → `undefined`.
+- Tipos sin errores, suite completa en verde, CI en verde, capturas (390×844 y 1366×768) sin errores de consola.
+
+**Invariantes:** nada pago ni con clave; a MET solo van latitud y longitud de la planta (la ubicación del celular se usa
+solo para pedir el clima de ese punto, sin guardarla); el cálculo de producción y jornada no cambia; sin dato → escena neutra.
+**Casos borde:** la hora 21–23 de Mendoza ya es el día siguiente en UTC; hora guardada dos veces → una sola fila; día de
+hoy con pocas horas guardadas → la app usa el clima en vivo, no el resumen; día pasado sin ninguna fuente → «sin dato».
+**Despliegue (solo con OK del dueño):** migración 0019, función y cron. Se deshace con `drop table clima_diario, clima_horas cascade;`,
+`select cron.unschedule('clima-diario');` y borrando la función.
