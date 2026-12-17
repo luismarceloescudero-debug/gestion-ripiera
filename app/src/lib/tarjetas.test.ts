@@ -29,7 +29,7 @@ describe("tramosPorEquipo", () => {
     const r = tramosPorEquipo([t("VL-10", "13:00", "17:00", "trabajando", "zaranda"), t("VL-09", "07:30", "12:00"), t("VL-10", "07:30", "12:00")]);
     expect(r.map((x) => x.quien)).toEqual(["VL-09", "VL-10"]);
     expect(r[1].tramos).toEqual([
-      { horario: "07:30–12:00", estado: "trabajando", lugar: null, horas: 4.5 }, { horario: "13:00–17:00", estado: "trabajando", lugar: "zaranda", horas: 4 },
+      { desde: "2026-12-16T07:30:00-03:00", horario: "07:30–12:00", estado: "trabajando", lugar: null, horas: 4.5 }, { desde: "2026-12-16T13:00:00-03:00", horario: "13:00–17:00", estado: "trabajando", lugar: "zaranda", horas: 4 },
     ]);
   });
   it("filtra por equipos y usa el nombre de la planta si no hay equipo", () => {

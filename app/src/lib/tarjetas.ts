@@ -20,7 +20,7 @@ export function lineasConsumo(items: { equipo: string | null; cantidad: number }
   return items.map((i) => `${i.equipo ?? "Equipo sin informar"}: ${unidad === "litros" ? formatearLitros(i.cantidad) : formatearViajes(i.cantidad)}`);
 }
 
-export type TramoLinea = { horario: string; estado: string; lugar: string | null; horas: number };
+export type TramoLinea = { desde: string; horario: string; estado: string; lugar: string | null; horas: number };
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Argentina/Mendoza" });
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -35,8 +35,38 @@ export function tramosPorEquipo(tramos: TramoDb[], solo?: string[]): { quien: st
   return [...grupos].sort(([a], [b]) => a.localeCompare(b)).map(([quien, ts]) => ({
     quien,
     tramos: ts.sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde)).map((t) => ({
-      horario: `${hhmm(t.desde)}–${hhmm(t.hasta)}`,
+      desde: t.desde, horario: `${hhmm(t.desde)}–${hhmm(t.hasta)}`,
       estado: t.estado, lugar: t.lugar, horas: r2((Date.parse(t.hasta) - Date.parse(t.desde)) / 3600e3),
     })),
   }));
+}
+
+// ── recorrido enlazado: de una tarjeta hasta el último dato, desde un equipo, un destino o una hora ──
+
+const nombreDe = (t: TramoDb) => t.equipo?.interno ?? t.planta?.nombre ?? "?";
+
+/** Todo lo del día de un equipo: viajes (si es camión), gasoil, agua, paradas, rotura abierta y horarios. Sin dato → vacío, nunca inventado. */
+export function resumenDeEquipo(r: VistaDia, tramos: TramoDb[], interno: string) {
+  return {
+    viajes: r.viajes_ruta.filter((v) => v.interno === interno).sort((a, b) => b.viajes - a.viajes),
+    gasoil: r.gasoil_por_equipo.filter((g) => g.equipo === interno).reduce((s, g) => s + g.litros, 0),
+    agua: r.agua_por_equipo.filter((a) => a.equipo === interno).reduce((s, a) => s + a.viajes, 0),
+    paradas: r.paradas_equipo.filter((p) => p.equipo === interno).map(({ motivo, horas }) => ({ motivo, horas })),
+    rotura: r.roturas_abiertas.find((x) => x.equipo === interno) ?? null,
+    tramos: tramosPorEquipo(tramos, [interno])[0]?.tramos ?? [],
+  };
+}
+
+/** Qué camiones fueron a un destino y cuántos viajes. */
+export function rutaDeDestino(r: VistaDia, destino: string) {
+  const filas = r.viajes_ruta.filter((v) => v.destino === destino).map(({ interno, origen, viajes }) => ({ interno, origen, viajes }));
+  return { total: filas.reduce((s, f) => s + f.viajes, 0), filas };
+}
+
+/** Quién hacía qué en un instante (el tramo incluye el desde y no el hasta). */
+export function quienEstabaA(tramos: TramoDb[], instante: string): { quien: string; estado: string; lugar: string | null }[] {
+  const ms = Date.parse(instante);
+  return tramos.filter((t) => Date.parse(t.desde) <= ms && ms < Date.parse(t.hasta))
+    .map((t) => ({ quien: nombreDe(t), estado: t.estado as string, lugar: t.lugar }))
+    .sort((a, b) => a.quien.localeCompare(b.quien));
 }
