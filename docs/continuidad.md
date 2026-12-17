@@ -594,4 +594,12 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests). Recorrido enlazado (pedido del dueño): en el detalle, equipo/planta/destino/hora/material son enlaces que abren un nivel más con zoom (botón ⌂ Inicio y camino de migas; equipo: viajes, consumos, cargas de Flota, paradas y horas; producto: patio ← producción ← camiones ← inicio; consultas nuevas `registrosDelDia` y `produccionDelDia`; `useIr` en `detalle-tarjeta.tsx`, vistas en `detalle-contenido.tsx`).
 **Falta:** visto bueno del dueño con capturas; que el bot guarde el equipo al cargar gasoil (si no, la app dice «Equipo sin informar»).
 **Qué NO rehacer:** no usar `useTono` fuera de una `Tarjeta`; los detalles buscan los horarios con `consultas.rendimiento` solo al abrirse.
+<<<<<<< HEAD
 >>>>>>> 0bc27ef (docs: spec y continuidad del bloque 2 (tarjetas con detalle))
+=======
+
+## 17/12/2026 (noche) - Bloque 2: mapa orbital (PR 50, 2.ª versión)
+**Hecho:** tras ver 4 alternativas (artefacto «Zoom hiperbólico») el dueño eligió la A, más limpia y «hacia adentro». Spec §4 de `tarjetas-con-detalle.md`. `app/src/lib/mapa.ts` (`satelites`, puro y con tests) arma una sola corona de hasta 8 íconos por nivel; `orbita.tsx` la dibuja; `Nodo` en `detalle-contenido.tsx` = órbita + el texto de antes. Recorrido: Producción → plantas, zarandas, trituradora → ⛽ combustible / ⚠️ paradas / 🔧 mantenimiento / 🚛 viajes → equipo → destino → hora… Sin dato no hay ícono.
+**Vistas previas con datos reales:** PR 54 y 55 (workflow + test guardia). El PR 54 se mergeó con la CI pendiente y rompió un test; lo arregló el PR 55. Las vistas piden usuario y clave: para capturas sin clave armar local con `EXPO_PUBLIC_DEMO=1 npx expo export --platform web`.
+**Falta:** visto bueno del dueño con datos reales; check list de equipos (no existe en la base); el bot debería guardar el equipo al cargar gasoil.
+>>>>>>> e61321f (fix: centro claro de la orbita y continuidad del mapa)

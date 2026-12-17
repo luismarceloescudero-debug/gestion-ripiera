@@ -22,7 +22,7 @@ export function Orbita({ icono, etiqueta, sats, onElegir }: { icono: string; eti
     <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)} style={styles.marco}>
       <View style={{ width: lado, height: lado }}>
         <View style={[styles.corona, { width: radio * 2, height: radio * 2, left: lado / 2 - radio, top: lado / 2 - radio, borderColor: c.borde }]} />
-        <View accessibilityLabel={etiqueta} style={[styles.centro, { width: centro, height: centro, left: lado / 2 - centro / 2, top: lado / 2 - centro / 2, backgroundColor: c.texto }]}>
+        <View accessibilityLabel={etiqueta} style={[styles.centro, { width: centro, height: centro, left: lado / 2 - centro / 2, top: lado / 2 - centro / 2, backgroundColor: c.fondo, borderColor: c.texto }]}>
           <Text style={{ fontSize: centro * 0.46 }}>{icono}</Text>
         </View>
         {sats.map((s, i) => {
@@ -50,7 +50,7 @@ export function Orbita({ icono, etiqueta, sats, onElegir }: { icono: string; eti
 const styles = StyleSheet.create({
   marco: { alignItems: 'center', alignSelf: 'stretch', paddingVertical: 4 },
   corona: { position: 'absolute', borderRadius: 999, borderWidth: 1, opacity: 0.5 },
-  centro: { position: 'absolute', borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  centro: { position: 'absolute', borderRadius: 999, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
   sat: { position: 'absolute', alignItems: 'center' },
   toque: { alignItems: 'center', minWidth: 48, minHeight: 48 },
   bola: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
