@@ -16,6 +16,9 @@ describe('pedirUbicacion', () => {
   it('otro error del aparato → motivo "no-disponible"', async () => {
     expect(await pedirUbicacion(geo({ ok: false, codigo: 2 }))).toEqual({ error: 'no-disponible' });
   });
+  it('tardó demasiado (código 3) → motivo "tiempo"', async () => {
+    expect(await pedirUbicacion(geo({ ok: false, codigo: 3 }))).toEqual({ error: 'tiempo' });
+  });
   it('sin geolocalización en el navegador → motivo "sin-soporte"', async () => {
     expect(await pedirUbicacion(undefined)).toEqual({ error: 'sin-soporte' });
   });
