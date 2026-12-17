@@ -578,3 +578,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Aplicado en producción el 17/12 (con OK del dueño):** migración 0019 (`npm run configurar base`), función `clima-diario` desplegada (`--no-verify-jwt`) y cron `clima-diario` (`5 * * * *`) creado con `supabase/cron-clima.sql`; prueba manual de la función: 200 y hora guardada. MET no tiene historia, así que el 16/12 y las horas del 17/12 previas al cron se cargaron una sola vez con Open-Meteo (sin clave, solo lat/long; `fuente` = «Open-Meteo (carga unica)» en el 16/12). Desde ahora cada hora se guarda sola.
 **Falta:** que el dueño mire el 16/12 y el 17/12 en la app publicada tras el merge.
 **Deshacer:** `drop table clima_diario, clima_horas cascade; drop function resumir_clima_dia(date);` + `select cron.unschedule('clima-diario');` + borrar la función.
+
+## 17/12/2026 (tarde) - Clima: carga del pasado y avisos de ubicación (PR 49)
+**Hecho:** el dueño vio «No pude saber dónde estás» en «clima donde estoy»: es el aviso del aparato (ubicación apagada o sin GPS en la compu), no un fallo de la app. El PR 49 separa «tiempo agotado» (20 s) y explica cómo encender la ubicación en Windows y celular. Además se cargó una sola vez, con Open-Meteo (sin clave, solo lat/long), el clima hora por hora del 10/11 al 17/12 en `clima_horas` y `clima_diario` (`fuente` = «Open-Meteo (carga unica)» hasta el 16/12); el 14/12 para atrás ya tiene detalle por hora.
+**Falta:** que el dueño mire la vista previa del PR 49 y diga si se mergea; antes del 10/11 solo hay NASA.
+**No rehacer:** la carga del pasado (ya está; el cron sigue guardando cada hora con MET Norway).
