@@ -583,3 +583,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** el dueño vio «No pude saber dónde estás» en «clima donde estoy»: es el aviso del aparato (ubicación apagada o sin GPS en la compu), no un fallo de la app. El PR 49 separa «tiempo agotado» (20 s) y explica cómo encender la ubicación en Windows y celular. Además se cargó una sola vez, con Open-Meteo (sin clave, solo lat/long), el clima hora por hora del 10/11 al 17/12 en `clima_horas` y `clima_diario` (`fuente` = «Open-Meteo (carga unica)» hasta el 16/12); el 14/12 para atrás ya tiene detalle por hora.
 **Falta:** que el dueño mire la vista previa del PR 49 y diga si se mergea; antes del 10/11 solo hay NASA.
 **No rehacer:** la carga del pasado (ya está; el cron sigue guardando cada hora con MET Norway).
+
+## 17/12/2026 - Vistas previas con datos reales
+**Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
+**Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
+**Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
