@@ -7,7 +7,8 @@ type Num = number | string | null;
 export type ParadaDb = { motivo: string; desde: string; hasta: string; equipo: { interno: string; tipo: string } | null; plantaId?: string };
 /** Con la migración 0015 el camión va en `interno` y `origen` es un lugar; antes, el camión era el `origen`. */
 export type ViajeDb = { origen: string; destino: string; cantidad: Num; interno?: string | null };
-export type ConsumoDb = { tipo: string; cantidad: Num; unidad: string };
+/** `equipo`: a quién se le cargó (consumos.equipo_id); null o ausente = nadie lo informó. */
+export type ConsumoDb = { tipo: string; cantidad: Num; unidad: string; equipo?: { interno: string } | { interno: string }[] | null };
 /** Lo del día que el resumen de la base no trae: paradas con su equipo, viajes de volcadores y consumos. */
 export type DetalleDia = { paradas: ParadaDb[]; viajes: ViajeDb[]; consumos: ConsumoDb[] };
 
@@ -24,8 +25,13 @@ export type VistaDia = ResumenDia & {
   viajes_zaranda: number;
   viajes_otros: { destino: string; viajes: number }[];
   viajes_camion: { interno: string; viajes: number }[];
+  /** Camión × lugar de origen × destino (solo en el Total, como viajes_camion). `origen` es null si la base no trae el lugar. */
+  viajes_ruta: { interno: string; origen: string | null; destino: string; viajes: number }[];
   agua_viajes: number;
   gasoil_litros: number;
+  /** Cada consumo con su equipo; `equipo: null` = la base no sabe a quién se le cargó. */
+  gasoil_por_equipo: { equipo: string | null; litros: number }[];
+  agua_por_equipo: { equipo: string | null; viajes: number }[];
   anexas_tn: { nombre: string; tn: number }[];
 };
 
@@ -83,6 +89,14 @@ export function armarVistaDia(
   const viajes_otros = enTotal ? [...agrupar(viajes.filter((v) => v.destino !== "zaranda"), (v) => v.destino)].map(([destino, vs]) => ({ destino, viajes: suma(vs) })) : [];
   const viajes_camion = enTotal ? [...agrupar(viajes, (v) => v.origen)].map(([interno, vs]) => ({ interno, viajes: suma(vs) })).sort((a, b) => a.interno.localeCompare(b.interno)) : [];
   const consumo = (tipo: string) => detalle.consumos.filter((c) => norm(c.tipo) === tipo).reduce((s, c) => s + num(c.cantidad), 0);
+  const equipoDe = (c: ConsumoDb) => (Array.isArray(c.equipo) ? c.equipo[0] : c.equipo)?.interno ?? null;
+  const porEquipo = (tipo: string) => [...agrupar(detalle.consumos.filter((c) => norm(c.tipo) === tipo), (c) => equipoDe(c) ?? "")]
+    .map(([e, cs]) => ({ equipo: e || null, cantidad: cs.reduce((s, c) => s + num(c.cantidad), 0) }))
+    .sort((a, b) => Number(a.equipo === null) - Number(b.equipo === null) || (a.equipo ?? "").localeCompare(b.equipo ?? ""));
+  const rutas = enTotal ? detalle.viajes.map((v) => ({ interno: v.interno ?? v.origen, origen: v.interno ? v.origen : null, destino: norm(v.destino), n: num(v.cantidad) })) : [];
+  const viajes_ruta = [...agrupar(rutas, (v) => `${v.interno}|${v.origen}|${v.destino}`)]
+    .map(([, vs]) => ({ interno: vs[0].interno, origen: vs[0].origen, destino: vs[0].destino, viajes: vs.reduce((s, v) => s + v.n, 0) }))
+    .sort((a, b) => a.interno.localeCompare(b.interno) || a.destino.localeCompare(b.destino));
 
   const stock = [...resumenes, ...anexas.map((a) => a.resumen)].flatMap((r) => r.stock)
     .filter((x, i, todo) => todo.findIndex((y) => norm(y.material) === norm(x.material)) === i);
@@ -97,8 +111,10 @@ export function armarVistaDia(
     tn_previstas: resumenes.reduce((s, r) => s + num(r.tn_previstas), 0),
     stock,
     roturas_abiertas: resumenes[0]?.roturas_abiertas ?? [],
-    viajes_zaranda: zaranda, viajes_otros, viajes_camion,
+    viajes_zaranda: zaranda, viajes_otros, viajes_camion, viajes_ruta,
     agua_viajes: consumo("agua"), gasoil_litros: consumo("gasoil"),
+    gasoil_por_equipo: porEquipo("gasoil").map((x) => ({ equipo: x.equipo, litros: x.cantidad })),
+    agua_por_equipo: porEquipo("agua").map((x) => ({ equipo: x.equipo, viajes: x.cantidad })),
     anexas_tn: anexas.map((a) => ({ nombre: a.nombre, tn: num(a.resumen.tn_producidas) })),
   };
 }
