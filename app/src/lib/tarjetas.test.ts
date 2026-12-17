@@ -38,3 +38,39 @@ describe("tramosPorEquipo", () => {
     expect(tramosPorEquipo(todos).map((x) => x.quien)).toEqual(["Dibacco PA07", "VL-09"]);
   });
 });
+
+import { quienEstabaA, resumenDeEquipo, rutaDeDestino } from "./tarjetas";
+import type { VistaDia } from "./ripiera";
+
+describe("recorrido enlazado: equipo, destino y hora", () => {
+  const tr = (interno: string | null, desde: string, hasta: string, estado = "trabajando", lugar: string | null = null) =>
+    ({ fecha: "2026-12-16", desde: `2026-12-16T${desde}:00-03:00`, hasta: `2026-12-16T${hasta}:00-03:00`, estado: estado as never, lugar, equipo: interno ? { interno, tipo: "X" } : null, planta: interno ? null : { nombre: "Dibacco PA07" } });
+  const vista = {
+    viajes_ruta: [
+      { interno: "VL-09", origen: "pozo", destino: "zaranda", viajes: 35 }, { interno: "VL-09", origen: "pozo", destino: "destape", viajes: 25 },
+      { interno: "VL-10", origen: "pozo", destino: "zaranda", viajes: 40 },
+    ],
+    gasoil_por_equipo: [{ equipo: "VL-09", litros: 90 }, { equipo: null, litros: 10 }], agua_por_equipo: [{ equipo: "MX-63", viajes: 5 }],
+    paradas_equipo: [{ equipo: "VL-09", motivo: "rotura", horas: 2 }], roturas_abiertas: [{ equipo: "VL-09", estado: "en_reparacion", desde: "2026-12-15T08:00:00-03:00" }],
+  } as unknown as VistaDia;
+  const tramos = [tr("VL-09", "07:30", "12:00"), tr("VL-10", "07:30", "12:00", "descanso"), tr(null, "07:00", "19:00")];
+
+  it("resumenDeEquipo junta todo lo del día de ese equipo", () => {
+    const e = resumenDeEquipo(vista, tramos, "VL-09");
+    expect(e.viajes.map((v) => [v.destino, v.viajes])).toEqual([["zaranda", 35], ["destape", 25]]);
+    expect(e).toMatchObject({ gasoil: 90, agua: 0, paradas: [{ motivo: "rotura", horas: 2 }], rotura: { estado: "en_reparacion" } });
+    expect(e.tramos).toHaveLength(1);
+  });
+  it("un equipo sin nada da todo vacío (no inventa)", () => {
+    expect(resumenDeEquipo(vista, tramos, "XX-01")).toMatchObject({ viajes: [], gasoil: 0, agua: 0, paradas: [], rotura: null, tramos: [] });
+  });
+  it("rutaDeDestino: total y camiones que fueron ahí", () => {
+    expect(rutaDeDestino(vista, "zaranda")).toEqual({ total: 75, filas: [{ interno: "VL-09", origen: "pozo", viajes: 35 }, { interno: "VL-10", origen: "pozo", viajes: 40 }] });
+    expect(rutaDeDestino(vista, "nada")).toEqual({ total: 0, filas: [] });
+  });
+  it("quienEstabaA: quién hacía qué en ese instante (hasta exclusivo)", () => {
+    const a = quienEstabaA(tramos, "2026-12-16T08:00:00-03:00");
+    expect(a.map((x) => [x.quien, x.estado])).toEqual([["Dibacco PA07", "trabajando"], ["VL-09", "trabajando"], ["VL-10", "descanso"]]);
+    expect(quienEstabaA(tramos, "2026-12-16T12:00:00-03:00").map((x) => x.quien)).toEqual(["Dibacco PA07"]);
+  });
+});
