@@ -533,3 +533,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Qué NO rehacer**
 - No volver a cargar el 15/12 con `partes-cargar` completo: los tramos ya están, y la parada de la trituradora no va como parada de planta en PA07.
 - Con 10 pestañas, en el celular los rótulos de abajo se cortan (ya pasaba con 9): arreglo aparte si el dueño lo pide.
+
+## 17/12 — El lector entiende el export del iPhone
+- El export nuevo del chat (`[11/17/26, 8:17:09 PM] Autor: texto`, MES primero, entre corchetes, AM/PM) daba 0 filas. `tools/importar-chat.ts` ahora lo lee (tres formatos: Android dia primero, 24 h y iPhone); 2 tests nuevos (12/1 es 1 de diciembre; 12 AM/PM).
+- La simulacion con el export del 17/12 (hasta el 16/12 21:32) propone 677 filas; NO se cargo nada. Carga (`partes-cargar`) solo con OK directo del dueño y revisando duplicados.

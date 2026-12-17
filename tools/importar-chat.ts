@@ -7,6 +7,8 @@ export type MensajeChat = { fecha: Date; autor: string; texto: string; adjunto: 
 const CABECERA = /^\u200e?(\d{1,2})\/(\d{1,2})\/(\d{4}), (\d{1,2}):(\d{2})\s*([ap])\.\s?m\.\s-\s(.*)$/;
 /** Formato corto de otros telefonos: `17/11/26 20:17 - Autor: texto` (año de 2 cifras, reloj de 24 h). */
 const CABECERA_24H = /^‎?(\d{1,2})\/(\d{1,2})\/(\d{2}) (\d{1,2}):(\d{2}) - (.*)$/;
+/** Export de iPhone: `[11/17/26, 8:17:09 PM] Autor: texto` (MES primero, entre corchetes, con segundos y AM/PM; la hora puede traer un espacio fino). */
+const CABECERA_IPHONE = /^[\u200e\u200f]?\[(\d{1,2})\/(\d{1,2})\/(\d{2,4}), (\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp])\.?[Mm]\.?\]\s(?:-\s)?(.*)$/;
 /** Lo que WhatsApp deja en lugar de un mensaje borrado: no es un dato. */
 const ELIMINADO = /^(Se eliminó este mensaje|Eliminaste este mensaje)\.$/;
 const pad = (n: number | string) => String(n).padStart(2, "0");
@@ -26,11 +28,13 @@ function aFecha(d: string, mes: string, a: string, h: string, mi: string, ap: st
 function cabecera(linea: string): string[] | null {
   const c = CABECERA.exec(linea);
   if (c) return c.slice(1);
+  const ip = CABECERA_IPHONE.exec(linea);
+  if (ip) return [ip[2], ip[1], ip[3], ip[4], ip[5], ip[6].toLowerCase(), ip[7]]; // mes y dia vienen al reves: se dan vuelta
   const c24 = CABECERA_24H.exec(linea);
   return c24 ? [...c24.slice(1, 6), "", c24[6]] : null;
 }
 
-/** Lee un chat exportado de WhatsApp (los dos formatos de fecha). Ignora los avisos del sistema, los mensajes eliminados y los vacios, y une las lineas de continuacion. */
+/** Lee un chat exportado de WhatsApp (los tres formatos de fecha: dia primero en Android, 24 h, y mes primero del iPhone). Ignora los avisos del sistema, los mensajes eliminados y los vacios, y une las lineas de continuacion. */
 export function parsearLineas(txt: string): MensajeChat[] {
   const out: MensajeChat[] = [];
   let actual: MensajeChat | null = null;
