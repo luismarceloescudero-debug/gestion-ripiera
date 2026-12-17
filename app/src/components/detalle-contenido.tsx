@@ -148,7 +148,7 @@ export function VistaHora({ instante, r, fecha }: { instante: string } & Datos) 
     <View style={s.bloque}>
       {datos.cargando ? <Vacio>Buscando los horarios…</Vacio> : null}
       {!datos.cargando && gente.length === 0 ? <Vacio>Nadie tenía horario cargado a esa hora.</Vacio> : null}
-      {gente.map((g) => <Fila key={g.quien}><QuienEs quien={g.quien} esPlanta={g.esPlanta} d={{ r, fecha }} />{g.estado}{g.lugar ? ` · ${g.lugar}` : ''}</Fila>)}
+      {gente.map((g) => <Fila key={g.quien}><QuienEs quien={g.quien} esPlanta={g.esPlanta} d={{ r, fecha }} />{' · '}{g.estado}{g.lugar ? ` · ${g.lugar}` : ''}</Fila>)}
     </View>
   );
 }
@@ -176,9 +176,9 @@ export function DetalleProduccion({ r, fecha }: Datos) {
         <Titulo>Por planta</Titulo>
         {plantas.length === 0 ? <Vacio>Sin horarios de planta cargados: no se puede repartir por planta.</Vacio> : null}
         {plantas.map((p) => (
-          <Fila key={p.quien}><QuienEs quien={p.quien} esPlanta d={d} />{p.indicador ? `${p.indicador.detalle} · ${p.indicador.valor ?? '—'} ${p.indicador.unidad}` : 'sin datos'}</Fila>
+          <Fila key={p.quien}><QuienEs quien={p.quien} esPlanta d={d} />{': '}{p.indicador ? `${p.indicador.detalle} · ${p.indicador.valor ?? '—'} ${p.indicador.unidad}` : 'sin datos'}</Fila>
         ))}
-        {r.anexas_tn.map((a) => <Fila key={a.nombre}><QuienEs quien={a.nombre} esPlanta d={d} />{formatearTn(a.tn)} (sale de la arena de las zarandas; no se suma)</Fila>)}
+        {r.anexas_tn.map((a) => <Fila key={a.nombre}><QuienEs quien={a.nombre} esPlanta d={d} />{': '}{formatearTn(a.tn)} (sale de la arena de las zarandas; no se suma)</Fila>)}
       </View>
       <View style={s.bloque}>
         <Titulo>Qué camión llevó a la zaranda</Titulo>
@@ -260,7 +260,7 @@ export function DetalleAtender({ r, fecha }: Datos) {
       <View style={s.bloque}>
         <Titulo>Qué equipo y desde cuándo</Titulo>
         {r.roturas_abiertas.map((e) => (
-          <Fila key={e.equipo} fuerte><QuienEs quien={e.equipo} esPlanta={false} d={d} />{e.estado.replace(/_/g, ' ')}{e.desde ? ` · desde ${new Date(e.desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}` : ''}</Fila>
+          <Fila key={e.equipo} fuerte><QuienEs quien={e.equipo} esPlanta={false} d={d} />{': '}{e.estado.replace(/_/g, ' ')}{e.desde ? ` · desde ${new Date(e.desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}` : ''}</Fila>
         ))}
       </View>
       <Tramos d={d} solo={r.roturas_abiertas.map((e) => e.equipo)} titulo="Por hora de hoy (esos equipos)" />
