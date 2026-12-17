@@ -106,8 +106,11 @@ describe("pages.yml (invariantes de seguridad)", () => {
     expect(armar).toContain("persist-credentials: false");
     expect(armar).not.toContain("secrets.");
   });
-  it("las vistas previas usan datos de ejemplo", () => {
-    expect(armar).toMatch(/EXPO_PUBLIC_DEMO: "1"/);
+  it("las vistas previas usan datos reales solo con la clave publica (usuario y clave + RLS), nunca llaves de servicio", () => {
+    expect(armar).not.toMatch(/EXPO_PUBLIC_DEMO/);
+    expect(armar).toContain("vars.EXPO_PUBLIC_SUPABASE_URL");
+    expect(armar).toContain("vars.EXPO_PUBLIC_SUPABASE_ANON_KEY");
+    expect(armar).not.toMatch(/SERVICE_ROLE|service_role/i);
   });
   it("la lista de PR pasa por el filtro (nada de forks)", () => {
     expect(armar).toContain("node tools/vista-previa.ts lista");
