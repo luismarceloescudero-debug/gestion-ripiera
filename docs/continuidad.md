@@ -542,3 +542,9 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Migración **0018** (`materiales.activo`, `tn_por_m3`, `m3_por_palada`, índice único por nombre normalizado, `tn_de` de 4 parámetros y `resumen_diario` usando esa). **NO aplicada en producción: espera el OK del dueño** (`configurar base`), y después `configurar bot`.
 - Vacío = conversión de siempre (2 m3 por palada, 1,55 tn/m3): los productos actuales no cambian.
 - Pendiente (siguiente paso, aparte): que el lector del chat (`tools/partes.ts`, alias fijos en el código) reconozca un producto nuevo por nombre.
+
+## 17/12 — Hoy abre en el ultimo dia con datos y se cargo el chat nuevo
+- PR 42: Hoy y Rendimiento abren en el ultimo dia con jornada (`ultimoDia`, hook `useDiaInicial`) y no en un hoy vacio. PR 43: el lector entiende el export del iPhone.
+- Con OK directo del dueño (17/12): `partes-cargar` del export `datos-reales/Producción Planta/chat.txt` en las dos Dibacco: 598 filas nuevas (jornadas 12, stock 30, produccion 52, despachos 30, paradas 22, consumos 12, movimientos 20, tramos 420); lo que ya estaba no se toco. Hoy 14/12 = 885 tn, 15/12 = 927 tn, 16/12 = 587 tn por planta. 16 mensajes sin entender quedan como consultas a los autores (no cargados).
+- Con OK directo del dueño (17/12): `npm run configurar base` aplico la **0018** (productos: `activo`, `tn_por_m3`, `m3_por_palada`; las tn de Hoy no cambiaron) y se redesplego el bot (`configurar bot` y `telegram`). Falta que el dueño pruebe «Productos» en `/editar`.
+- Ojo: `partes-cargar` GUARDA; el que simula es `partes <ruta> <plantas>`.
