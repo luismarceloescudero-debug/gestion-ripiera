@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { horasUnidas } from "../../../core/horas";
+import { armarConjuntos, type ConjuntoDb } from "../../../core/conjuntos";
 import {
-  armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
+  aConjunto, armarChat, armarFlota, filtrarEquipos, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
   type MensajeChatDb, type PesadaDb, type Planta, type ProduccionDia, type ProduccionDiaDb, type RecetaDb, type RegistroDb, type RequerimientoDb, type ResumenDia, type RevisarFila,
 } from "./consultas";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
@@ -69,12 +70,24 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
     },
 
     async equipos(filtro) {
-      type Fila = Omit<EquipoFila, "estado"> & { novedades_equipo: { estado: EstadoEquipo; cerrada_en: string | null }[] };
-      let q = db.from("equipos").select("id, interno, tipo, marca, modelo, dominio, ubicacion, novedades_equipo(estado, cerrada_en)").eq("activo", true).order("interno");
-      if (filtro?.ubicacion) q = q.eq("ubicacion", filtro.ubicacion);
-      const filas = dato<Fila[]>(await q, []);
-      const todas = filas.map(({ novedades_equipo, ...e }): EquipoFila => ({ ...e, estado: novedades_equipo.find((n) => n.cerrada_en === null)?.estado ?? "operativo" }));
-      return filtro?.soloConProblemas ? todas.filter((e) => e.estado !== "operativo") : todas;
+      type Novedad = { estado: EstadoEquipo; cerrada_en: string | null; abierta_en: string; nota: string | null };
+      type Fila = Omit<EquipoFila, "estado"> & { activo: boolean; baja_en: string | null; novedades_equipo: Novedad[] };
+      // Los de baja se ven solo si tienen fecha de baja; los inactivos viejos (sin fecha) no, como antes.
+      const filas = dato<Fila[]>(await db.from("equipos")
+        .select("id, interno, tipo, marca, modelo, dominio, ubicacion, ejes, capacidad, activo, baja_en, novedades_equipo(estado, cerrada_en, abierta_en, nota)")
+        .or("activo.eq.true,baja_en.not.is.null").order("interno"), []);
+      const todas = filas.map(({ novedades_equipo, activo, baja_en, ...e }): EquipoFila => {
+        const abierta = novedades_equipo.find((n) => n.cerrada_en === null);
+        if (!activo) return { ...e, estado: "baja", estadoDesde: baja_en, nota: null };
+        return { ...e, estado: abierta?.estado ?? "operativo", estadoDesde: abierta?.abierta_en.slice(0, 10) ?? null, nota: abierta?.nota ?? null };
+      });
+      return filtrarEquipos(todas, filtro);
+    },
+
+    async conjuntos() {
+      const equipos = await this.equipos();
+      const vigentes = dato<ConjuntoDb[]>(await db.from("conjuntos").select("tractor_id, acoplado_id, chofer, desde").is("hasta", null), []);
+      return armarConjuntos(equipos.map(aConjunto), vigentes);
     },
 
     async pesadas(dia) {

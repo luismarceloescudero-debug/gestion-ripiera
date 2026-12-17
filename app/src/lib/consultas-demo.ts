@@ -1,5 +1,6 @@
+import { armarConjuntos } from "../../../core/conjuntos";
 import type { TramoDb } from "./rendimiento";
-import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, type Consultas, type RegistroDb, type EquipoFila, type GuiaDb, type PesadaDb } from "./consultas";
+import { aConjunto, armarChat, armarFlota, armarPesadas, armarRequerimientoDia, filtrarEquipos, hoy, type Consultas, type RegistroDb, type EquipoFila, type GuiaDb, type PesadaDb } from "./consultas";
 
 // Datos de EJEMPLO inventados para ver la app sin base de datos. No son datos reales.
 const PLANTAS = [
@@ -14,7 +15,26 @@ const EQUIPOS: EquipoFila[] = [
   { id: "3", interno: "BA-05", tipo: "BATEA", marca: "GUERRA", modelo: "AG/SR/BSCG", dominio: "AAA111", ubicacion: "Mendoza", estado: "operativo" },
   { id: "4", interno: "BA-14", tipo: "BATEA", marca: "RANDON", modelo: "SR.BA.03", dominio: "BBB222", ubicacion: "Mendoza", estado: "operativo" },
   { id: "5", interno: "GE-03", tipo: "GRUPO ELECTROGENO", marca: null, modelo: null, dominio: null, ubicacion: "San Juan", estado: "operativo" },
+  ...[
+    ["t1", "TR-71", "AA001TR", 2, "operativo"], ["t2", "TR-72", "AA002TR", 3, "operativo"], ["t3", "TR-73", "AA003TR", 3, "fuera_de_servicio", "2026-10-30", "Reparado, falta el pago"],
+    ["t4", "TR-74", "AA004TR", 2, "en_reparacion", "2026-11-14"], ["t5", "TR-75", "AA005TR", 3, "operativo"], ["t6", "TR-76", "AA006TR", 2, "operativo"],
+  ].map(([id, interno, dominio, ejes, estado, desde, nota]): EquipoFila => ({
+    id: String(id), interno: String(interno), tipo: "TRACTOR", marca: null, modelo: null, dominio: String(dominio), ubicacion: "Mendoza",
+    estado: estado as EquipoFila["estado"], ejes: Number(ejes), estadoDesde: desde ? String(desde) : null, nota: nota ? String(nota) : null,
+  })),
+  ...[["b1", "BA-81", "AB081BA", "operativo"], ["b2", "BA-82", "AB082BA", "en_reparacion", "2026-12-10"], ["b3", "BA-83", "AB083BA", "operativo"],
+    ["b4", "BA-84", "AB084BA", "operativo"], ["b5", "BA-85", "AB085BA", "baja", "2026-12-01"], ["s1", "ST-91", "AC091ST", "operativo"]]
+    .map(([id, interno, dominio, estado, desde]): EquipoFila => ({
+      id, interno, tipo: interno.startsWith("ST") ? "SEMI TANQUE" : "BATEA", marca: null, modelo: null, dominio, ubicacion: "Mendoza",
+      estado: estado as EquipoFila["estado"], ejes: interno.startsWith("ST") ? 2 : 3, capacidad: interno.startsWith("ST") ? "30.000 l" : "25 m3",
+      estadoDesde: desde ?? null, nota: null,
+    })),
 ];
+// Conjuntos inventados: completo, incompleto por taller, tractor fuera de servicio, acoplado de baja y semi tanque de agua.
+const CONJUNTOS = [
+  ["t1", "b1", "Juan Perez", "2026-11-20"], ["t2", "b2", "Ana Gomez", "2026-11-02"], ["t3", "b3", "Luis Sosa", "2026-10-01"],
+  ["t5", "b5", "Paz Ruiz", "2026-09-15"], ["t6", "s1", "Juan Perez", "2026-12-01"],
+].map(([tractor_id, acoplado_id, chofer, desde]) => ({ tractor_id, acoplado_id, chofer, desde }));
 
 const PESADAS: PesadaDb[] = [
   { numero: 90001, producto: "RIPIO 06/20", patente: "AAA111", chofer: "Juan Perez", neto_kg: 30780, apertura: "2026-11-17T10:41:00-03:00" },
@@ -83,8 +103,9 @@ export const consultasDemo: Consultas = {
     return [{ motivo: "clima", horas: 18 }, { motivo: "rotura", horas: 9.5 }, { motivo: "cambio_mallas", horas: 6 }, { motivo: "mantenimiento", horas: 4 }];
   },
   async equipos(filtro) {
-    return EQUIPOS.filter((e) => (!filtro?.ubicacion || e.ubicacion === filtro.ubicacion) && (!filtro?.soloConProblemas || e.estado !== "operativo"));
+    return filtrarEquipos(EQUIPOS, filtro);
   },
+  async conjuntos() { return armarConjuntos(EQUIPOS.map(aConjunto), CONJUNTOS); },
   async pesadas() { return armarPesadas(PESADAS, GUIAS); },
   async flota() {
     const hoyFecha = hoy();
