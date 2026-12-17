@@ -9,11 +9,11 @@ const eq = (interno: string, extra: Partial<EquipoConjunto> = {}): EquipoConjunt
 const c = (tractor: string, acoplado: string, chofer: string | null = "Chofer Ejemplo") => ({ tractor_id: tractor, acoplado_id: acoplado, chofer, desde: "2026-12-01" });
 
 describe("clase de equipo", () => {
-  it("TR es tractor; BA y ST son acoplados; tolvas y lo demás quedan afuera", () => {
+  it("TR es tractor; BA, ST y TO (tolva, desde el 17/12) son acoplados; lo demás queda afuera", () => {
     expect(clase("TR-90")).toBe("tractor");
     expect(clase("BA-90")).toBe("acoplado");
     expect(clase("ST-90")).toBe("acoplado");
-    expect(clase("TO-90")).toBeNull();
+    expect(clase("TO-90")).toBe("acoplado");
     expect(clase("PC-950")).toBeNull();
   });
 });
@@ -46,11 +46,11 @@ describe("armarConjuntos", () => {
     expect(v.disponibles.acoplados.map((e) => e.interno)).toEqual(["BA-90"]);
   });
 
-  it("tractor sin acoplado y acoplado sin tractor van a disponibles, ordenados; las tolvas no aparecen", () => {
+  it("tractor sin acoplado y acoplado sin tractor van a disponibles, ordenados; las tolvas ahora entran", () => {
     const v = armarConjuntos([eq("TR-92"), eq("TR-90"), eq("BA-90"), eq("ST-90"), eq("TO-90"), eq("PC-950")], [c("TR-90", "ST-90")]);
     expect(v.conjuntos.map((x) => x.acoplado.interno)).toEqual(["ST-90"]);
     expect(v.disponibles.tractores.map((e) => e.interno)).toEqual(["TR-92"]);
-    expect(v.disponibles.acoplados.map((e) => e.interno)).toEqual(["BA-90"]);
+    expect(v.disponibles.acoplados.map((e) => e.interno)).toEqual(["BA-90", "TO-90"]);
   });
 
   it("ejes sin dato: no se suman", () => {

@@ -1,4 +1,5 @@
 import { armarConjuntos } from "../../../core/conjuntos";
+import { combustiblePorEquipo } from "../../../core/grupos";
 import type { TramoDb } from "./rendimiento";
 import { aConjunto, armarChat, armarFlota, armarPesadas, armarRequerimientoDia, filtrarEquipos, hoy, type Consultas, type RegistroDb, type EquipoFila, type GuiaDb, type PesadaDb } from "./consultas";
 
@@ -106,6 +107,10 @@ export const consultasDemo: Consultas = {
     return filtrarEquipos(EQUIPOS, filtro);
   },
   async conjuntos() { return armarConjuntos(EQUIPOS.map(aConjunto), CONJUNTOS); },
+  async combustible() {
+    const f = hoy();
+    return combustiblePorEquipo([{ equipo_id: EQUIPOS[0].id, fecha: f, tipo: "combustible", cantidad: 120 }, { equipo_id: EQUIPOS[1]?.id ?? "x", fecha: f, tipo: "combustible", cantidad: 60 }], f);
+  },
   async pesadas() { return armarPesadas(PESADAS, GUIAS); },
   async flota() {
     const hoyFecha = hoy();

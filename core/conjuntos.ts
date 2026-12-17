@@ -13,10 +13,10 @@ export type Conjunto = {
 };
 export type VistaConjuntos = { conjuntos: Conjunto[]; disponibles: { tractores: EquipoConjunto[]; acoplados: EquipoConjunto[] } };
 
-/** TR = tractor; BA (batea, aridos) y ST (semi tanque, agua) = acoplado. Las tolvas (TO) quedan fuera de la app. */
+/** TR = tractor; BA (batea, aridos), ST (semi tanque, agua) y TO (tolva de cemento, desde el 17/12) = acoplado. */
 export function clase(interno: string): "tractor" | "acoplado" | null {
   if (/^TR-/i.test(interno)) return "tractor";
-  if (/^(BA|ST)-/i.test(interno)) return "acoplado";
+  if (/^(BA|ST|TO)-/i.test(interno)) return "acoplado";
   return null;
 }
 

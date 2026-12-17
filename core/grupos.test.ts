@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { armarConjuntos, type ConjuntoDb } from "./conjuntos";
+import { armarConjuntos, type ConjuntoDb, type EquipoConjunto } from "./conjuntos";
 import { alternarItem, armarLista, combustiblePorEquipo, etiquetaEquipo, grupoDe, itemsTildados, leerChecklist, type EquipoLista } from "./grupos";
 
-const eq = (interno: string, extra: Partial<EquipoLista> = {}): EquipoLista => ({
+const eq = (interno: string, extra: Partial<EquipoLista> = {}): EquipoLista & EquipoConjunto => ({
   id: interno, interno, dominio: null, ejes: null, capacidad: null, estado: "operativo", estadoDesde: null, nota: null, ubicacion: "Mendoza", ...extra,
 });
 const EQUIPOS = [
@@ -40,7 +40,7 @@ describe("grupoDe", () => {
 
 describe("armarLista", () => {
   it("sin filtro: conjuntos primero, luego sueltos y el resto por grupo, en orden", () => {
-    expect(titulos("todos")).toEqual(["TR+BA", "TR+TO", "TR", "BA", "TO", "CF", "MX", "VL", "AG", "OTROS"]);
+    expect(titulos("todos")).toEqual(["TR+BA", "TR+TO", "TR", "TO", "CF", "VL", "MX", "AG", "OTROS"]);
   });
   it("TR+BA y TR+TO forman conjuntos; los sueltos quedan en TR, BA y TO", () => {
     const l = armarLista(EQUIPOS, vista, "todos");

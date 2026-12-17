@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { horasUnidas } from "../../../core/horas";
 import { armarConjuntos, type ConjuntoDb } from "../../../core/conjuntos";
+import { combustiblePorEquipo } from "../../../core/grupos";
 import {
   aConjunto, armarChat, armarFlota, filtrarEquipos, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
   type MensajeChatDb, type PesadaDb, type Planta, type ProduccionDia, type ProduccionDiaDb, type RecetaDb, type RegistroDb, type RequerimientoDb, type ResumenDia, type RevisarFila,
@@ -88,6 +89,12 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
       const equipos = await this.equipos();
       const vigentes = dato<ConjuntoDb[]>(await db.from("conjuntos").select("tractor_id, acoplado_id, chofer, desde").is("hasta", null), []);
       return armarConjuntos(equipos.map(aConjunto), vigentes);
+    },
+
+    async combustible() {
+      const desde = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      const regs = dato<RegistroDb[]>((await db.from("registros_equipo").select("equipo_id, fecha, tipo, cantidad, creada_en").eq("tipo", "combustible").gte("fecha", desde).limit(1000)) as never, []);
+      return combustiblePorEquipo(regs, hoy());
     },
 
     async pesadas(dia) {

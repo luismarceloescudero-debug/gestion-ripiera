@@ -5,6 +5,7 @@ import type { DetalleDia } from "./ripiera";
 import type { DatosRendimiento } from "./rendimiento";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
 import type { EstadoEquipo, VistaConjuntos } from "../../../core/conjuntos";
+import type { Combustible } from "../../../core/grupos";
 export type { EstadoEquipo, VistaConjuntos };
 
 export type Planta = { id: string; nombre: string };
@@ -57,6 +58,8 @@ export interface Consultas {
   equipos(filtro?: { ubicacion?: string; soloConProblemas?: boolean; soloOperativos?: boolean }): Promise<EquipoFila[]>;
   /** Conjuntos tractor + acoplado vigentes y los equipos disponibles para armar otro. */
   conjuntos(): Promise<VistaConjuntos>;
+  /** Ultima carga de combustible y litros de 30 dias por equipo (id del equipo). */
+  combustible(): Promise<Record<string, Combustible>>;
   pesadas(dia: string): Promise<PesadaFila[]>;
   aRevisar(): Promise<RevisarFila[]>;
   flota(): Promise<FlotaFila[]>;
