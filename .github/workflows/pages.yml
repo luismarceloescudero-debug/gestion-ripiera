@@ -1,5 +1,5 @@
 # Publica la versión web de la app en GitHub Pages (https://<usuario>.github.io/gestion-ripiera/)
-# y una VISTA PREVIA por cada PR abierto en /gestion-ripiera/pr-<N>/ (datos de ejemplo), con el enlace comentado en el PR.
+# y una VISTA PREVIA por cada PR abierto en /gestion-ripiera/pr-<N>/ (con datos reales tras usuario y clave, igual que la raíz), con el enlace comentado en el PR.
 # Corre con cada push a main y cada vez que termina la CI de un PR (al abrirlo, cambiarlo o cerrarlo). Al cerrar un PR
 # se vuelve a armar el sitio sin él, así que su vista desaparece.
 # No corre hasta que el dueño la prenda: variable del repo PAGES_ACTIVO = 1 y Pages con origen "GitHub Actions".
@@ -64,7 +64,9 @@ jobs:
         env:
           REPO: ${{ github.event.repository.name }}
           CORRIDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          EXPO_PUBLIC_DEMO: "1"
+          # Datos reales tras usuario y clave (RLS). La URL y la clave publica ya estan en el sitio de la raiz; no son secretos.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           # Sin GH_TOKEN en este paso: el código de los PR no ve ninguna llave.
           armados=""; fallados=""

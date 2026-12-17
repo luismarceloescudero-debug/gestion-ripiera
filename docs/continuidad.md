@@ -616,7 +616,14 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
 **No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
 
+<<<<<<< HEAD
 ## 17/12/2026 - Bloque 3 parte B: Flota pasa a «Infraestructura»
 **Hecho:** la pestaña Flota ahora es «Infraestructura» (`app/src/screens/infraestructura.tsx`, datos en `core/infraestructura.ts`): Dibacco PA04/PA07, tolvas, cintas y bandas, zarandas, trituradora, tornillos de lavado y motores, con **valores de referencia ya cargados** (marcados «referencia»; lo del esquema del dueño dice «del esquema»: modelos DB600/DB900, mallas 6 y 25, tornillos 110/110/180 m3 por turno). El dueño los corrige en la app (queda «editado»; «Volver a la referencia»). Se guarda **en el aparato**, sin migración (clave `ripiera.infraestructura.v1`). Km, horas y service de la vieja Flota pasaron a la tarjeta de cada equipo en Equipos. Spec `docs/specs/infraestructura.md`.
 **Importante:** los valores de referencia son típicos del rubro, **no están medidos en la Ripiera**.
 **Falta:** el visto bueno del dueño con capturas; si quiere ver lo mismo en celular y compu, tabla nueva con RLS (migración con su OK). Este PR va apilado sobre el de Equipos (parte A).
+=======
+## 17/12/2026 - Vistas previas con datos reales
+**Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
+**Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
+**Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
+>>>>>>> origin/main
