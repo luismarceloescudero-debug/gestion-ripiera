@@ -130,3 +130,45 @@ describe("Histórico", () => {
     expect(zarandaPorDia(filas, 0.5)).toEqual({ "2026-12-15": 34.5 });
   });
 });
+
+describe("armarVistaDia · cada dato con su equipo (bloque 2)", () => {
+  const VIAJES_RUTA = [
+    { origen: "pozo", interno: "VL-09", destino: "Zaranda", cantidad: 35 },
+    { origen: "pozo", interno: "VL-09", destino: "destape", cantidad: 25 },
+    { origen: "pozo", interno: "VL-10", destino: "zaranda", cantidad: "40" },
+    { origen: "pozo", interno: "VL-10", destino: "destape", cantidad: 35 },
+  ];
+
+  it("viajes_ruta: camión × origen × destino, ordenado por camión y destino, sumando repetidos", () => {
+    const v = armarVistaDia([resumen(0)], detalle({ viajes: [...VIAJES_RUTA, { origen: "pozo", interno: "VL-09", destino: "destape", cantidad: 5 }] }), 1);
+    expect(v.viajes_ruta).toEqual([
+      { interno: "VL-09", origen: "pozo", destino: "destape", viajes: 30 }, { interno: "VL-09", origen: "pozo", destino: "zaranda", viajes: 35 },
+      { interno: "VL-10", origen: "pozo", destino: "destape", viajes: 35 }, { interno: "VL-10", origen: "pozo", destino: "zaranda", viajes: 40 },
+    ]);
+  });
+
+  it("sin la columna interno el camión es el origen y el lugar queda en null", () => {
+    expect(armarVistaDia([resumen(0)], detalle({ viajes: VIAJES }), 1).viajes_ruta[0]).toEqual({ interno: "VL-09", origen: null, destino: "zaranda", viajes: 16 });
+  });
+
+  it("en una sola planta (parte de viajes < 1) no hay viajes_ruta, igual que viajes_camion", () => {
+    expect(armarVistaDia([resumen(0)], detalle({ viajes: VIAJES_RUTA }), 0.5).viajes_ruta).toEqual([]);
+  });
+
+  it("gasoil y agua por equipo; sin equipo se dice null (equipo sin informar)", () => {
+    const consumos = [
+      { tipo: "gasoil", cantidad: 120, unidad: "litros", equipo: { interno: "CF-27" } },
+      { tipo: "gasoil", cantidad: "80", unidad: "litros", equipo: null },
+      { tipo: "gasoil", cantidad: 30, unidad: "litros", equipo: [{ interno: "CF-27" }] },
+      { tipo: "agua", cantidad: 5, unidad: "viajes", equipo: { interno: "MX-63" } },
+    ];
+    const v = armarVistaDia([resumen(0)], detalle({ consumos }), 1);
+    expect(v.gasoil_por_equipo).toEqual([{ equipo: "CF-27", litros: 150 }, { equipo: null, litros: 80 }]);
+    expect(v.agua_por_equipo).toEqual([{ equipo: "MX-63", viajes: 5 }]);
+    expect(v).toMatchObject({ gasoil_litros: 230, agua_viajes: 5 });
+  });
+
+  it("consumos sin la clave equipo (datos viejos) quedan como equipo sin informar", () => {
+    expect(armarVistaDia([resumen(0)], detalle({ consumos: CONSUMOS_PA07 }), 0.5).gasoil_por_equipo).toEqual([{ equipo: null, litros: 234 }]);
+  });
+});
