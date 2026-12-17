@@ -47,7 +47,7 @@ Se quiere una **base de datos ordenada** que se alimente con lo que los choferes
 
 - **plantas**: Planta Tecmaq, Planta Dibaco, Planta de lavado de arena (se confirman con el dueño).
 - **equipos**: se importa el Excel (193 filas: interno, tipo, marca, modelo, dominio). Se agregan los equipos de planta que hoy no están (zarandas, trituradores, cintas, tolvas, bombas de agua, grupos electrógenos). Cada uno con su código.
-- **materiales**: arena lavada, arena común, ripio 6/25, 6.38, estabilizado, barro, rechazo. Cada uno con su **unidad** (bateas, paladas, m³, tn) y su **factor a tn** (a cargar por el dueño).
+- **materiales**: arena lavada, arena común, ripio 6/25, 6.38, estabilizado, barro, rechazo. El **6.38 (ripio 6/38) es acopio, no producción** (dueño, 17/12): se despacha y tiene stock, pero el lector no lo carga como producción (queda como consulta) y el bot no lo ofrece en Producción; en la base está dado de baja. Cada uno con su **unidad** (bateas, paladas, m³, tn) y su **factor a tn** (a cargar por el dueño).
 - **jornadas**: un registro por planta y día/turno, con quién informó.
 - **produccion**: material, cantidad, unidad, tn calculadas.
 - **despachos**: bateas y viajes, con chofer y destino.
