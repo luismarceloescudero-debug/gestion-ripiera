@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LUGAR, MATERIALES, PLANTAS, aEventos, inicial, preguntaDe, siguientePaso, type SesionChecklist } from "./checklist";
+import { LUGAR, MATERIALES, PLANTAS, SOLO_ACOPIO, aEventos, inicial, preguntaDe, siguientePaso, type SesionChecklist } from "./checklist";
 
 const responder = (s: SesionChecklist, ...resp: string[]) => resp.reduce((e, r) => siguientePaso(e, r).estado, s);
 const arranque = (...resp: string[]) => responder(inicial("Pepe Test"), "10 horas", "Dibacco PA07", ...resp);
@@ -46,7 +46,7 @@ describe("recorrido del checklist", () => {
 describe("elegir los materiales al principio de cada seccion", () => {
   it("ofrece todos los tipos de arido juntos, mas el boton Listo", () => {
     const p = preguntaDe(arranque("NO"))!;
-    expect(p.botones.flat()).toEqual([...MATERIALES, "Listo"]);
+    expect(p.botones.flat()).toEqual([...MATERIALES.filter((m) => !SOLO_ACOPIO.includes(m)), "Listo"]);
     expect(p.texto).toMatch(/producci/i);
   });
   it("tocar un material lo marca con tilde; tocarlo de nuevo lo saca; el texto lista lo elegido", () => {
@@ -158,5 +158,15 @@ describe("trituradora compartida (dueño, 16/12)", () => {
     expect(aEventos(s)[0]).toMatchObject({ tipo: "parada", equipo: "TRIT-PA04" });
     const lavado = preguntaDe(responder(inicial("Pepe"), "10 horas", "Lavado de arena", "SÍ", "Rotura"))!.botones.flat();
     expect(lavado).not.toContain("Trituradora");
+  });
+});
+
+describe("ripio 6/38 es acopio, no produccion (dueño, 17/12)", () => {
+  it("no se ofrece para produccion, pero si para despacho y stock", () => {
+    expect(preguntaDe(arranque("NO"))!.botones.flat()).not.toContain("6.38");
+    expect(siguientePaso(arranque("NO"), "6.38").estado.seleccion).toEqual([]);
+    const desp = arranque("NO", "Listo");
+    expect(desp.paso).toBe("desp_elegir");
+    expect(preguntaDe(desp)!.botones.flat()).toContain("6.38");
   });
 });

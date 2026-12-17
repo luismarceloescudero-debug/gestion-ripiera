@@ -529,3 +529,24 @@ describe("tramos horarios (horas reales, spec docs/specs/horas-reales.md)", () =
     expect(formatear(chat(...HORAS))).toMatch(/Tramos: .*EX-01 07:00-18:15 trabajando/);
   });
 });
+
+describe("ripio 6/38 es acopio, no produccion (dueño, 17/12)", () => {
+  it("en produccion no se carga y queda como duda; despacho y stock de 6/38 si", () => {
+    const r = chat(
+      "12/03/26 18:40 - Beto Test HSV: JUEVES 12/03/2026.",
+      "   PRODUCCIÓN.",
+      "201 PAL.A.LAVADA.",
+      "  40 RIPIO 6/38.",
+      "   DESPACHO.",
+      "  3 BATEAS RIPIO 6/38.",
+    );
+    expect(r.filas.filter((f) => f.tabla === "produccion").map((f) => f.material)).toEqual(["arena lavada"]);
+    expect(r.filas.some((f) => f.tabla === "despachos" && f.material === "6.38")).toBe(true);
+    expect(JSON.stringify(r.consultas)).toMatch(/6\/38.*acopio/i);
+  });
+  it("paladas sueltas de 6/38 tampoco son produccion", () => {
+    const r = chat("12/03/26 18:40 - Beto Test HSV: 12/03 50 paladas ripio 6/38");
+    expect(r.filas.filter((f) => f.tabla === "produccion")).toEqual([]);
+    expect(JSON.stringify(r.consultas)).toMatch(/6\/38.*acopio/i);
+  });
+});
