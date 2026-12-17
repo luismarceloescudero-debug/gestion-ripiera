@@ -3,6 +3,7 @@ import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/inf
 import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
 import type { DetalleDia } from "./ripiera";
 import type { DatosRendimiento } from "./rendimiento";
+import type { FilaClimaDia, FilaClimaHora } from "./clima";
 
 export type Planta = { id: string; nombre: string };
 export type ResumenDia = {
@@ -62,6 +63,10 @@ export interface Consultas {
   rendimiento(fecha: string): Promise<DatosRendimiento>;
   /** Ultimo dia con jornada cargada (null si no hay ninguno). Las pantallas abren ahi y no en un hoy vacio. */
   ultimoDia(): Promise<string | null>;
+  /** Clima que guardó la base de ese día (null si no hay). */
+  climaDiario(fecha: string): Promise<FilaClimaDia | null>;
+  /** Horas de clima guardadas entre dos instantes (ISO). */
+  climaHoras(desde: string, hasta: string): Promise<FilaClimaHora[]>;
 }
 
 const aNum = (v: Num): number | null => (v === null ? null : Number(v));

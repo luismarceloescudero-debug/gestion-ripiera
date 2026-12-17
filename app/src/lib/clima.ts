@@ -174,6 +174,42 @@ export async function obtenerHistorico(lat: number, lon: number, fecha: string):
   return parsearHistorico(await res.json(), fecha);
 }
 
+
+// ── clima guardado por la base (migración 0019; spec sección 9) ──
+
+/** Fila de `clima_diario` tal como llega de la base (los numeric pueden venir como texto). */
+export type FilaClimaDia = {
+  fecha: string; t_max: number | string; t_min: number | string; lluvia_mm: number | string;
+  viento_max_kmh: number | string; nublado: boolean; horas: number; fuente: string;
+};
+/** Fila de `clima_horas`. */
+export type FilaClimaHora = { hora: string; temperatura: number | string; lluvia_mm: number | string; viento_kmh: number | string; simbolo: string };
+
+/** Clima de un día pasado según lo que guardó la base. */
+export function diaDeFila(f: FilaClimaDia): ClimaDia {
+  const base = { tMax: Math.round(Number(f.t_max)), tMin: Math.round(Number(f.t_min)), lluviaMm: Number(f.lluvia_mm), vientoMaxKmh: Math.round(Number(f.viento_max_kmh)) };
+  return { ...base, condicion: condicionDiaria({ ...base, cubierto: f.nublado }) };
+}
+
+/** Día pasado: primero lo guardado en la base, después NASA POWER, si no hay ninguno «sin dato». */
+export const climaPasado = (guardado: ClimaDia | undefined, nasa: ClimaDia | undefined): ClimaDia | undefined => guardado ?? nasa;
+
+/** Una hora guardada, con la forma del pronóstico. */
+export function horaDeFila(f: FilaClimaHora): PronósticoHora {
+  return {
+    hora: new Date(f.hora), temperatura: Math.round(Number(f.temperatura)), condicion: mapearSimboloACondicion(f.simbolo),
+    lluvia: Number(f.lluvia_mm), viento: Math.round(Number(f.viento_kmh)),
+  };
+}
+
+/** Horas de un día de Mendoza: las guardadas (ya pasaron) y el pronóstico (lo que falta), sin repetir hora y ordenadas. */
+export function unirHorasDelDia(guardadas: FilaClimaHora[], pronostico: PronósticoHora[], fecha: string): PronósticoHora[] {
+  const porHora = new Map<number, PronósticoHora>();
+  for (const p of pronostico) porHora.set(p.hora.getTime(), p);
+  for (const f of guardadas) { const h = horaDeFila(f); porHora.set(h.hora.getTime(), h); }
+  return [...porHora.values()].filter((h) => fechaMendoza(h.hora) === fecha).sort((a, b) => a.hora.getTime() - b.hora.getTime());
+}
+
 /** Sensación térmica (Steadman) para temperaturas < 10 °C con viento > 1,3 m/s. */
 function calcularSensacion(tempC: number, vientoMs: number): number {
   if (tempC > 10 || vientoMs < 1.3) return Math.round(tempC);
