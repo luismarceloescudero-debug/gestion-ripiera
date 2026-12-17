@@ -5,6 +5,7 @@ import { ICONOS_CONDICION } from '@/components/detalle-clima';
 import { Fuentes } from '@/constants/theme';
 import { useClima } from '@/hooks/use-clima';
 import { useTheme } from '@/hooks/use-theme';
+import { PLANTAS_COORDS } from '@/lib/clima';
 import { buscarLugar } from '@/lib/lugar';
 import { pedirUbicacion, type Ubicacion } from '@/lib/ubicacion';
 
@@ -59,7 +60,11 @@ export function ClimaAqui() {
           {fallo ? (
             <>
               <Text style={[styles.cuerpo, { color: t.alerta }]}>{AVISOS[u.error]}</Text>
-              <Text style={[styles.cuerpo, { color: t.text }]}>O escribí un lugar:</Text>
+              <Pressable onPress={() => setLugar({ ...PLANTAS_COORDS.default, nombre: 'la Ripiera (Luján de Cuyo)' })} accessibilityRole="button" accessibilityLabel="Ver el clima de la Ripiera"
+                style={[styles.boton, { borderColor: t.borde, backgroundColor: t.backgroundElement }]}>
+                <Text style={[styles.cuerpo, { color: t.text }]}>Ver el clima de la Ripiera</Text>
+              </Pressable>
+              <Text style={[styles.cuerpo, { color: t.text }]}>O escribí otro lugar:</Text>
               <View style={styles.buscador}>
                 <TextInput value={texto} onChangeText={setTexto} onSubmitEditing={buscar} placeholder="Ej.: Tunuyán" placeholderTextColor={t.textSecondary}
                   accessibilityLabel="Nombre del lugar" style={[styles.campo, { color: t.text, borderColor: t.borde, backgroundColor: t.backgroundElement }]} />
