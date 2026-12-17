@@ -567,3 +567,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 | Tests nuevos en rojo | `npx vitest run core/checklist.test.ts tools/partes.test.ts` | 3 fallas antes del arreglo |
 | Tests en verde | mismos archivos | 78 pasan |
 | Baja en la base | consulta a `materiales` | `6.38` activo = false, despachos intactos |
+
+## 17/12/2026 - Pedidos del dueño en espera del límite
+**Qué se hizo:** los pedidos del 17/12 (clima, tarjetas de Hoy, Equipos/Flota/Infraestructura, Pesadas, Revisar, Esquema) quedaron en `docs/planes/2026-12-17-pedidos-del-dueno.md`, en 6 bloques con su brief.
+**Qué falta:** arrancar cada bloque en su sesión cuando se renueve el límite de 5 h (17/12 13:00); bloque 1 antes que el 2.
+**Qué NO rehacer:** conjuntos TR+BA ya empezados en PR 24 + 0014 (sin aplicar).
