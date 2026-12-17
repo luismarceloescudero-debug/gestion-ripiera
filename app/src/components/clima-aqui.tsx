@@ -9,7 +9,8 @@ import { pedirUbicacion, type Ubicacion } from '@/lib/ubicacion';
 
 const AVISOS = {
   permiso: 'No diste permiso para usar tu ubicación. Podés activarlo en los ajustes del navegador o del celular.',
-  'no-disponible': 'No pude saber dónde estás ahora. Probá de nuevo en un rato.',
+  'no-disponible': 'Tu aparato no pudo decir dónde está. En la compu: activá la ubicación de Windows (Configuración > Privacidad y seguridad > Ubicación). En el celular: encendé el GPS y dale permiso al navegador.',
+  tiempo: 'Tardó demasiado en encontrar tu ubicación. Probá de nuevo, mejor al aire libre o con el GPS encendido.',
   'sin-soporte': 'Este aparato no puede decir su ubicación.',
 } as const;
 

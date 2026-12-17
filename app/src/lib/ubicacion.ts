@@ -6,7 +6,7 @@ export type GeoNavegador = {
     opciones?: { timeout?: number; maximumAge?: number },
   ) => void;
 };
-export type Ubicacion = { lat: number; lon: number } | { error: 'permiso' | 'no-disponible' | 'sin-soporte' };
+export type Ubicacion = { lat: number; lon: number } | { error: 'permiso' | 'no-disponible' | 'tiempo' | 'sin-soporte' };
 
 /** Pide la ubicación. Nunca lanza: sin permiso, sin soporte o con error devuelve el motivo. */
 export function pedirUbicacion(geo: GeoNavegador | undefined = (globalThis as { navigator?: { geolocation?: GeoNavegador } }).navigator?.geolocation): Promise<Ubicacion> {
@@ -15,8 +15,8 @@ export function pedirUbicacion(geo: GeoNavegador | undefined = (globalThis as { 
     try {
       geo.getCurrentPosition(
         (p) => resolver({ lat: p.coords.latitude, lon: p.coords.longitude }),
-        (e) => resolver({ error: e.code === 1 ? 'permiso' : 'no-disponible' }),
-        { timeout: 10_000, maximumAge: 300_000 },
+        (e) => resolver({ error: e.code === 1 ? 'permiso' : e.code === 3 ? 'tiempo' : 'no-disponible' }),
+        { timeout: 20_000, maximumAge: 300_000 },
       );
     } catch {
       resolver({ error: 'no-disponible' });
