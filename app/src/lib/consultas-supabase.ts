@@ -18,6 +18,11 @@ const diaSiguiente = (dia: string) => new Date(new Date(`${dia}T12:00:00Z`).getT
 
 export function consultasSupabase(db: SupabaseClient): Consultas {
   return {
+    async ultimoDia() {
+      const f = dato<{ fecha: string }[]>(await db.from("jornadas").select("fecha").order("fecha", { ascending: false }).limit(1), []);
+      return f[0]?.fecha ?? null;
+    },
+
     async plantas() {
       return dato<Planta[]>(await db.from("plantas").select("id,nombre").order("nombre"), []);
     },

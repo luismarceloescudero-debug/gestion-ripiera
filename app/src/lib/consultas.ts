@@ -60,6 +60,8 @@ export interface Consultas {
   chat(): Promise<InformeAnonimo>;
   /** Tramos horarios del dia, viajes, paladas, tn por planta e historia de horas para el rendimiento por equipo. */
   rendimiento(fecha: string): Promise<DatosRendimiento>;
+  /** Ultimo dia con jornada cargada (null si no hay ninguno). Las pantallas abren ahi y no en un hoy vacio. */
+  ultimoDia(): Promise<string | null>;
 }
 
 const aNum = (v: Num): number | null => (v === null ? null : Number(v));
@@ -121,5 +123,8 @@ export async function traerTodo<T>(pedir: (desde: number, hasta: number) => Prom
 }
 
 /** Fecha de hoy (YYYY-MM-DD) en hora de Mendoza. */
+/** Dia en que abre una pantalla: el ultimo con datos si ya se conoce y no es futuro; si no, hoy. */
+export const diaInicial = (ultimo: string | null | undefined, dia: string): string => (ultimo && ultimo <= dia ? ultimo : dia);
+
 export const hoy = (ahora = new Date()): string =>
   new Date(ahora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);

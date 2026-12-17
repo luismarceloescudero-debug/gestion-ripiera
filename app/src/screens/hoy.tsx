@@ -11,6 +11,7 @@ import { SelectorDia } from '@/components/selector-dia';
 import { Tarjeta, useTono } from '@/components/tarjeta';
 import { Capas as COLORES, Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
+import { useDiaInicial } from '@/hooks/use-dia-inicial';
 import { useClimaDia } from '@/hooks/use-clima-dia';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useContador } from '@/hooks/use-contador';
@@ -130,7 +131,7 @@ export function Hoy() {
   const compu = useEsCompu();
   const esquema = useColorScheme();
   const oscuro = esquema === 'dark';
-  const [fecha, setFecha] = useState(hoy());
+  const [fecha, setFecha] = useDiaInicial();
   const [grupoClave, setGrupoClave] = useState<string>();
   const [lugarClave, setLugarClave] = useState<string>();
 
