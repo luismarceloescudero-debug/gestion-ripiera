@@ -525,7 +525,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - PR 39: pestaña «Rendimiento» en la app (jornada bruta → neta, horas por estado, tn/h, viajes/h, paladas/h estimadas, horómetro). Capturas enviadas.
 
 **Qué falta**
-- Visto bueno del dueño al PR 39 → `gh pr merge 39 --rebase`, borrar rama y worktree, plan a «Estado: hecho», revisar el 15/12 real en la app publicada.
+- HECHO el 16/12: PR 39 y PR 40 mergeados con el visto bueno del dueño; plan en «Estado: hecho». Falta solo mirar el 15/12 real en la app publicada (pide la clave del dueño: la mira él o se hace con su sesión iniciada).
 - Estado de la base (16/12, confirmado por la sesión de /deshacer): las migraciones 0015, 0016 (tramos) y 0017 ya están aplicadas en la base real y el bot ya está redesplegado; nada espera OK de migración.
 - Confirmar supuestos: pausas iguales para todos los equipos, revisión del arranque = mantenimiento, paladas repartidas por horas.
 - Intervalos de service por equipo (no están en la base).
