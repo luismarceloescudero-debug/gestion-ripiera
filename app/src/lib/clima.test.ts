@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapearSimboloACondicion, parsearHistorico, parsearRespuesta, resumirPronosticoDia } from './clima';
+import { climaPasado, diaDeFila, horaDeFila, mapearSimboloACondicion, parsearHistorico, parsearRespuesta, resumirPronosticoDia, unirHorasDelDia, type FilaClimaDia, type FilaClimaHora } from './clima';
 
 // ── mapearSimboloACondicion ─────────────────────────────────────────────────
 
@@ -154,5 +154,50 @@ describe('parsearHistorico (NASA POWER)', () => {
   });
   it('fecha que no está en la respuesta → sin dato', () => {
     expect(parsearHistorico(power({ T2M_MAX: 30, T2M_MIN: 16, PRECTOTCORR: 0, WS10M_MAX: 4 }) as any, '2026-12-11')).toBeUndefined();
+  });
+});
+
+// ── clima guardado en la base (spec sección 9) ──────────────────────────────
+
+const fila = (p: Partial<FilaClimaDia> = {}): FilaClimaDia => ({
+  fecha: '2026-12-16', t_max: '31.4', t_min: '14.2', lluvia_mm: '0', viento_max_kmh: '22.6', nublado: false, horas: 20, fuente: 'MET Norway', ...p,
+});
+
+describe('diaDeFila', () => {
+  it('convierte el texto numérico de la base y redondea como NASA', () => {
+    expect(diaDeFila(fila())).toEqual({ condicion: 'despejado', tMax: 31, tMin: 14, lluviaMm: 0, vientoMaxKmh: 23 });
+  });
+  it('lluvia de 2 mm o más → lluvia; viento fuerte sin lluvia → viento; nublado → nublado', () => {
+    expect(diaDeFila(fila({ lluvia_mm: '4.5' })).condicion).toBe('lluvia');
+    expect(diaDeFila(fila({ viento_max_kmh: '40' })).condicion).toBe('viento');
+    expect(diaDeFila(fila({ nublado: true })).condicion).toBe('nublado');
+  });
+});
+
+describe('climaPasado: guardado → NASA → sin dato', () => {
+  const guardado = diaDeFila(fila());
+  const nasa = { condicion: 'lluvia' as const, tMax: 20, tMin: 10, lluviaMm: 9, vientoMaxKmh: 10 };
+  it('usa primero lo guardado', () => expect(climaPasado(guardado, nasa)).toBe(guardado));
+  it('sin guardado usa NASA', () => expect(climaPasado(undefined, nasa)).toBe(nasa));
+  it('sin ninguno → undefined', () => expect(climaPasado(undefined, undefined)).toBeUndefined());
+});
+
+describe('horas guardadas y detalle por hora', () => {
+  const h = (hora: string, temperatura: string, lluvia = '0', viento = '10', simbolo = 'clearsky_day'): FilaClimaHora =>
+    ({ hora, temperatura, lluvia_mm: lluvia, viento_kmh: viento, simbolo });
+  it('horaDeFila arma la hora del pronóstico', () => {
+    const r = horaDeFila(h('2026-12-16T15:00:00Z', '25.6', '1.5', '30', 'rain'));
+    expect(r).toMatchObject({ temperatura: 26, lluvia: 1.5, viento: 30, condicion: 'lluvia' });
+    expect(r.hora.toISOString()).toBe('2026-12-16T15:00:00.000Z');
+  });
+  it('unirHorasDelDia junta lo guardado con el pronóstico, sin repetir horas y ordenado, solo del día de Mendoza', () => {
+    const guardadas = [h('2026-12-16T12:00:00Z', '20'), h('2026-12-16T13:00:00Z', '22'), h('2026-12-15T12:00:00Z', '5')];
+    const pronostico = [
+      { hora: new Date('2026-12-16T13:00:00Z'), temperatura: 99, condicion: 'despejado' as const, lluvia: 0, viento: 0 },
+      { hora: new Date('2026-12-16T14:00:00Z'), temperatura: 24, condicion: 'despejado' as const, lluvia: 0, viento: 5 },
+    ];
+    const r = unirHorasDelDia(guardadas, pronostico, '2026-12-16');
+    expect(r.map((x) => x.hora.toISOString())).toEqual(['2026-12-16T12:00:00.000Z', '2026-12-16T13:00:00.000Z', '2026-12-16T14:00:00.000Z']);
+    expect(r[1].temperatura).toBe(22); // lo guardado manda sobre el pronóstico de la misma hora
   });
 });
