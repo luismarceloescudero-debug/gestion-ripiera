@@ -35,6 +35,7 @@ const dias = (desde: string, hasta: string): string[] => {
 };
 
 export const consultasDemo: Consultas = {
+  async ultimoDia() { return hoy(); },
   async plantas() { return PLANTAS; },
   async resumenDia(plantaId) {
     // Cada Dibacco tiene su mitad de la produccion (como en la base); Lavado, lo suyo.

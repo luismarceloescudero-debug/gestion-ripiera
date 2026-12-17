@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Etiqueta } from '@/components/chip';
@@ -7,9 +6,9 @@ import { SelectorDia } from '@/components/selector-dia';
 import { Tarjeta } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
+import { useDiaInicial } from '@/hooks/use-dia-inicial';
 import { useTheme } from '@/hooks/use-theme';
-import { hoy } from '@/lib/consultas';
-import { formatearHoras, moverDia, numero } from '@/lib/formato';
+import { formatearHoras, numero } from '@/lib/formato';
 import { armarRendimiento, type FilaRendimiento } from '@/lib/rendimiento';
 import { consultas } from '@/lib/supabase';
 
@@ -23,7 +22,7 @@ const ESTADOS = [
 /** Horas reales de cada equipo y planta en un dia: sin desayuno, almuerzo ni paradas (spec horas-reales). */
 export function Rendimiento() {
   const t = useTheme();
-  const [fecha, setFecha] = useState(() => moverDia(hoy(), -1));
+  const [fecha, setFecha] = useDiaInicial();
   const datos = useCarga(async () => armarRendimiento(await consultas.rendimiento(fecha)), [fecha]);
   const r = datos.datos;
   return (
