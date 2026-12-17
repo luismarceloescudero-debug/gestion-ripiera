@@ -625,3 +625,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** Equipos arranca en Todos y tiene tres filas de chips combinables: Lugar (Mendoza, San Juan), Tipo (Conjuntos o familia: Tractores, Bateas, Cargadoras frontales, Volcadores, Regadores…) y Estado (Operativos, En taller, Fuera de servicio, De baja). Se sacó «Con problemas» (lo cubren En taller / Fuera de servicio / De baja). Se corrigió el rótulo de CF: son **cargadoras frontales**, no camionetas. Lógica en `core/grupos.ts` (`armarLista`, `familiasDe`, `Filtros`); plan `docs/planes/2026-12-17-equipos-filtros.md`.
 **Por qué «Operativos» parecía no hacer nada:** solo oculta lo que no está operativo; si casi todo está operativo en los datos reales, la lista no cambia. Ahora hay un filtro por cada estado para ver lo contrario.
 **Falta:** visto bueno del dueño. Este PR va apilado sobre el de Infraestructura (parte B), que va sobre el de Equipos (parte A).
+
+## 17/12/2026 - Migración 0014 aplicada en producción (con el OK textual del dueño)
+**Hecho:** `base` aplicó `0014_conjuntos.sql` y recargó `politicas.sql`. Verificado solo lectura: tabla `conjuntos` creada (0 filas), `equipos.ejes` y `equipos.baja_en` existen, 1 política en `conjuntos`. Las demás migraciones ya estaban.
+**Falta:** los conjuntos están vacíos: cargarlos con `privado/cargar-conjuntos.ts` (simula) y `--cargar` (guarda), con el OK del dueño; 2 conjuntos esperan equipos que faltan en la base. Mergear en orden los PR 51, 52 y 53 (retargetear cada uno a `main`) y cerrar el 24. No hay que redesplegar el bot por esto.
+
