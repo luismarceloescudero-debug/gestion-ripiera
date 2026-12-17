@@ -36,8 +36,17 @@ const dias = (desde: string, hasta: string): string[] => {
 
 export const consultasDemo: Consultas = {
   async ultimoDia() { return hoy(); },
-  async climaDiario() { return null; },
-  async climaHoras() { return []; },
+  // Datos de ejemplo (la maqueta no toca la base): un dia pasado templado con una tormenta corta a la tarde.
+  async climaDiario(fecha) {
+    return fecha < hoy() ? { fecha, t_max: 31, t_min: 15, lluvia_mm: 3.2, viento_max_kmh: 24, nublado: true, horas: 24, fuente: "ejemplo" } : null;
+  },
+  async climaHoras(desde) {
+    const t0 = Date.parse(desde);
+    return Array.from({ length: 24 }, (_, h) => ({
+      hora: new Date(t0 + h * 3_600_000).toISOString(), temperatura: 15 + Math.round(16 * Math.sin(Math.max(0, h - 6) * Math.PI / 16)),
+      lluvia_mm: h >= 17 && h <= 19 ? 1.1 : 0, viento_kmh: 8 + (h % 7) * 3, simbolo: h >= 17 && h <= 19 ? "rain" : h > 10 ? "cloudy" : "clearsky_day",
+    }));
+  },
   async plantas() { return PLANTAS; },
   async resumenDia(plantaId) {
     // Cada Dibacco tiene su mitad de la produccion (como en la base); Lavado, lo suyo.
