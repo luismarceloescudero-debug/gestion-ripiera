@@ -138,6 +138,7 @@ export const consultasDemo: Consultas = {
     const CF = "PALA CARGADORA FRONTAL SOBRE RUEDAS", VL = "CAMIÓN VOLCADOR";
     const tramos: TramoDb[] = [
         ...["Dibacco PA04", "Dibacco PA07"].flatMap((p) => [t(p, null, "07:00", "07:20", "mantenimiento", "revisión"), ...dia(p, null, "07:20", "18:00", null), t(p, null, "18:00", "19:00", "mantenimiento")]),
+        ...dia("ZARANDA 1", "ZARANDA", "07:20", "18:00", null), ...dia("ZARANDA 2", "ZARANDA", "07:30", "17:30", null),
         ...dia("TRIT-PA04", "TRITURADORA", "07:20", "15:45", null).slice(0, 5), t("TRIT-PA04", "TRITURADORA", "15:45", "19:00", "rotura"),
         ...dia("EX-01", "EXCAVADORA SOBRE ORUGAS", "07:00", "18:15", "pozo"), ...dia("CF-25", CF, "08:00", "18:30", "plantas"), ...dia("CF-37", CF, "07:00", "18:30", "plantas"),
         ...dia("VL-10", VL, "07:00", "18:30", "pozo"), ...dia("VL-09", VL, "07:00", "18:30", "desacopio arena lavada", ["12:20", "14:20"]),
