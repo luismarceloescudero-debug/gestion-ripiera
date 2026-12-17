@@ -8,10 +8,10 @@ Una sola lista de equipos con chips de filtro arriba. Cada equipo se lee «inter
 La lista está agrupada y trae, por equipo, la última carga de combustible y un checklist.
 
 ## Qué muestra
-- Chips: **Todos · San Juan · Mendoza · Conjuntos · Operativos** (y «Con problemas»). Sin pestañas «Equipos / Conjuntos».
+- Tres filas de chips que se **combinan** (cambio del 17/12, a pedido del dueño; arranca en Todos): **Lugar** (Todos · Mendoza · San Juan), **Tipo** (Todos · Conjuntos · y una familia por cada grupo que haya: Tractores, Bateas, Cargadoras frontales, Volcadores, Regadores…) y **Estado** (Todos · Operativos · En taller · Fuera de servicio · De baja). Sin pestañas «Equipos / Conjuntos».
 - Grupos, en este orden: **TR+BA, TR+TO** (conjuntos armados, con chofer y ejes), **TR, BA, TO** (sueltos), **CF, EX, GE, VL, MX, TP, CH, CM**; lo que no entra en ninguno va a «Otros».
 - Los grupos salen del prefijo del interno. **MX-63 y MX-89 son regadores de agua** (cambiaron de función): van al grupo «Agua (regadores)», no a MX. Es una tabla chica (`FUNCION_ACTUAL`) fácil de cambiar.
-- Filtro **Conjuntos**: solo TR+BA, TR+TO y los sueltos TR, BA, TO. **Operativos**: conjuntos completos y equipos operativos. San Juan / Mendoza: por la ubicación del equipo (del tractor, en un conjunto).
+- Tipo **Conjuntos**: solo conjuntos, sin sueltos. Tipo = una familia: solo ese grupo (Tractores/Bateas/Tolvas muestran todos, también los que están en un conjunto). **CF son cargadoras frontales**, no camionetas. Estado **Operativos**: conjuntos completos y equipos operativos; **En taller / Fuera de servicio / De baja**: cada equipo suelto (sin agrupar en conjuntos). Lugar: por la ubicación del equipo (del tractor, en un conjunto; si el conjunto no entra por eso, su acoplado aparece suelto).
 - **Combustible**: última carga (litros y fecha) y litros de los últimos 30 días, de `registros_equipo` (lo carga el bot con /flota). Solo lectura.
 - **Checklist**: 6 puntos por equipo y por día (aceite, agua, luces, frenos, neumáticos, fugas), se tilda en la app y se guarda **en el aparato** (como el esquema editable, PR 28): sin migración.
 

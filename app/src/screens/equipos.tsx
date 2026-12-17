@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { TarjetaConjunto } from '@/components/conjuntos';
@@ -10,27 +10,35 @@ import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
 import { hoy } from '@/lib/consultas';
 import { consultas } from '@/lib/supabase';
-import { armarLista, type FiltroLista } from '../../../core/grupos';
+import { armarLista, familiasDe, type Filtros, SIN_FILTROS } from '../../../core/grupos';
 
-const FILTROS: { id: FiltroLista; texto: string }[] = [
-  { id: 'todos', texto: 'Todos' }, { id: 'San Juan', texto: 'San Juan' }, { id: 'Mendoza', texto: 'Mendoza' },
-  { id: 'conjuntos', texto: 'Conjuntos' }, { id: 'operativos', texto: 'Operativos' }, { id: 'problemas', texto: 'Con problemas' },
+const LUGARES: { id: Filtros['ubicacion']; texto: string }[] = [{ id: 'todas', texto: 'Todos' }, { id: 'Mendoza', texto: 'Mendoza' }, { id: 'San Juan', texto: 'San Juan' }];
+const ESTADOS: { id: Filtros['estado']; texto: string }[] = [
+  { id: 'todos', texto: 'Todos' }, { id: 'operativo', texto: 'Operativos' }, { id: 'en_reparacion', texto: 'En taller' },
+  { id: 'fuera_de_servicio', texto: 'Fuera de servicio' }, { id: 'baja', texto: 'De baja' },
 ];
 
-/** Una sola lista de equipos, agrupada, con filtros arriba. Los conjuntos (TR+BA, TR+TO) son parte del filtro. */
+/** Una sola lista de equipos, agrupada. Tres filtros que se combinan: lugar, tipo (conjuntos o familia) y estado. */
 export function Equipos() {
   const t = useTheme();
-  const [filtro, setFiltro] = useState<FiltroLista>('todos');
+  const [f, setF] = useState<Filtros>(SIN_FILTROS);
   const dia = hoy();
   const checklist = useChecklist(dia);
   const datos = useCarga(async () => ({ equipos: await consultas.equipos(), vista: await consultas.conjuntos(), combustible: await consultas.combustible(), flota: await consultas.flota() }), []);
-  const secciones = datos.datos ? armarLista(datos.datos.equipos, datos.datos.vista, filtro) : [];
+  const secciones = datos.datos ? armarLista(datos.datos.equipos, datos.datos.vista, f) : [];
+  const tipos: [string, string][] = [['todas', 'Todos'], ['conjuntos', 'Conjuntos'], ...(datos.datos ? familiasDe(datos.datos.equipos) : [])];
+  const fila = (rotulo: string, chips: [string, string][], actual: string, poner: (id: string) => void) => (
+    <View style={styles.bloque}>
+      <Text style={[styles.rotulo, { color: t.textSecondary }]}>{rotulo}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila}>{chips.map(([id, texto]) => <Chip key={id} texto={texto} activo={id === actual} onPress={() => poner(id)} />)}</ScrollView>
+    </View>
+  );
 
   return (
     <Pantalla titulo="Equipos">
-      <View style={styles.fila}>
-        {FILTROS.map((f) => <Chip key={f.id} texto={f.texto} activo={f.id === filtro} onPress={() => setFiltro(f.id)} />)}
-      </View>
+      {fila('Lugar', LUGARES.map((x) => [x.id, x.texto]), f.ubicacion, (id) => setF({ ...f, ubicacion: id as Filtros['ubicacion'] }))}
+      {fila('Tipo', tipos, f.familia, (id) => setF({ ...f, familia: id }))}
+      {fila('Estado', ESTADOS.map((x) => [x.id, x.texto]), f.estado, (id) => setF({ ...f, estado: id as Filtros['estado'] }))}
       {datos.error ? <Text style={[styles.cuerpo, { color: t.alerta }]}>No pude cargar: {datos.error}</Text> : null}
       {datos.datos && secciones.length === 0 ? <Text style={[styles.cuerpo, { color: t.text }]}>No hay equipos con este filtro.</Text> : null}
       {secciones.map((s) => (
@@ -45,7 +53,9 @@ export function Equipos() {
 }
 
 const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  bloque: { gap: 6 },
+  rotulo: { fontFamily: Fuentes.textoFuerte, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.6 },
+  fila: { flexDirection: 'row', gap: 10 },
   grupo: { gap: 12 },
   titulo: { fontFamily: Fuentes.display, fontSize: 22, textTransform: 'uppercase', letterSpacing: 0.6 },
   cuerpo: { fontFamily: Fuentes.textoFuerte, fontSize: 18, lineHeight: 26 },
