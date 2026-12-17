@@ -36,6 +36,18 @@ const dias = (desde: string, hasta: string): string[] => {
 
 export const consultasDemo: Consultas = {
   async ultimoDia() { return hoy(); },
+  async registrosDelDia() {
+    return [
+      { interno: "VL-10", tipo: "combustible", cantidad: 120, servicio: null, km: null, horas: null }, { interno: "VL-10", tipo: "lectura", cantidad: null, servicio: null, km: 85000, horas: null },
+      { interno: "VL-09", tipo: "rotura", cantidad: null, servicio: null, km: null, horas: null, nota: "pinchadura" }, { interno: "CF-27", tipo: "service", cantidad: null, servicio: "Frenos", km: null, horas: null },
+    ];
+  },
+  async produccionDelDia() {
+    return [
+      { planta: "Dibacco PA04", material: "arena lavada", cantidad: 300, unidad: "tn", tn: 300 }, { planta: "Dibacco PA07", material: "arena lavada", cantidad: 250, unidad: "tn", tn: 250 },
+      { planta: "Dibacco PA07", material: "ripio 6/25", cantidad: 90, unidad: "m3", tn: null },
+    ];
+  },
   // Datos de ejemplo (la maqueta no toca la base): un dia pasado templado con una tormenta corta a la tarde.
   async climaDiario(fecha) {
     return fecha < hoy() ? { fecha, t_max: 31, t_min: 15, lluvia_mm: 3.2, viento_max_kmh: 24, nublado: true, horas: 24, fuente: "ejemplo" } : null;

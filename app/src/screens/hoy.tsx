@@ -217,7 +217,7 @@ export function Hoy() {
   ) : null;
 
   const stock = r && r.horas_jornada > 0 ? (
-    <Tarjeta key="stock" orden={2} tono="celeste" dibujo="pala" titulo="Lo que queda en el patio" detalle={<DetalleStock r={r} />}
+    <Tarjeta key="stock" orden={2} tono="celeste" dibujo="pala" titulo="Lo que queda en el patio" detalle={<DetalleStock r={r} fecha={fecha} />}
       ayuda="El stock es lo que hay guardado en el patio, listo para vender. m³ = metros cúbicos."
       explica="El stock de cada material.">
       {r.stock.length === 0 ? <Linea>Nadie informó el stock hoy.</Linea> : null}

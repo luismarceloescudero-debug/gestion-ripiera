@@ -19,6 +19,22 @@ const diaSiguiente = (dia: string) => new Date(new Date(`${dia}T12:00:00Z`).getT
 
 export function consultasSupabase(db: SupabaseClient): Consultas {
   return {
+    async registrosDelDia(fecha) {
+      const filas = dato<{ tipo: string; cantidad: number | null; servicio: string | null; km: number | null; horas: number | null; equipo: { interno: string } | { interno: string }[] | null }[]>(
+        (await db.from("registros_equipo").select("tipo, cantidad, servicio, km, horas, equipo:equipos(interno)").eq("fecha", fecha).order("creada_en")) as never, []);
+      return filas.flatMap(({ equipo, ...r }) => { const interno = (Array.isArray(equipo) ? equipo[0] : equipo)?.interno; return interno ? [{ ...r, interno }] : []; });
+    },
+
+    async produccionDelDia(fecha) {
+      type Mat = { nombre: string } | { nombre: string }[] | null;
+      const js = dato<{ planta: { nombre: string } | { nombre: string }[] | null; produccion: { cantidad: number | string; unidad: string; tn: number | string | null; materiales: Mat }[] }[]>(
+        (await db.from("jornadas").select("planta:plantas(nombre), produccion(cantidad, unidad, tn, materiales(nombre))").eq("fecha", fecha)) as never, []);
+      const uno = <T,>(x: T | T[] | null) => (Array.isArray(x) ? x[0] : x);
+      return js.flatMap((j) => j.produccion.map((p) => ({
+        planta: uno(j.planta)?.nombre ?? "?", material: uno(p.materiales)?.nombre ?? "?", cantidad: Number(p.cantidad), unidad: p.unidad, tn: p.tn === null ? null : Number(p.tn),
+      })));
+    },
+
     async ultimoDia() {
       const f = dato<{ fecha: string }[]>(await db.from("jornadas").select("fecha").order("fecha", { ascending: false }).limit(1), []);
       return f[0]?.fecha ?? null;

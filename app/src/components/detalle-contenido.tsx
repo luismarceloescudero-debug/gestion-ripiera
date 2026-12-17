@@ -4,11 +4,11 @@ import { useIr } from '@/components/detalle-tarjeta';
 import { useTono } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
-import { formatearHoras, formatearLitros, formatearM3, formatearTn, formatearViajes, nombreMotivo } from '@/lib/formato';
+import { formatearHoras, formatearLitros, formatearM3, formatearTn, formatearViajes, nombreMotivo, numero } from '@/lib/formato';
 import { armarRendimiento } from '@/lib/rendimiento';
 import type { VistaDia } from '@/lib/ripiera';
 import { consultas } from '@/lib/supabase';
-import { quienEstabaA, resumenDeEquipo, rutaDeDestino, tramosPorEquipo } from '@/lib/tarjetas';
+import { produccionDeMaterial, quienEstabaA, registrosDeEquipo, resumenDeEquipo, rutaDeDestino, tramosPorEquipo } from '@/lib/tarjetas';
 
 // Cada texto subrayado se puede tocar: abre un nivel más adentro (equipo, planta, destino, hora, material) hasta el último dato.
 
@@ -74,9 +74,11 @@ export function Tramos({ d, solo, titulo = 'Por hora' }: { d: Datos; solo?: stri
 /** Un equipo visto a lo largo de toda la jornada. */
 export function VistaEquipo({ interno, r, fecha }: { interno: string } & Datos) {
   const datos = useTramos(fecha);
+  const regs = useCarga(() => consultas.registrosDelDia(fecha), [fecha]);
+  const cargas = registrosDeEquipo(regs.datos ?? [], interno);
   const e = resumenDeEquipo(r, datos.datos?.tramos ?? [], interno);
   const d = { r, fecha };
-  const vacio = e.viajes.length === 0 && e.gasoil === 0 && e.agua === 0 && e.paradas.length === 0 && !e.rotura && e.tramos.length === 0;
+  const vacio = cargas.length === 0 && e.viajes.length === 0 && e.gasoil === 0 && e.agua === 0 && e.paradas.length === 0 && !e.rotura && e.tramos.length === 0;
   return (
     <>
       {e.rotura ? <Fila fuerte>Hoy está {e.rotura.estado.replace(/_/g, ' ')}.</Fila> : null}
@@ -91,6 +93,12 @@ export function VistaEquipo({ interno, r, fecha }: { interno: string } & Datos) 
           <Titulo>Consumos</Titulo>
           {e.gasoil > 0 ? <Fila>Gasoil: {formatearLitros(e.gasoil)}</Fila> : null}
           {e.agua > 0 ? <Fila>Agua: {formatearViajes(e.agua)}</Fila> : null}
+        </View>
+      ) : null}
+      {cargas.length > 0 ? (
+        <View style={s.bloque}>
+          <Titulo>Cargas y revisiones (Flota)</Titulo>
+          {cargas.map((c, i) => <Fila key={i}>{c}</Fila>)}
         </View>
       ) : null}
       {e.paradas.length > 0 ? (
@@ -153,13 +161,40 @@ export function VistaHora({ instante, r, fecha }: { instante: string } & Datos) 
   );
 }
 
-function VistaMaterial({ material, r }: { material: string; r: VistaDia }) {
+/** Un producto recorrido hacia atrás: del patio (final de la jornada) a la producción, la planta, el camión y el pozo (inicio). */
+function VistaMaterial({ material, r, fecha }: { material: string } & Datos) {
+  const d = { r, fecha };
   const x = r.stock.find((m) => m.material === material);
+  const prod = useCarga(() => consultas.produccionDelDia(fecha), [fecha]);
+  const hecho = produccionDeMaterial(prod.datos ?? [], material);
+  const tramos = useTramos(fecha);
+  const arranques = tramosPorEquipo(tramos.datos?.tramos ?? [], [...hecho.filas.map((f) => f.planta), ...r.viajes_ruta.filter((v) => v.destino === 'zaranda').map((v) => v.interno)])
+    .flatMap((g) => (g.tramos[0] ? [{ quien: g.quien, esPlanta: g.esPlanta, desde: g.tramos[0].desde }] : []));
+  const camiones = r.viajes_ruta.filter((v) => v.destino === 'zaranda');
   return (
-    <View style={s.bloque}>
-      <Fila fuerte>{[x?.m3 != null ? formatearM3(x.m3) : null, x?.tn != null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || 'Sin cantidad'} en el patio</Fila>
-      <Vacio>El stock se informa una vez por día: la base no guarda cómo cambió hora por hora.</Vacio>
-    </View>
+    <>
+      <View style={s.bloque}>
+        <Titulo>4 · Final: en el patio</Titulo>
+        <Fila fuerte>{[x?.m3 != null ? formatearM3(x.m3) : null, x?.tn != null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || 'Sin cantidad'}</Fila>
+        <Vacio>El stock se informa una vez por día; no se guarda cómo cambió hora por hora.</Vacio>
+      </View>
+      <View style={s.bloque}>
+        <Titulo>3 · Producido hoy</Titulo>
+        {prod.cargando ? <Vacio>Buscando la producción…</Vacio> : null}
+        {!prod.cargando && hecho.filas.length === 0 ? <Vacio>Nadie cargó producción de este material hoy.</Vacio> : null}
+        {hecho.filas.map((f) => <Fila key={f.planta}><QuienEs quien={f.planta} esPlanta d={d} />{': '}{numero(f.cantidad)} {f.unidad}</Fila>)}
+      </View>
+      <View style={s.bloque}>
+        <Titulo>2 · Lo que se acarreó a la zaranda</Titulo>
+        {camiones.length === 0 ? <Vacio>El detalle por camión se ve en el Total.</Vacio> : null}
+        {camiones.map((v) => <Fila key={`${v.interno}-${v.origen}`}><QuienEs quien={v.interno} esPlanta={false} d={d} />{v.origen ? ` · ${v.origen} → ` : ': '}<Destino destino="zaranda" d={d} />{': '}{formatearViajes(v.viajes)}</Fila>)}
+      </View>
+      <View style={s.bloque}>
+        <Titulo>1 · Inicio de la jornada</Titulo>
+        {arranques.length === 0 ? <Vacio>Sin horarios cargados para ver cuándo empezó cada uno.</Vacio> : null}
+        {arranques.map((a) => <Fila key={a.quien}><QuienEs quien={a.quien} esPlanta={a.esPlanta} d={d} />{' empezó a las '}<Hora desde={a.desde} d={d} /></Fila>)}
+      </View>
+    </>
   );
 }
 
@@ -237,7 +272,7 @@ export function DetalleViajes({ r, fecha, enTotal }: Datos & { enTotal: boolean 
   );
 }
 
-export function DetalleStock({ r }: { r: VistaDia }) {
+export function DetalleStock({ r, fecha }: Datos) {
   const max = Math.max(1, ...r.stock.map((x) => x.m3 ?? x.tn ?? 0));
   return (
     <View style={s.bloque}>
@@ -245,7 +280,7 @@ export function DetalleStock({ r }: { r: VistaDia }) {
       {r.stock.length === 0 ? <Vacio>Nadie informó el stock hoy.</Vacio> : null}
       {r.stock.map((x) => (
         <Fila key={x.material}>
-          <Enlace titulo={x.material} nodo={<VistaMaterial material={x.material} r={r} />} />
+          <Enlace titulo={x.material} nodo={<VistaMaterial material={x.material} r={r} fecha={fecha} />} />
           {[x.m3 !== null ? formatearM3(x.m3) : null, x.tn !== null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || '—'} · {Math.round(((x.m3 ?? x.tn ?? 0) / max) * 100)} % del montón más grande
         </Fila>
       ))}

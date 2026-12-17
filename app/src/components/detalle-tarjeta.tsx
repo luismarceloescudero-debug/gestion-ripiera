@@ -38,6 +38,11 @@ export function DetalleTarjeta({ visible, titulo, colores, onCerrar, children }:
               </Pressable>
             ) : null}
             <Text accessibilityRole="header" numberOfLines={2} style={[styles.titulo, { color: colores.titulo }]}>{actual ? actual.titulo : titulo}</Text>
+            {pila.length > 1 ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Inicio: volver a la tarjeta" onPress={() => setPila([])} style={[styles.boton, { borderColor: colores.texto, borderWidth: 2 }]}>
+                <Text style={[styles.botonTexto, { color: colores.texto, fontSize: 22 }]}>⌂</Text>
+              </Pressable>
+            ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onCerrar} style={[styles.boton, { backgroundColor: colores.texto }]}>
               <Text style={[styles.botonTexto, { color: colores.fondo }]}>×</Text>
             </Pressable>

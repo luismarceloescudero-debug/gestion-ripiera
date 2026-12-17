@@ -1,4 +1,5 @@
 // Textos y agrupaciones del detalle de las tarjetas de Hoy (bloque 2 del plan 17/12): cada dato con su equipo.
+import { describirRegistro } from "../../../core/flota";
 import { formatearLitros, formatearViajes, numero } from "./formato";
 import type { VistaDia } from "./ripiera";
 import type { TramoDb } from "./rendimiento";
@@ -70,3 +71,16 @@ export function quienEstabaA(tramos: TramoDb[], instante: string): { quien: stri
     .map((t) => ({ quien: nombreDe(t), esPlanta: !t.equipo, estado: t.estado as string, lugar: t.lugar }))
     .sort((a, b) => a.quien.localeCompare(b.quien));
 }
+
+/** Producción del día de un material por planta (de la tabla produccion), para recorrer un producto hacia atrás. */
+export type ProduccionMaterial = { planta: string; material: string; cantidad: number; unidad: string; tn: number | null };
+const clave = (m: string) => m.trim().toLowerCase();
+export function produccionDeMaterial(prod: ProduccionMaterial[], material: string) {
+  const filas = prod.filter((p) => clave(p.material) === clave(material)).map(({ planta, cantidad, unidad }) => ({ planta, cantidad, unidad }));
+  return { total: filas.reduce((s, f) => s + f.cantidad, 0), filas };
+}
+
+/** Cargas y revisiones del día de un equipo (combustible, aceite, service, lectura, rotura) con el texto del bot. */
+export type RegistroDia = { interno: string; tipo: string; cantidad: number | null; servicio: string | null; km: number | null; horas: number | null; nota?: string | null };
+export const registrosDeEquipo = (regs: RegistroDia[], interno: string): string[] =>
+  regs.filter((r) => r.interno === interno).map((r) => describirRegistro(r as Parameters<typeof describirRegistro>[0]));
