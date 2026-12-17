@@ -7,7 +7,7 @@ declare t text;
 begin
   foreach t in array array[
     'plantas','equipos','materiales','personas','jornadas','produccion','despachos','paradas',
-    'novedades_equipo','stock_diario','consumos','gastos','movimientos','previsto','etiquetas','tipos_service','registros_equipo','cambios_admin','invitaciones','requerimientos','recetas_hormigon','tramos',
+    'novedades_equipo','stock_diario','consumos','gastos','movimientos','previsto','etiquetas','tipos_service','registros_equipo','cambios_admin','invitaciones','requerimientos','recetas_hormigon','tramos','conjuntos',
     'configuraciones_eje','guias','pesadas','mensajes_originales','sesiones_bot','clima_horas','clima_diario'
   ] loop
     execute format('alter table %I enable row level security', t);
@@ -23,7 +23,7 @@ declare t text;
 begin
   foreach t in array array[
     'plantas','equipos','materiales','jornadas','produccion','despachos','paradas','novedades_equipo',
-    'stock_diario','consumos','movimientos','previsto','configuraciones_eje','guias','pesadas','mensajes_originales','etiquetas','tipos_service','registros_equipo','requerimientos','recetas_hormigon','tramos','clima_horas','clima_diario'
+    'stock_diario','consumos','movimientos','previsto','configuraciones_eje','guias','pesadas','mensajes_originales','etiquetas','tipos_service','registros_equipo','requerimientos','recetas_hormigon','tramos','clima_horas','clima_diario','conjuntos'
   ] loop
     execute format('grant select on %I to authenticated', t);
     execute format('drop policy if exists lectura_autenticados on %I', t);

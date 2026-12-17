@@ -425,6 +425,15 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Parte del 15/12 releído: queda jornada 12 h, paradas 15:45-18:00 y 18:00-19:00, gasoil 234 L. Lo que dijo el dueño (viajes VL-09 16 y VL-10 53 a zaranda, MX-63 3 de agua, trituradora parada hasta las 19:00) se carga a mano en la sesión de carga, no lo saca el lector.
 - Sigue abierto: paladas de 00 a 06 h (Sergio Brino); «arena 05/07» de Cristian ahora se lee como arena común (si eran plantas, avisar).
 
+## 16/12/2026 (madrugada) - Equipos con estado y conjuntos tractor + acoplado (tarea programada 4): PR 24 ABIERTO, espera visto bueno
+
+**Qué se hizo** (spec `docs/specs/equipos-conjuntos.md`, plan `docs/planes/2026-12-16-equipos-conjuntos.md`)
+- Pantalla Equipos: estado con fecha (Operativo / En taller / Fuera de servicio / Baja) y nota; filtro «Solo operativos»; vista «Conjuntos» con tractor + acoplado (batea o semi tanque), ejes sumados, chofer, Completo/Incompleto y «Disponibles para armar conjunto».
+- Migración `supabase/migrations/0014_conjuntos.sql` (**NO aplicada**): `equipos.ejes`, `equipos.baja_en`, tabla `conjuntos` con `desde`/`hasta` y `cambiar_conjunto` (cierra el anterior, nunca borra, anota en `cambios_admin`). Política: la app lee `conjuntos` y no escribe.
+- Estado de cada equipo sin columna nueva: novedad abierta de `novedades_equipo` (taller / fuera de servicio, con `abierta_en` y `nota`) o `activo = false` con `baja_en`.
+- Carga de los conjuntos reales: script en `privado/` (no va a git), por defecto solo simula. Las guías de Telegram quedan para después (otra tabla, comparada con `conjuntos` por fecha).
+- Ojo: la app publicada lee `ejes` y `baja_en`: **aplicar la 0014 antes de mergear el PR 24**.
+
 **Evidencia**
 | Qué | Cómo | Resultado |
 |---|---|---|
@@ -583,6 +592,29 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** el dueño vio «No pude saber dónde estás» en «clima donde estoy»: es el aviso del aparato (ubicación apagada o sin GPS en la compu), no un fallo de la app. El PR 49 separa «tiempo agotado» (20 s) y explica cómo encender la ubicación en Windows y celular. Además se cargó una sola vez, con Open-Meteo (sin clave, solo lat/long), el clima hora por hora del 10/11 al 17/12 en `clima_horas` y `clima_diario` (`fuente` = «Open-Meteo (carga unica)» hasta el 16/12); el 14/12 para atrás ya tiene detalle por hora.
 **Falta:** que el dueño mire la vista previa del PR 49 y diga si se mergea; antes del 10/11 solo hay NASA.
 **No rehacer:** la carga del pasado (ya está; el cron sigue guardando cada hora con MET Norway).
+
+| Plan | `npm run plan -- revisar docs/planes/2026-12-16-equipos-conjuntos.md` | OK |
+| Tests en rojo antes del código | `npx vitest run core/conjuntos.test.ts tests/db/conjuntos.test.ts tests/db/politicas.test.ts` | 3 archivos fallan (commit `test:` aparte). El test de `filtrarEquipos` se escribió después del código (no se vio en rojo) |
+| Todos los tests | `npx vitest run` | 694 pasan; 1 falla conocida de fines de línea (`preparar-despliegue`, Windows) |
+| Tipos y app | `npm run tipos`; `cd app && npx tsc --noEmit`; `npx @expo/agent-cli lint` | sin errores (salvo los 2 de `.css` que ya estaban en main) |
+| Topes | `npm run plan -- medir` | 8/8 archivos, 296/300 líneas |
+| Migración contra la base real | `privado/probar-0014.ts`, transacción deshecha | tabla creada, cambiar → repetir «sin cambios» → cambiar cierra con `hasta`; equipo inexistente da error; la base no cambió |
+| Carga simulada | `privado/cargar-conjuntos.ts --con-migracion` | 4 conjuntos; 2 no se cargan porque faltan equipos en la base; 2 dominios no coinciden (ver `privado/continuidad.md`) |
+| Capturas DEMO | Playwright, celular 390x844 y compu 1366x768 | `privado/capturas-equipos-conjuntos/`, sin errores de consola |
+| CI | `gh pr checks 24 --watch` | verificar pass (2m37s) |
+| App con datos reales | — | **sin verificar**: falta aplicar la 0014 y cargar |
+
+**Qué tiene que hacer el dueño a la mañana** (detalle con nombres en `privado/continuidad.md`)
+1. Mirar las capturas en `privado/capturas-equipos-conjuntos/` (empezar por `celular-conjuntos.png` y `compu-conjuntos.png`).
+2. Dar el visto bueno al PR 24: https://github.com/luismarceloescudero-debug/gestion-ripiera/pull/24
+3. Confirmar lo dudoso (lista en la continuidad privada).
+4. Dar el OK para aplicar la migración y cargar. La 0014 se aplica desde la carpeta del PR (`../gr-conjuntos`, que se deja a propósito hasta el merge): `npx tsx --env-file=../gestion-ripiera/.env tools/configurar-cli.ts base`; después, desde la carpeta principal, `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24 (`gh pr merge 24 --rebase`) y se borra el worktree.
+
+## 17/12/2026 - Bloque 3 parte A: Equipos en una sola lista (retoma el PR 24)
+**Hecho:** pantalla Equipos = una lista con chips Todos · San Juan · Mendoza · Conjuntos · Operativos (+ Con problemas), agrupada TR+BA, TR+ST, TR+TO, TR, BA, ST, TO, CF, EX, GE, VL, MX, TP, CH, CM, Agua, Otros. «interno + dominio» (MX-63 OXZ911; sin dominio solo el interno). Combustible por equipo (última carga y litros de 30 días, de `registros_equipo`) y checklist del día (6 puntos, guardado en el aparato como el esquema, sin migración). Spec `docs/specs/equipos-una-lista.md`, plan `docs/planes/2026-12-17-equipos-una-lista.md`, lógica en `core/grupos.ts`.
+**Supuestos a confirmar con el dueño:** MX-63 y MX-89 son «Agua (regadores)» (tabla `FUNCION_ACTUAL` en `core/grupos.ts`); las tolvas TO ahora entran a los conjuntos (TR+TO).
+**Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
+**No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
 
 ## 17/12/2026 - Vistas previas con datos reales
 **Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.

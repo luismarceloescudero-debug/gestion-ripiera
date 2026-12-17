@@ -35,6 +35,7 @@ Dónde vive cada pieza y qué hace.
 | `core/informe-chat.ts` | Informe del chat de WhatsApp como lógica pura y su versión anónima (solo conteos) para la app |
 | `docs/decisiones.md` | Registro de decisiones (del dueño y de Claude) para poder volver a revisarlas |
 | `core/checklist.ts` | Máquina de pasos del checklist con botones |
+| `core/conjuntos.ts` | Conjuntos tractor + acoplado: completo/incompleto y disponibles (lógica pura, con tests). La historia vive en la tabla `conjuntos` y se cambia con `cambiar_conjunto` (migración 0014) |
 | `tools/chat-crudo.ts`, `informe-chat.ts`, `etiquetas.ts`, `chat-cli.ts` | Carga del chat sin IA (con prueba sin guardar: `simular`), informe de conteos y etiquetas de texto libre; se usan con `npm run chat <paso>` (con tests) |
 | `tools/partes.ts` | Reconocedor sin IA de los partes diarios del grupo de producción (stock, paladas, bateas, horario y paradas, gasoil, viajes por camión, agua, asistencia): propone filas y avisa lo dudoso; `npm run chat partes <ruta>` lo muestra sin tocar la base (con tests) |
 | `tools/vista-previa.ts`, `.github/workflows/pages.yml` | Vista previa en vivo por PR en GitHub Pages (`/pr-N/`, datos de ejemplo, enlace comentado en el PR, se borra al cerrar); guía del dueño en `docs/vista-previa.md` (con tests) |
