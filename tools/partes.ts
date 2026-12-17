@@ -132,6 +132,7 @@ function produccionYDespacho(lineas: string[], fecha: string): Parte {
     if (seccion === "produccion" && /^bateas?\b/.test(resto)) { dudas.push(`${corta(fecha)} producción: "${s}": la batea es stock o despacho, nunca producción: ¿es despacho? No se carga`); continue; }
     if (seccion === "despachos" && /^viajes?\b/.test(resto)) { dudas.push(`${corta(fecha)} despacho: "${s}": viajes, no bateas: ¿se cargan como despacho y con cuántos m3 por viaje? No se carga`); continue; }
     if (!mat.nombre || (seccion === "despachos" && /^pal\b/.test(resto))) { dudas.push(`${corta(fecha)} ${seccion}: "${s}": ${!mat.nombre ? "material desconocido" : "despacho en paladas"}, no se carga`); continue; }
+    if (seccion === "produccion" && mat.nombre === "6.38") { dudas.push(`${corta(fecha)} producción: "${s}": el 6/38 es acopio, no producción (dueño, 17/12): no se carga`); continue; }
     const clave = `${seccion}|${mat.nombre}|${planta ?? ""}`;
     const previa = suma.get(clave);
     if (previa) avisos.push(`${corta(fecha)} ${seccion}: ${mat.nombre} aparece dos veces: se suman`);
@@ -161,6 +162,7 @@ function paladas(lineas: string[], fecha: string): Parte {
     const mat = material(resto).nombre;
     if (/cargadora/.test(resto)) dudas.push(`${corta(fecha)}: "${s}": paladas con la cargadora (movimiento), no se cargan`);
     else if (/despach/.test(resto)) dudas.push(`${corta(fecha)}: "${s}": ¿despacho en paladas? No se carga`);
+    else if (mat === "6.38") dudas.push(`${corta(fecha)}: "${s}": el 6/38 es acopio, no producción (dueño, 17/12): no se carga`);
     else if (!mat && /\barena\b/.test(resto)) dudas.push(`${corta(fecha)}: "${s}": ¿qué arena es (lavada o común)? No se carga`);
     else {
       if (estado(resto)?.tipo === "parada") dudas.push(`${corta(fecha)}: parada sin cargar dentro del parte: "${linea.trim()}"`);

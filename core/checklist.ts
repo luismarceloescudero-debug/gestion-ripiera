@@ -40,6 +40,8 @@ const internoDe = (planta: string | undefined, resp: string) => {
   return k ? EQUIPOS_DE[planta!][k] : t;
 };
 export const MATERIALES = ["arena lavada", "arena comun", "ripio 6/25", "6.38", "estabilizado", "barro", "rechazo"];
+/** Se despacha y se acopia, pero no se produce (dueño, 17/12): no se ofrece en Producción. */
+export const SOLO_ACOPIO = ["6.38"];
 const MOTIVOS: Record<string, Motivo> = {
   clima: "clima", rotura: "rotura", mantenimiento: "mantenimiento",
   "cambio de mallas": "cambio_mallas", "falta de personal": "falta_personal", otro: "otro",
@@ -72,7 +74,8 @@ export function preguntaDe(s: SesionChecklist): Pregunta | undefined {
   const pre = s.anotado ? `Anotado: ${s.anotado}. ` : "";
   const elegir = (k: keyof typeof SECCIONES): Pregunta => {
     const sel = s.seleccion ?? [];
-    const botones = filas([...MATERIALES.map((m) => (sel.includes(m) ? TILDE + m : m)), "Listo"]);
+    const lista = k === "prod" ? MATERIALES.filter((m) => !SOLO_ACOPIO.includes(m)) : MATERIALES;
+    const botones = filas([...lista.map((m) => (sel.includes(m) ? TILDE + m : m)), "Listo"]);
     const elegidos = sel.length ? ` Elegidos hasta ahora: ${sel.join(", ")}.` : "";
     return {
       texto: `${pre}${SECCIONES[k].titulo}: tocá ${SECCIONES[k].elegir}. Volvé a tocar uno para sacarlo.${elegidos} Cuando termines tocá Listo (si no hubo nada, tocá Listo directo).`,
@@ -141,7 +144,7 @@ export function siguientePaso(s: SesionChecklist, respuesta: string): { estado: 
     }
     case "prod_elegir":
       if (r === "listo") e = empezar("prod_cantidad", "desp_elegir");
-      else if (mat) e = alternar();
+      else if (mat && !SOLO_ACOPIO.includes(mat)) e = alternar();
       break;
     case "prod_cantidad": if (n !== null) e = ir({ actual: { ...s.actual, cantidad: n }, paso: "prod_unidad" }); break;
     case "prod_unidad": {
