@@ -537,3 +537,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 ## 17/12 — El lector entiende el export del iPhone
 - El export nuevo del chat (`[11/17/26, 8:17:09 PM] Autor: texto`, MES primero, entre corchetes, AM/PM) daba 0 filas. `tools/importar-chat.ts` ahora lo lee (tres formatos: Android dia primero, 24 h y iPhone); 2 tests nuevos (12/1 es 1 de diciembre; 12 AM/PM).
 - La simulacion con el export del 17/12 (hasta el 16/12 21:32) propone 677 filas; NO se cargo nada. Carga (`partes-cargar`) solo con OK directo del dueño y revisando duplicados.
+## 17/12/2026 - Gestionar productos (agregar, editar, quitar) — spec `docs/specs/productos.md`
+- Pedido del dueño: «que se cargue un nuevo producto: agregar, editar, quitar». Se hace en el bot: `/editar` → «Productos» (alta con confirmación, editar nombre y conversión, quitar = dar de baja, reactivar). Sin cambios visibles en la app.
+- Migración **0018** (`materiales.activo`, `tn_por_m3`, `m3_por_palada`, índice único por nombre normalizado, `tn_de` de 4 parámetros y `resumen_diario` usando esa). **NO aplicada en producción: espera el OK del dueño** (`configurar base`), y después `configurar bot`.
+- Vacío = conversión de siempre (2 m3 por palada, 1,55 tn/m3): los productos actuales no cambian.
+- Pendiente (siguiente paso, aparte): que el lector del chat (`tools/partes.ts`, alias fijos en el código) reconozca un producto nuevo por nombre.

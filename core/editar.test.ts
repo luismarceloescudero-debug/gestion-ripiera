@@ -41,7 +41,7 @@ describe("ultimos3", () => {
 
 describe("menuPrincipal", () => {
   it("ofrece las cuatro secciones y salir", () => {
-    expect(menuPrincipal().botones).toEqual([["Servicios"], ["Choferes y personal"], ["Equipos"], ["Etiquetas"], ["Recetas de hormigón"], [SALIR_EDITAR]]);
+    expect(menuPrincipal().botones).toEqual([["Servicios"], ["Choferes y personal"], ["Equipos"], ["Etiquetas"], ["Recetas de hormigón"], ["Productos"], [SALIR_EDITAR]]);
   });
 });
 

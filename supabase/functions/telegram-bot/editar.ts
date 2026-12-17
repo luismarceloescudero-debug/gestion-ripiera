@@ -1,6 +1,6 @@
 import type { Db } from "../../../tools/db.ts";
 import {
-  BOTON_AGREGAR, BOTON_MENU, SALIR_EDITAR, SECCIONES_BOTONES, botonesLista, esVacio, parsearCambios, menuLista, menuPrincipal, parsearAnio, parsearDni, parsearTelefono, ultimos3,
+  BOTON_AGREGAR, BOTON_MENU, SALIR_EDITAR, SECCIONES_BOTONES, botonesLista, esVacio, parsearCambios, menuLista, menuPrincipal, parsearAnio, parsearConversion, parsearDni, parsearTelefono, ultimos3,
 } from "../../../core/editar.ts";
 import { NAV, type Pregunta } from "../../../core/flota.ts";
 import { parsearM3PorM3 } from "../../../core/requerimiento.ts";
@@ -16,7 +16,7 @@ type Campo = {
   validar: (db: Db, texto: string) => Promise<Validado>;
   mostrar?: (v: Valor) => string;
 };
-type SeccionId = "servicios" | "personal" | "equipos" | "recetas";
+type SeccionId = "servicios" | "personal" | "equipos" | "recetas" | "productos";
 type Seccion = {
   id: SeccionId; titulo: string; tabla: string; campos: Campo[]; activo: string; orden: string;
   etiqueta: (f: Fila) => string; tambienHabilitada?: boolean;
@@ -38,6 +38,10 @@ const tipoDeEquipo = async (db: Db, t: string): Promise<Validado> => {
   return hallado ? { ok: true, v: hallado } : { ok: false, msg: `No conozco ese tipo de equipo. Los tipos son: ${tipos.join(", ")}.` };
 };
 
+const conversion = (label: string) => async (_db: Db, t: string): Promise<Validado> => {
+  const n = parsearConversion(t);
+  return n ? { ok: true, v: n } : { ok: false, msg: `${label}: escribí un número mayor que 0 y hasta 10 (por ejemplo 1,55).` };
+};
 const SECCIONES: Record<SeccionId, Seccion> = {
   servicios: {
     id: "servicios", titulo: "Servicios", tabla: "tipos_service", activo: "activo", orden: "tipo_equipo, nombre",
@@ -90,9 +94,28 @@ const SECCIONES: Record<SeccionId, Seccion> = {
     ],
     etiqueta: (f) => `${f.material}: ${f.m3_por_m3} m3 por m3`,
   },
+  // Los materiales que produce y despacha la ripiera. Quitar = dar de baja (nunca se borra: tienen produccion y despachos).
+  productos: {
+    id: "productos", titulo: "Productos", tabla: "materiales", activo: "activo", orden: "nombre",
+    campos: [
+      {
+        k: "nombre", label: "Nombre", req: true,
+        validar: async (db, t) => {
+          const v = t.trim().replace(/\s+/g, " ").toLowerCase();
+          if (!v) return { ok: false, msg: "Tiene que tener algún texto." };
+          if (v.length > 60) return { ok: false, msg: "Es muy largo (máximo 60 caracteres)." };
+          const hay = (await db.query<{ nombre: string }>("select nombre from materiales")).rows.some((r) => norm(r.nombre) === norm(v));
+          return hay ? { ok: false, msg: "Ya existe un producto con ese nombre (sin mirar tildes ni mayúsculas)." } : { ok: true, v };
+        },
+      },
+      { k: "tn_por_m3", label: "Toneladas por m3", mostrar: (v) => (v === null ? "1,55 (la de siempre)" : String(v)), validar: conversion("Toneladas por m3") },
+      { k: "m3_por_palada", label: "m3 por palada", mostrar: (v) => (v === null ? "2 (la de siempre)" : String(v)), validar: conversion("m3 por palada") },
+    ],
+    etiqueta: (f) => String(f.nombre),
+  },
 };
 const SECCION_POR_BOTON: Record<string, SeccionId | "etiquetas"> = {
-  [SECCIONES_BOTONES.servicios]: "servicios", [SECCIONES_BOTONES.personal]: "personal", [SECCIONES_BOTONES.equipos]: "equipos", [SECCIONES_BOTONES.etiquetas]: "etiquetas", [SECCIONES_BOTONES.recetas]: "recetas",
+  [SECCIONES_BOTONES.servicios]: "servicios", [SECCIONES_BOTONES.personal]: "personal", [SECCIONES_BOTONES.equipos]: "equipos", [SECCIONES_BOTONES.etiquetas]: "etiquetas", [SECCIONES_BOTONES.recetas]: "recetas", [SECCIONES_BOTONES.productos]: "productos",
 };
 
 export type Accion =

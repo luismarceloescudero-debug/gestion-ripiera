@@ -4,7 +4,7 @@ import { NAV, type Pregunta } from "./flota.ts";
 export const SALIR_EDITAR = "↩ Salir";
 export const BOTON_MENU = "↩ Menú";
 export const BOTON_AGREGAR = "➕ Agregar";
-export const SECCIONES_BOTONES = { servicios: "Servicios", personal: "Choferes y personal", equipos: "Equipos", etiquetas: "Etiquetas", recetas: "Recetas de hormigón" } as const;
+export const SECCIONES_BOTONES = { servicios: "Servicios", personal: "Choferes y personal", equipos: "Equipos", etiquetas: "Etiquetas", recetas: "Recetas de hormigón", productos: "Productos" } as const;
 const POR_PAGINA = 8;
 
 /** DNI: de 7 a 9 digitos (acepta puntos y espacios). Devuelve solo los digitos, o null. */
@@ -30,13 +30,21 @@ export function parsearAnio(texto: string): number | null {
   return n >= 1950 && n <= 2100 ? n : null;
 }
 
+/** Conversion de un producto (tn por m3, m3 por palada): numero mayor que 0 y hasta 10; acepta coma o punto. */
+export function parsearConversion(texto: string): number | null {
+  const t = texto.trim().replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Number(t);
+  return n > 0 && n <= 10 ? n : null;
+}
+
 /** El DNI es un dato personal: en pantalla solo se ven los ultimos 3 digitos. */
 export const ultimos3 = (dni: string): string => `***${dni.slice(-3)}`;
 
 export function menuPrincipal(): Pregunta {
   return {
     texto: "¿Qué querés editar?",
-    botones: [[SECCIONES_BOTONES.servicios], [SECCIONES_BOTONES.personal], [SECCIONES_BOTONES.equipos], [SECCIONES_BOTONES.etiquetas], [SECCIONES_BOTONES.recetas], [SALIR_EDITAR]],
+    botones: [[SECCIONES_BOTONES.servicios], [SECCIONES_BOTONES.personal], [SECCIONES_BOTONES.equipos], [SECCIONES_BOTONES.etiquetas], [SECCIONES_BOTONES.recetas], [SECCIONES_BOTONES.productos], [SALIR_EDITAR]],
   };
 }
 
