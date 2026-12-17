@@ -548,3 +548,22 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Con OK directo del dueño (17/12): `partes-cargar` del export `datos-reales/Producción Planta/chat.txt` en las dos Dibacco: 598 filas nuevas (jornadas 12, stock 30, produccion 52, despachos 30, paradas 22, consumos 12, movimientos 20, tramos 420); lo que ya estaba no se toco. Hoy 14/12 = 885 tn, 15/12 = 927 tn, 16/12 = 587 tn por planta. 16 mensajes sin entender quedan como consultas a los autores (no cargados).
 - Con OK directo del dueño (17/12): `npm run configurar base` aplico la **0018** (productos: `activo`, `tn_por_m3`, `m3_por_palada`; las tn de Hoy no cambiaron) y se redesplego el bot (`configurar bot` y `telegram`). Falta que el dueño pruebe «Productos» en `/editar`.
 - Ojo: `partes-cargar` GUARDA; el que simula es `partes <ruta> <plantas>`.
+
+## 17/12/2026 - El 6/38 es acopio, no producción (PR 46)
+**Qué se hizo**
+- El dueño aclaró que el ripio 6/38 existe como acopio (y quizás movimiento interno de rechazo), no se produce.
+- Base: el material `6.38` quedó dado de baja (`activo = false`, anotado en `cambios_admin`); sus despachos se conservan.
+- Lector (`tools/partes.ts`): 6/38 en Producción o en paladas sueltas no se carga; queda como consulta. Despacho y stock siguen.
+- Bot (`core/checklist.ts`, `SOLO_ACOPIO`): /jornada no ofrece 6.38 en Producción; sí en Despacho y Stock.
+
+**Qué falta**
+- Redesplegar el bot para que el cambio de /jornada se vea en Telegram (el lector ya aplica en la próxima carga del chat).
+
+**Qué NO rehacer**
+- No volver a crear el 6.38 como producto de producción ni borrarlo (tiene despachos).
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests nuevos en rojo | `npx vitest run core/checklist.test.ts tools/partes.test.ts` | 3 fallas antes del arreglo |
+| Tests en verde | mismos archivos | 78 pasan |
+| Baja en la base | consulta a `materiales` | `6.38` activo = false, despachos intactos |
