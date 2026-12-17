@@ -584,7 +584,14 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** que el dueño mire la vista previa del PR 49 y diga si se mergea; antes del 10/11 solo hay NASA.
 **No rehacer:** la carga del pasado (ya está; el cron sigue guardando cada hora con MET Norway).
 
+<<<<<<< HEAD
 ## 17/12/2026 - Vistas previas con datos reales
 **Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
 **Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
 **Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
+=======
+## 17/12/2026 - Bloque 2: tarjetas de Hoy claras y con detalle
+**Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests).
+**Falta:** visto bueno del dueño con capturas; que el bot guarde el equipo al cargar gasoil (si no, la app dice «Equipo sin informar»).
+**Qué NO rehacer:** no usar `useTono` fuera de una `Tarjeta`; los detalles buscan los horarios con `consultas.rendimiento` solo al abrirse.
+>>>>>>> 0bc27ef (docs: spec y continuidad del bloque 2 (tarjetas con detalle))
