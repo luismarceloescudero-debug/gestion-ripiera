@@ -1,15 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useIr } from '@/components/detalle-tarjeta';
 import { useTono } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
-import { formatearHoras, formatearM3, formatearTn, formatearViajes, nombreMotivo } from '@/lib/formato';
+import { formatearHoras, formatearLitros, formatearM3, formatearTn, formatearViajes, nombreMotivo } from '@/lib/formato';
 import { armarRendimiento } from '@/lib/rendimiento';
 import type { VistaDia } from '@/lib/ripiera';
 import { consultas } from '@/lib/supabase';
-import { lineasConsumo, lineasViajesCamion, tramosPorEquipo } from '@/lib/tarjetas';
+import { quienEstabaA, resumenDeEquipo, rutaDeDestino, tramosPorEquipo } from '@/lib/tarjetas';
 
-const ESTADOS: Record<string, string> = { trabajando: 'trabajando', descanso: 'descanso', parado: 'parado', rotura: 'rotura', clima: 'clima' };
+// Cada texto subrayado se puede tocar: abre un nivel más adentro (equipo, planta, destino, hora, material) hasta el último dato.
+
+type Datos = { r: VistaDia; fecha: string };
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Mendoza' });
 
 function Titulo({ children }: { children: string }) {
   const c = useTono();
@@ -23,10 +27,29 @@ function Vacio({ children }: { children: string }) {
   const c = useTono();
   return <Text style={[s.fila, { color: c.suave, fontStyle: 'italic' }]}>{children}</Text>;
 }
+/** Texto subrayado que abre `nodo` un nivel más adentro. */
+function Enlace({ titulo, nodo, children }: { titulo: string; nodo: React.ReactNode; children?: React.ReactNode }) {
+  const c = useTono();
+  const ir = useIr();
+  return (
+    <Text accessibilityRole="link" accessibilityLabel={`Ver ${titulo}`} onPress={() => ir?.(titulo, nodo)} suppressHighlighting
+      style={[s.fila, s.enlace, { color: c.texto }]}>{children ?? titulo}</Text>
+  );
+}
+function useTramos(fecha: string) {
+  return useCarga(() => consultas.rendimiento(fecha), [fecha]);
+}
 
-/** Horarios (tramos) del día, por equipo. `solo`: limitar a esos equipos; sin `solo`, todos. */
-export function Tramos({ fecha, solo, titulo = 'Por hora' }: { fecha: string; solo?: string[]; titulo?: string }) {
-  const datos = useCarga(() => consultas.rendimiento(fecha), [fecha]);
+// ── enlaces según qué es ──────────────────────────────────────────────────────
+
+const QuienEs = ({ quien, esPlanta, d }: { quien: string; esPlanta: boolean; d: Datos }) =>
+  esPlanta ? <Enlace titulo={quien} nodo={<VistaPlanta nombre={quien} {...d} />} /> : <Enlace titulo={quien} nodo={<VistaEquipo interno={quien} {...d} />} />;
+const Destino = ({ destino, d }: { destino: string; d: Datos }) => <Enlace titulo={`Hacia ${destino}`} nodo={<VistaDestino destino={destino} {...d} />}>{destino}</Enlace>;
+const Hora = ({ desde, d }: { desde: string; d: Datos }) => <Enlace titulo={`A las ${hhmm(desde)}`} nodo={<VistaHora instante={desde} {...d} />}>{hhmm(desde)}</Enlace>;
+
+/** Horarios (tramos) del día por equipo; el equipo y la hora se pueden tocar. `solo`: limitar a esos equipos. */
+export function Tramos({ d, solo, titulo = 'Por hora' }: { d: Datos; solo?: string[]; titulo?: string }) {
+  const datos = useTramos(d.fecha);
   const grupos = datos.datos ? tramosPorEquipo(datos.datos.tramos, solo) : [];
   return (
     <View style={s.bloque}>
@@ -36,9 +59,9 @@ export function Tramos({ fecha, solo, titulo = 'Por hora' }: { fecha: string; so
       {!datos.cargando && !datos.error && grupos.length === 0 ? <Vacio>Todavía no hay horarios cargados de este día.</Vacio> : null}
       {grupos.map((g) => (
         <View key={g.quien} style={s.grupo}>
-          <Fila fuerte>{g.quien}</Fila>
+          <QuienEs quien={g.quien} esPlanta={g.esPlanta} d={d} />
           {g.tramos.map((t, i) => (
-            <Fila key={i}>{t.horario} · {ESTADOS[t.estado] ?? t.estado}{t.lugar ? ` · ${t.lugar}` : ''} · {formatearHoras(t.horas)}</Fila>
+            <Fila key={i}><Hora desde={t.desde} d={d} />{t.horario.slice(5)} · {t.estado}{t.lugar ? ` · ${t.lugar}` : ''} · {formatearHoras(t.horas)}</Fila>
           ))}
         </View>
       ))}
@@ -46,8 +69,105 @@ export function Tramos({ fecha, solo, titulo = 'Por hora' }: { fecha: string; so
   );
 }
 
-export function DetalleProduccion({ r, fecha }: { r: VistaDia; fecha: string }) {
-  const datos = useCarga(() => consultas.rendimiento(fecha), [fecha]);
+// ── niveles de adentro ────────────────────────────────────────────────────────
+
+/** Un equipo visto a lo largo de toda la jornada. */
+export function VistaEquipo({ interno, r, fecha }: { interno: string } & Datos) {
+  const datos = useTramos(fecha);
+  const e = resumenDeEquipo(r, datos.datos?.tramos ?? [], interno);
+  const d = { r, fecha };
+  const vacio = e.viajes.length === 0 && e.gasoil === 0 && e.agua === 0 && e.paradas.length === 0 && !e.rotura && e.tramos.length === 0;
+  return (
+    <>
+      {e.rotura ? <Fila fuerte>Hoy está {e.rotura.estado.replace(/_/g, ' ')}.</Fila> : null}
+      {e.viajes.length > 0 ? (
+        <View style={s.bloque}>
+          <Titulo>Viajes</Titulo>
+          {e.viajes.map((v) => <Fila key={`${v.origen}-${v.destino}`}>{v.origen ? `${v.origen} → ` : ''}<Destino destino={v.destino} d={d} />: {formatearViajes(v.viajes)}</Fila>)}
+        </View>
+      ) : null}
+      {e.gasoil > 0 || e.agua > 0 ? (
+        <View style={s.bloque}>
+          <Titulo>Consumos</Titulo>
+          {e.gasoil > 0 ? <Fila>Gasoil: {formatearLitros(e.gasoil)}</Fila> : null}
+          {e.agua > 0 ? <Fila>Agua: {formatearViajes(e.agua)}</Fila> : null}
+        </View>
+      ) : null}
+      {e.paradas.length > 0 ? (
+        <View style={s.bloque}>
+          <Titulo>Paradas</Titulo>
+          {e.paradas.map((p) => <Fila key={p.motivo}>{nombreMotivo(p.motivo)}: {formatearHoras(p.horas)}</Fila>)}
+        </View>
+      ) : null}
+      <View style={s.bloque}>
+        <Titulo>Hora por hora</Titulo>
+        {datos.cargando ? <Vacio>Buscando los horarios…</Vacio> : null}
+        {!datos.cargando && e.tramos.length === 0 ? <Vacio>Sin horarios cargados de este equipo.</Vacio> : null}
+        {e.tramos.map((t, i) => <Fila key={i}><Hora desde={t.desde} d={d} />{t.horario.slice(5)} · {t.estado}{t.lugar ? ` · ${t.lugar}` : ''} · {formatearHoras(t.horas)}</Fila>)}
+      </View>
+      {vacio && !datos.cargando ? <Vacio>La base no tiene nada de este equipo en este día.</Vacio> : null}
+    </>
+  );
+}
+
+/** Una planta: lo que produjo y sus horarios. */
+export function VistaPlanta({ nombre, r, fecha }: { nombre: string } & Datos) {
+  const datos = useTramos(fecha);
+  const fila = datos.datos ? armarRendimiento(datos.datos).filas.find((f) => f.quien === nombre) : undefined;
+  return (
+    <>
+      <View style={s.bloque}>
+        <Titulo>Qué hizo</Titulo>
+        {fila?.indicador ? <Fila fuerte>{fila.indicador.detalle} · {fila.indicador.valor ?? '—'} {fila.indicador.unidad}</Fila> : <Vacio>Sin producción de esta planta en los horarios cargados.</Vacio>}
+        {r.viajes_zaranda > 0 ? <Fila>Viajes que entraron a la zaranda (Ripiera): <Destino destino="zaranda" d={{ r, fecha }} /></Fila> : null}
+      </View>
+      <Tramos d={{ r, fecha }} solo={[nombre]} titulo="Hora por hora" />
+    </>
+  );
+}
+
+/** A dónde fue el material: qué camiones, de dónde. */
+export function VistaDestino({ destino, r, fecha }: { destino: string } & Datos) {
+  const x = rutaDeDestino(r, destino);
+  return (
+    <View style={s.bloque}>
+      <Fila fuerte>{formatearViajes(x.total)} en total</Fila>
+      {x.filas.length === 0 ? <Vacio>La base no tiene viajes hacia este destino en el Total.</Vacio> : null}
+      {x.filas.map((f) => (
+        <Fila key={`${f.interno}-${f.origen}`}><Enlace titulo={f.interno} nodo={<VistaEquipo interno={f.interno} r={r} fecha={fecha} />} />{f.origen ? ` · desde ${f.origen}` : ''}: {formatearViajes(f.viajes)}</Fila>
+      ))}
+    </View>
+  );
+}
+
+/** Qué hacía cada equipo y planta a una hora. */
+export function VistaHora({ instante, r, fecha }: { instante: string } & Datos) {
+  const datos = useTramos(fecha);
+  const gente = datos.datos ? quienEstabaA(datos.datos.tramos, instante) : [];
+  return (
+    <View style={s.bloque}>
+      {datos.cargando ? <Vacio>Buscando los horarios…</Vacio> : null}
+      {!datos.cargando && gente.length === 0 ? <Vacio>Nadie tenía horario cargado a esa hora.</Vacio> : null}
+      {gente.map((g) => <Fila key={g.quien}><QuienEs quien={g.quien} esPlanta={g.esPlanta} d={{ r, fecha }} />{g.estado}{g.lugar ? ` · ${g.lugar}` : ''}</Fila>)}
+    </View>
+  );
+}
+
+function VistaMaterial({ material, r }: { material: string; r: VistaDia }) {
+  const x = r.stock.find((m) => m.material === material);
+  return (
+    <View style={s.bloque}>
+      <Fila fuerte>{[x?.m3 != null ? formatearM3(x.m3) : null, x?.tn != null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || 'Sin cantidad'} en el patio</Fila>
+      <Vacio>El stock se informa una vez por día: la base no guarda cómo cambió hora por hora.</Vacio>
+    </View>
+  );
+}
+
+// ── el primer nivel de cada tarjeta ───────────────────────────────────────────
+
+export function DetalleProduccion({ r, fecha }: Datos) {
+  const d = { r, fecha };
+  const datos = useTramos(fecha);
   const plantas = datos.datos ? armarRendimiento(datos.datos).filas.filter((f) => f.esPlanta) : [];
   const aZaranda = r.viajes_ruta.filter((v) => v.destino === 'zaranda');
   return (
@@ -56,93 +176,102 @@ export function DetalleProduccion({ r, fecha }: { r: VistaDia; fecha: string }) 
         <Titulo>Por planta</Titulo>
         {plantas.length === 0 ? <Vacio>Sin horarios de planta cargados: no se puede repartir por planta.</Vacio> : null}
         {plantas.map((p) => (
-          <Fila key={p.quien}>{p.quien}: {p.indicador ? `${p.indicador.detalle} · ${p.indicador.valor === null ? '—' : p.indicador.valor} ${p.indicador.unidad}` : 'sin datos'}</Fila>
+          <Fila key={p.quien}><QuienEs quien={p.quien} esPlanta d={d} />{p.indicador ? `${p.indicador.detalle} · ${p.indicador.valor ?? '—'} ${p.indicador.unidad}` : 'sin datos'}</Fila>
         ))}
-        {r.anexas_tn.map((a) => <Fila key={a.nombre}>{a.nombre}: {formatearTn(a.tn)} (sale de la arena de las zarandas; no se suma)</Fila>)}
+        {r.anexas_tn.map((a) => <Fila key={a.nombre}><QuienEs quien={a.nombre} esPlanta d={d} />{formatearTn(a.tn)} (sale de la arena de las zarandas; no se suma)</Fila>)}
       </View>
       <View style={s.bloque}>
         <Titulo>Qué camión llevó a la zaranda</Titulo>
         {aZaranda.length === 0 ? <Vacio>El detalle por camión se ve en el Total.</Vacio> : null}
-        {aZaranda.map((v) => <Fila key={`${v.interno}-${v.origen}`}>{v.interno}{v.origen ? ` · ${v.origen} → zaranda` : ''}: {formatearViajes(v.viajes)}</Fila>)}
+        {aZaranda.map((v) => <Fila key={`${v.interno}-${v.origen}`}><QuienEs quien={v.interno} esPlanta={false} d={d} />{v.origen ? ` · ${v.origen} → ` : ': '}<Destino destino="zaranda" d={d} />: {formatearViajes(v.viajes)}</Fila>)}
       </View>
     </>
   );
 }
 
-export function DetalleJornada({ r, fecha }: { r: VistaDia; fecha: string }) {
+export function DetalleJornada({ r, fecha }: Datos) {
+  const d = { r, fecha };
   return (
     <>
       <View style={s.bloque}>
         <Titulo>Cómo se repartió el día</Titulo>
         <Fila fuerte>Trabajó: {formatearHoras(r.horas_produccion)}</Fila>
         {Object.entries(r.paradas_por_motivo).map(([m, h]) => <Fila key={m}>{nombreMotivo(m)}: {formatearHoras(h)}</Fila>)}
-        {r.paradas_equipo.map((p) => <Fila key={`${p.equipo}-${p.motivo}`}>{p.equipo} paró por {nombreMotivo(p.motivo).toLowerCase()}: {formatearHoras(p.horas)}</Fila>)}
+        {r.paradas_equipo.map((p) => <Fila key={`${p.equipo}-${p.motivo}`}><QuienEs quien={p.equipo} esPlanta={false} d={d} /> paró por {nombreMotivo(p.motivo).toLowerCase()}: {formatearHoras(p.horas)}</Fila>)}
       </View>
-      <Tramos fecha={fecha} />
+      <Tramos d={d} />
     </>
   );
 }
 
-export function DetalleViajes({ r, fecha, enTotal }: { r: VistaDia; fecha: string; enTotal: boolean }) {
+export function DetalleViajes({ r, fecha, enTotal }: Datos & { enTotal: boolean }) {
+  const d = { r, fecha };
   const camiones = [...new Set(r.viajes_ruta.map((v) => v.interno))];
-  const consumidores = [...r.gasoil_por_equipo, ...r.agua_por_equipo].flatMap((x) => (x.equipo ? [x.equipo] : []));
   return (
     <>
       <View style={s.bloque}>
         <Titulo>Viajes: camión, de dónde a dónde</Titulo>
         {!enTotal && r.viajes_ruta.length === 0 ? <Vacio>El detalle por camión se ve en «Total».</Vacio> : null}
-        {r.viajes_ruta.map((v) => (
-          <Fila key={`${v.interno}-${v.origen}-${v.destino}`}>{v.interno}: {v.origen ? `${v.origen} → ` : ''}{v.destino} · {formatearViajes(v.viajes)}</Fila>
+        {camiones.map((c) => (
+          <View key={c} style={s.grupo}>
+            <QuienEs quien={c} esPlanta={false} d={d} />
+            {r.viajes_ruta.filter((v) => v.interno === c).map((v) => (
+              <Fila key={`${v.origen}-${v.destino}`}>{v.origen ? `${v.origen} → ` : ''}<Destino destino={v.destino} d={d} />: {formatearViajes(v.viajes)}</Fila>
+            ))}
+          </View>
         ))}
-        {lineasViajesCamion(r.viajes_ruta).map((l) => <Fila key={l} fuerte>{l}</Fila>)}
       </View>
       <View style={s.bloque}>
         <Titulo>Agua</Titulo>
         {r.agua_por_equipo.length === 0 ? <Vacio>Nadie informó agua.</Vacio> : null}
-        {lineasConsumo(r.agua_por_equipo.map((a) => ({ equipo: a.equipo, cantidad: a.viajes })), 'viajes').map((l) => <Fila key={l}>{l}</Fila>)}
+        {r.agua_por_equipo.map((a) => <Fila key={a.equipo ?? '-'}>{a.equipo ? <QuienEs quien={a.equipo} esPlanta={false} d={d} /> : 'Equipo sin informar'}: {formatearViajes(a.viajes)}</Fila>)}
       </View>
       <View style={s.bloque}>
         <Titulo>Gasoil</Titulo>
         {r.gasoil_por_equipo.length === 0 ? <Vacio>Nadie informó gasoil.</Vacio> : null}
-        {lineasConsumo(r.gasoil_por_equipo.map((g) => ({ equipo: g.equipo, cantidad: g.litros })), 'litros').map((l) => <Fila key={l}>{l}</Fila>)}
+        {r.gasoil_por_equipo.map((g) => <Fila key={g.equipo ?? '-'}>{g.equipo ? <QuienEs quien={g.equipo} esPlanta={false} d={d} /> : 'Equipo sin informar'}: {formatearLitros(g.litros)}</Fila>)}
         {r.gasoil_por_equipo.some((g) => g.equipo === null) ? <Vacio>«Equipo sin informar»: quien cargó el gasoil no dijo a qué equipo.</Vacio> : null}
       </View>
-      <Tramos fecha={fecha} solo={[...camiones, ...consumidores]} titulo="Por hora (camiones y equipos de arriba)" />
+      <Tramos d={d} solo={[...camiones, ...[...r.gasoil_por_equipo, ...r.agua_por_equipo].flatMap((x) => (x.equipo ? [x.equipo] : []))]} titulo="Por hora (camiones y equipos de arriba)" />
     </>
   );
 }
 
 export function DetalleStock({ r }: { r: VistaDia }) {
-  const max = Math.max(1, ...r.stock.map((s) => s.m3 ?? s.tn ?? 0));
+  const max = Math.max(1, ...r.stock.map((x) => x.m3 ?? x.tn ?? 0));
   return (
     <View style={s.bloque}>
       <Titulo>Material por material</Titulo>
       {r.stock.length === 0 ? <Vacio>Nadie informó el stock hoy.</Vacio> : null}
       {r.stock.map((x) => (
-        <Fila key={x.material}>{x.material}: {[x.m3 !== null ? formatearM3(x.m3) : null, x.tn !== null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || '—'} · {Math.round(((x.m3 ?? x.tn ?? 0) / max) * 100)} % del montón más grande</Fila>
+        <Fila key={x.material}>
+          <Enlace titulo={x.material} nodo={<VistaMaterial material={x.material} r={r} />} />
+          {[x.m3 !== null ? formatearM3(x.m3) : null, x.tn !== null ? formatearTn(x.tn) : null].filter(Boolean).join(' · ') || '—'} · {Math.round(((x.m3 ?? x.tn ?? 0) / max) * 100)} % del montón más grande
+        </Fila>
       ))}
     </View>
   );
 }
 
-export function DetalleAtender({ r, fecha }: { r: VistaDia; fecha: string }) {
+export function DetalleAtender({ r, fecha }: Datos) {
+  const d = { r, fecha };
   return (
     <>
       <View style={s.bloque}>
         <Titulo>Qué equipo y desde cuándo</Titulo>
         {r.roturas_abiertas.map((e) => (
-          <Fila key={e.equipo} fuerte>{e.equipo}: {e.estado.replace(/_/g, ' ')}{e.desde ? ` · desde ${new Date(e.desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}` : ''}</Fila>
+          <Fila key={e.equipo} fuerte><QuienEs quien={e.equipo} esPlanta={false} d={d} />{e.estado.replace(/_/g, ' ')}{e.desde ? ` · desde ${new Date(e.desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}` : ''}</Fila>
         ))}
       </View>
-      <Tramos fecha={fecha} solo={r.roturas_abiertas.map((e) => e.equipo)} titulo="Por hora de hoy (esos equipos)" />
+      <Tramos d={d} solo={r.roturas_abiertas.map((e) => e.equipo)} titulo="Por hora de hoy (esos equipos)" />
     </>
   );
 }
-
 
 const s = StyleSheet.create({
   bloque: { gap: 4 },
   grupo: { gap: 2, paddingTop: 4 },
   seccion: { fontFamily: Fuentes.display, fontSize: 20, lineHeight: 24, letterSpacing: 0.3, textTransform: 'uppercase' },
-  fila: { fontFamily: Fuentes.textoFuerte, fontSize: 17, lineHeight: 24 },
+  fila: { fontFamily: Fuentes.textoFuerte, fontSize: 17, lineHeight: 26 },
+  enlace: { textDecorationLine: 'underline' },
 });

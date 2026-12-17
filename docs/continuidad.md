@@ -591,7 +591,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
 =======
 ## 17/12/2026 - Bloque 2: tarjetas de Hoy claras y con detalle
-**Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests).
+**Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests). Recorrido enlazado (pedido del dueño): en el detalle, equipo/planta/destino/hora/material son enlaces que abren un nivel más con zoom (`useIr` en `detalle-tarjeta.tsx`, vistas en `detalle-contenido.tsx`).
 **Falta:** visto bueno del dueño con capturas; que el bot guarde el equipo al cargar gasoil (si no, la app dice «Equipo sin informar»).
 **Qué NO rehacer:** no usar `useTono` fuera de una `Tarjeta`; los detalles buscan los horarios con `consultas.rendimiento` solo al abrirse.
 >>>>>>> 0bc27ef (docs: spec y continuidad del bloque 2 (tarjetas con detalle))

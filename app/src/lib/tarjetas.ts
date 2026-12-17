@@ -25,7 +25,7 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { hour: 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Tramos del día por equipo (o por planta si no hay equipo), con horario «07:30–12:00». `solo`: quedarse con esos equipos. */
-export function tramosPorEquipo(tramos: TramoDb[], solo?: string[]): { quien: string; tramos: TramoLinea[] }[] {
+export function tramosPorEquipo(tramos: TramoDb[], solo?: string[]): { quien: string; esPlanta: boolean; tramos: TramoLinea[] }[] {
   const grupos = new Map<string, TramoDb[]>();
   for (const t of tramos) {
     const quien = t.equipo?.interno ?? t.planta?.nombre ?? "?";
@@ -33,7 +33,7 @@ export function tramosPorEquipo(tramos: TramoDb[], solo?: string[]): { quien: st
     grupos.set(quien, [...(grupos.get(quien) ?? []), t]);
   }
   return [...grupos].sort(([a], [b]) => a.localeCompare(b)).map(([quien, ts]) => ({
-    quien,
+    quien, esPlanta: !ts[0].equipo,
     tramos: ts.sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde)).map((t) => ({
       desde: t.desde, horario: `${hhmm(t.desde)}–${hhmm(t.hasta)}`,
       estado: t.estado, lugar: t.lugar, horas: r2((Date.parse(t.hasta) - Date.parse(t.desde)) / 3600e3),
@@ -64,9 +64,9 @@ export function rutaDeDestino(r: VistaDia, destino: string) {
 }
 
 /** Quién hacía qué en un instante (el tramo incluye el desde y no el hasta). */
-export function quienEstabaA(tramos: TramoDb[], instante: string): { quien: string; estado: string; lugar: string | null }[] {
+export function quienEstabaA(tramos: TramoDb[], instante: string): { quien: string; esPlanta: boolean; estado: string; lugar: string | null }[] {
   const ms = Date.parse(instante);
   return tramos.filter((t) => Date.parse(t.desde) <= ms && ms < Date.parse(t.hasta))
-    .map((t) => ({ quien: nombreDe(t), estado: t.estado as string, lugar: t.lugar }))
+    .map((t) => ({ quien: nombreDe(t), esPlanta: !t.equipo, estado: t.estado as string, lugar: t.lugar }))
     .sort((a, b) => a.quien.localeCompare(b.quien));
 }
