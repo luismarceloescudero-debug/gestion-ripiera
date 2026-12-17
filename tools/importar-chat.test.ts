@@ -151,3 +151,26 @@ describe("buscarPersona con un autor que es un telefono", () => {
     expect(await buscarPersona(db, "+0101")).toBeNull();
   });
 });
+
+describe("parsearLineas: export de iPhone (mes primero, entre corchetes)", () => {
+  const IPHONE = [
+    "[2/5/26, 9:47:55 PM] - Ana Test creó el grupo",
+    "[11/17/26, 8:17:09 PM] Ana Test: Producción planta de aridos 17/11/2026",
+    "7.00 se comienza el turno",
+    "\u200e[12/16/26, 9:25:14\u202fPM] Beto Test: ok",
+    "[12/1/26, 12:05:00 AM] Beto Test: medianoche",
+    "[12/1/26, 12:30:00 PM] Beto Test: mediodia",
+  ].join("\n");
+  it("lee mes primero, une continuaciones e ignora el aviso del grupo", () => {
+    const m = parsearLineas(IPHONE);
+    expect(m.map((x) => x.autor)).toEqual(["Ana Test", "Beto Test", "Beto Test", "Beto Test"]);
+    expect(m[0].texto).toBe("Producción planta de aridos 17/11/2026\n7.00 se comienza el turno");
+    expect(m[0].fecha.toISOString()).toBe("2026-11-17T23:17:00.000Z"); // 17/11 20:17 -03:00 (los segundos no se usan)
+    expect(m[1].fecha.toISOString()).toBe("2026-12-17T00:25:00.000Z"); // 16/12 21:25 -03:00
+  });
+  it("12 AM es medianoche y 12 PM es mediodia; 12/1 es 1 de diciembre, no 12 de enero", () => {
+    const m = parsearLineas(IPHONE);
+    expect(m[2].fecha.toISOString()).toBe("2026-12-01T03:05:00.000Z"); // 00:05 -03:00
+    expect(m[3].fecha.toISOString()).toBe("2026-12-01T15:30:00.000Z"); // 12:30 -03:00
+  });
+});
