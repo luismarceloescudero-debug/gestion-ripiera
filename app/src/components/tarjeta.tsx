@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
+import { DetalleTarjeta } from '@/components/detalle-tarjeta';
 import { Dibujo, type NombreDibujo } from '@/components/dibujo';
 import { usePaleta } from '@/components/paleta';
 import { Fuentes, type PaletaChapas } from '@/constants/theme';
@@ -37,17 +38,25 @@ function coloresDe(tono: Tono, t: ReturnType<typeof useTheme>, p: PaletaChapas):
  * Entra con una animación corta, escalonada por `orden`, que se apaga si el sistema pide menos movimiento.
  */
 export function Tarjeta({
-  titulo, explica, ayuda, dibujo, tono = 'normal', orden = 0, children,
-}: { titulo?: string; explica?: string; ayuda?: string; dibujo?: NombreDibujo; tono?: Tono; orden?: number; children: React.ReactNode }) {
+  titulo, explica, ayuda, dibujo, tono = 'normal', orden = 0, detalle, children,
+}: { titulo?: string; explica?: string; ayuda?: string; dibujo?: NombreDibujo; tono?: Tono; orden?: number; detalle?: React.ReactNode; children: React.ReactNode }) {
   const t = useTheme();
   const { chapas } = usePaleta();
   const c = coloresDe(tono, t, chapas);
   const [abierta, setAbierta] = useState(false);
+  const [verDetalle, setVerDetalle] = useState(false);
+  const conDetalle = Boolean(detalle && titulo);
   return (
     <TonoCtx.Provider value={c}>
       <Animated.View
         entering={FadeInDown.delay(orden * 70).duration(420).reduceMotion(ReduceMotion.System)}
         style={[styles.caja, { backgroundColor: c.fondo, borderColor: c.borde, borderWidth: c.claro ? 0 : 1 }]}>
+        <Pressable
+          disabled={!conDetalle}
+          accessibilityRole={conDetalle ? 'button' : undefined}
+          accessibilityLabel={conDetalle ? `Ver el detalle de ${titulo}` : undefined}
+          onPress={() => setVerDetalle(true)}
+          style={styles.interior}>
         {titulo ? (
           <View style={styles.cabecera}>
             {dibujo ? <Dibujo nombre={dibujo} tamano={48} trazo={c.dibujo} acento={c.claro ? chapas.tinta : c.acento} /> : null}
@@ -73,13 +82,20 @@ export function Tarjeta({
           </Animated.View>
         ) : null}
         {children}
+        {conDetalle ? <Text style={[styles.verMas, { color: c.suave }]}>Tocá para ver el detalle ›</Text> : null}
+        </Pressable>
       </Animated.View>
+      {conDetalle ? (
+        <DetalleTarjeta visible={verDetalle} titulo={titulo!} colores={c} onCerrar={() => setVerDetalle(false)}>{verDetalle ? detalle : null}</DetalleTarjeta>
+      ) : null}
     </TonoCtx.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  caja: { borderRadius: 22, borderCurve: 'continuous', padding: 18, gap: 14 },
+  caja: { borderRadius: 22, borderCurve: 'continuous' },
+  interior: { padding: 18, gap: 14 },
+  verMas: { fontFamily: Fuentes.textoFuerte, fontSize: 14, lineHeight: 18, textAlign: 'right' },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titulos: { flex: 1, gap: 2 },
   titulo: { fontFamily: Fuentes.display, fontSize: 28, lineHeight: 30, letterSpacing: 0.4, textTransform: 'uppercase' },

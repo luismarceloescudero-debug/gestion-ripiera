@@ -72,8 +72,14 @@ export const consultasDemo: Consultas = {
         ...(plantaIds.includes("demo-lavado") ? [{ motivo: "mantenimiento", desde: h("13:00"), hasta: h("14:30"), equipo: null, plantaId: "demo-lavado" }] : []),
         ...(plantaIds.includes("demo-pa04") ? [{ motivo: "rotura", desde: h("15:45"), hasta: h("19:00"), equipo: { interno: "TRIT-PA04", tipo: "TRITURADORA" } }] : []),
       ],
-      viajes: [{ origen: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "VL-10", destino: "zaranda", cantidad: 53 }, { origen: "VL-10", destino: "acopio", cantidad: 4 }],
-      consumos: plantaIds.includes("demo-pa07") ? [{ tipo: "agua", cantidad: 3, unidad: "viajes" }, { tipo: "gasoil", cantidad: 234, unidad: "litros" }] : [],
+      viajes: [
+        { origen: "pozo", interno: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "pozo", interno: "VL-10", destino: "zaranda", cantidad: 53 },
+        { origen: "pozo", interno: "VL-10", destino: "acopio", cantidad: 4 }, { origen: "pozo", interno: "VL-09", destino: "destape", cantidad: 9 },
+      ],
+      consumos: plantaIds.includes("demo-pa07") ? [
+        { tipo: "agua", cantidad: 3, unidad: "viajes", equipo: { interno: "MX-63" } },
+        { tipo: "gasoil", cantidad: 134, unidad: "litros", equipo: { interno: "CF-27" } }, { tipo: "gasoil", cantidad: 100, unidad: "litros", equipo: null },
+      ] : [],
     };
   },
   async viajesPorDia(desde, hasta) {

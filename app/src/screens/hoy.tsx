@@ -5,6 +5,7 @@ import { Barra } from '@/components/barra';
 import { CapasDelDia, colorMaterial, type Capa } from '@/components/capas';
 import { Chip } from '@/components/chip';
 import { ClimaAqui } from '@/components/clima-aqui';
+import { DetalleAtender, DetalleJornada, DetalleProduccion, DetalleStock, DetalleViajes } from '@/components/detalle-contenido';
 import { DetalleClima, ICONOS_CONDICION, formatearHoraLocal } from '@/components/detalle-clima';
 import { EscenaCantera, type FranjaJornada, type PilaMaterial } from '@/components/escena';
 import { usePaleta } from '@/components/paleta';
@@ -21,9 +22,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { PLANTAS_COORDS, type CondicionClima } from '@/lib/clima';
 import { hoy } from '@/lib/consultas';
 import { DIAS_PRONOSTICO } from '@/lib/escenario';
-import { formatearHoras, formatearM3, formatearLitros, formatearTn, formatearViajes, nombreMotivo, porcentaje } from '@/lib/formato';
+import { formatearHoras, formatearM3, formatearTn, formatearViajes, nombreMotivo, porcentaje } from '@/lib/formato';
 import { agruparPlantas, armarVistaDia } from '@/lib/ripiera';
 import { consultas } from '@/lib/supabase';
+import { lineasConsumo, lineasViajesCamion } from '@/lib/tarjetas';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -185,7 +187,7 @@ export function Hoy() {
   const pct = r ? porcentaje(r.tn_producidas, r.tn_previstas) : 0;
 
   const produccion = r && r.horas_jornada > 0 ? (
-    <Tarjeta key="prod" orden={0} tono="amarillo" dibujo="balanza" titulo="Producción"
+    <Tarjeta key="prod" orden={0} tono="amarillo" dibujo="balanza" titulo="Producción" detalle={<DetalleProduccion r={r} fecha={fecha} />}
       ayuda="Una tonelada (tn) pesa 1.000 kilos, como un auto chico. Acá se compara lo que se produjo hoy con lo que se había planeado producir."
       explica={r.tn_previstas > 0 ? `Se esperaban ${formatearTn(r.tn_previstas)}. Ya se llegó al ${pct} %.` : 'Todavía no hay una meta cargada para hoy.'}>
       <CifraGrande tn={r.tn_producidas} compu={compu} />
@@ -203,7 +205,7 @@ export function Hoy() {
   ) : null;
 
   const jornada = r && r.horas_jornada > 0 ? (
-    <Tarjeta key="jornada" orden={1} tono="papel" dibujo="camion" titulo={`La jornada: ${formatearHoras(r.horas_jornada)}`}
+    <Tarjeta key="jornada" orden={1} tono="papel" dibujo="camion" titulo={`La jornada: ${formatearHoras(r.horas_jornada)}`} detalle={<DetalleJornada r={r} fecha={fecha} />}
       ayuda="La jornada es el día de trabajo de la planta. Verde = trabajando; azul = parada por clima; rojo = rotura."
       explica="Cada capa es una parte del día. Cuanto más gruesa, más horas.">
       <CapasDelDia capas={capas} />
@@ -215,7 +217,7 @@ export function Hoy() {
   ) : null;
 
   const stock = r && r.horas_jornada > 0 ? (
-    <Tarjeta key="stock" orden={2} tono="celeste" dibujo="pala" titulo="Lo que queda en el patio"
+    <Tarjeta key="stock" orden={2} tono="celeste" dibujo="pala" titulo="Lo que queda en el patio" detalle={<DetalleStock r={r} />}
       ayuda="El stock es lo que hay guardado en el patio, listo para vender. m³ = metros cúbicos."
       explica="El stock de cada material.">
       {r.stock.length === 0 ? <Linea>Nadie informó el stock hoy.</Linea> : null}
@@ -228,18 +230,18 @@ export function Hoy() {
 
   const hayMovimiento = r && (r.viajes_otros.length > 0 || r.viajes_camion.length > 0 || r.agua_viajes > 0 || r.gasoil_litros > 0);
   const movimiento = r && r.horas_jornada > 0 && hayMovimiento ? (
-    <Tarjeta key="movimiento" orden={3} tono="naranja" dibujo="flota" titulo="Viajes y consumos"
+    <Tarjeta key="movimiento" orden={3} tono="naranja" dibujo="flota" titulo="Viajes y consumos" detalle={<DetalleViajes r={r} fecha={fecha} enTotal={lugar?.parteViajes === 1} />}
       ayuda="Viajes de los volcadores en el día y lo que se gastó. Los viajes a la zaranda son producción; los otros mueven material de un lugar a otro del patio."
       explica={lugar && lugar.parteViajes < 1 ? 'El gasoil y el agua se anotan en PA07.' : 'Lo que se movió y lo que se gastó hoy.'}>
       {r.viajes_otros.map((v) => <Linea key={v.destino} fuerte>A {v.destino}: {formatearViajes(v.viajes)}</Linea>)}
-      {r.viajes_camion.length > 0 ? <Linea>Por camión: {r.viajes_camion.map((c) => `${c.interno} ${c.viajes}`).join(' · ')}</Linea> : null}
-      {r.agua_viajes > 0 ? <Linea fuerte>Agua (regador): {formatearViajes(r.agua_viajes)}</Linea> : null}
-      {r.gasoil_litros > 0 ? <Linea fuerte>Gasoil: {formatearLitros(r.gasoil_litros)}</Linea> : null}
+      {lineasViajesCamion(r.viajes_ruta).map((l) => <Linea key={l}>{l}</Linea>)}
+      {lineasConsumo(r.agua_por_equipo.map((a) => ({ equipo: a.equipo, cantidad: a.viajes })), 'viajes').map((l) => <Linea key={`agua-${l}`} fuerte>Agua · {l}</Linea>)}
+      {lineasConsumo(r.gasoil_por_equipo.map((g) => ({ equipo: g.equipo, cantidad: g.litros })), 'litros').map((l) => <Linea key={`gasoil-${l}`} fuerte>Gasoil · {l}</Linea>)}
     </Tarjeta>
   ) : null;
 
   const alerta = r && r.roturas_abiertas.length > 0 ? (
-    <Tarjeta key="alerta" orden={4} tono="rojo" dibujo="alerta" titulo="Hay que atender"
+    <Tarjeta key="alerta" orden={4} tono="rojo" dibujo="alerta" titulo="Hay que atender" detalle={<DetalleAtender r={r} fecha={fecha} />}
       ayuda="Estas máquinas están rotas o en reparación. Mientras no se arreglen, la planta produce menos."
       explica="Máquinas que hoy no están andando bien.">
       {r.roturas_abiertas.map((e) => (
