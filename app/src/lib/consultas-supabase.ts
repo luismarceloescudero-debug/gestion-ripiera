@@ -4,6 +4,7 @@ import {
   armarChat, armarFlota, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
   type MensajeChatDb, type PesadaDb, type Planta, type ProduccionDia, type ProduccionDiaDb, type RecetaDb, type RegistroDb, type RequerimientoDb, type ResumenDia, type RevisarFila,
 } from "./consultas";
+import type { FilaClimaDia, FilaClimaHora } from "./clima";
 import type { TramoDb } from "./rendimiento";
 import { esParadaDePlanta, type ConsumoDb, type ParadaDb, type ViajeDb } from "./ripiera";
 
@@ -21,6 +22,15 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
     async ultimoDia() {
       const f = dato<{ fecha: string }[]>(await db.from("jornadas").select("fecha").order("fecha", { ascending: false }).limit(1), []);
       return f[0]?.fecha ?? null;
+    },
+
+    async climaDiario(fecha) {
+      const f = dato<FilaClimaDia[]>(await db.from("clima_diario").select("fecha,t_max,t_min,lluvia_mm,viento_max_kmh,nublado,horas,fuente").eq("fecha", fecha).limit(1), []);
+      return f[0] ?? null;
+    },
+
+    async climaHoras(desde, hasta) {
+      return dato<FilaClimaHora[]>(await db.from("clima_horas").select("hora,temperatura,lluvia_mm,viento_kmh,simbolo").gte("hora", desde).lt("hora", hasta).order("hora"), []);
     },
 
     async plantas() {

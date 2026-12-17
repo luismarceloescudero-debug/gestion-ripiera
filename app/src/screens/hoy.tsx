@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Barra } from '@/components/barra';
 import { CapasDelDia, colorMaterial, type Capa } from '@/components/capas';
 import { Chip } from '@/components/chip';
+import { ClimaAqui } from '@/components/clima-aqui';
+import { DetalleClima, ICONOS_CONDICION, formatearHoraLocal } from '@/components/detalle-clima';
 import { EscenaCantera, type FranjaJornada, type PilaMaterial } from '@/components/escena';
 import { usePaleta } from '@/components/paleta';
 import { ANCHO_COMPU, useEsCompu } from '@/components/pantalla';
@@ -34,14 +36,6 @@ const explicaMotivo = (m: string) =>
     : m === 'rotura'
       ? 'Paró porque se rompió una máquina.'
       : 'Otro motivo de parada.';
-
-const ICONOS_CONDICION: Record<CondicionClima, string> = {
-  despejado: '☀', nublado: '☁', lluvia: '🌧', viento: '💨', tormenta: '⛈', niebla: '🌫', nieve: '❄',
-};
-
-function formatearHoraLocal(d: Date): string {
-  return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Mendoza' });
-}
 
 function fechaCompleta(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -154,6 +148,7 @@ export function Hoy() {
   );
   const r = resumen.datos;
   const clima = useClimaDia(coords.lat, coords.lon, fecha, oscuro);
+  const [verDetalle, setVerDetalle] = useState(false);
 
   // Capas de jornada para la escena
   const capasTotal = r
@@ -259,14 +254,17 @@ export function Hoy() {
       contentContainerStyle={{ gap: 0 }}
     >
       {/* Escena ilustrada */}
-      <EscenaCantera
-        pilas={pilas}
-        produccionTn={r?.tn_producidas ?? 0}
-        franjas={franjas}
-        escenario={clima.escenario}
-        etiqueta={clima.etiqueta}
-        oscuro={oscuro}
-      />
+      <Pressable onPress={() => setVerDetalle(true)} accessibilityRole="button" accessibilityLabel="Ver el clima hora por hora de este día">
+        <EscenaCantera
+          pilas={pilas}
+          produccionTn={r?.tn_producidas ?? 0}
+          franjas={franjas}
+          escenario={clima.escenario}
+          etiqueta={clima.etiqueta}
+          oscuro={oscuro}
+        />
+      </Pressable>
+      <DetalleClima visible={verDetalle} titulo={`Clima hora por hora · ${fechaCompleta(fecha)}`} horas={clima.horasDetalle} onCerrar={() => setVerDetalle(false)} />
 
       <View style={[styles.contenido, compu && styles.contenidoCompu]}>
         {/* Fecha y selector de planta */}
@@ -287,6 +285,7 @@ export function Hoy() {
         </View>
 
         <SelectorDia fecha={fecha} onCambio={setFecha} diasFuturos={DIAS_PRONOSTICO} />
+        <ClimaAqui />
 
         {/* Clima actual (solo hoy; otro día lo cuenta el cartel de la escena) */}
         {clima.fuente === 'ahora' ? <ClimaActual
