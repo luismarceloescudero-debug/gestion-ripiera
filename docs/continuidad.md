@@ -572,3 +572,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Qué se hizo:** los pedidos del 17/12 (clima, tarjetas de Hoy, Equipos/Flota/Infraestructura, Pesadas, Revisar, Esquema) quedaron en `docs/planes/2026-12-17-pedidos-del-dueno.md`, en 6 bloques con su brief.
 **Qué falta:** arrancar cada bloque en su sesión cuando se renueve el límite de 5 h (17/12 13:00); bloque 1 antes que el 2.
 **Qué NO rehacer:** conjuntos TR+BA ya empezados en PR 24 + 0014 (sin aplicar).
+
+## 17/12/2026 - Bloque 1: clima del día que no falte (PR 48)
+**Hecho:** spec sección 9 de `docs/specs/clima-del-dia-en-la-escena.md`; migración `0019_clima.sql` (`clima_horas`, `clima_diario`, `resumir_clima_dia`, lectura para la app en `politicas.sql`); función `supabase/functions/clima-diario` (MET Norway, solo lat/long de la Ripiera, una vez por hora) y `supabase/cron-clima.sql`; app: día pasado = base → NASA → «sin dato», botón «📍 clima donde estoy» (`navigator.geolocation`, sin librerías), detalle por hora al tocar la escena. Tests en verde (única falla: el test de CRLF de Windows que ya fallaba).
+**Falta (necesita OK del dueño):** aplicar 0019 (`npm run configurar base`), `npx supabase functions deploy clima-diario --no-verify-jwt`, y correr `supabase/cron-clima.sql` con la referencia del proyecto. MET no tiene historia: el clima guardado empieza desde que se prende el cron; el 16/12 no se puede recuperar de MET (ofrecer una carga única con Open-Meteo, sin clave). Visto bueno con capturas antes del merge.
+**Deshacer:** `drop table clima_diario, clima_horas cascade; drop function resumir_clima_dia(date);` + `select cron.unschedule('clima-diario');` + borrar la función.
