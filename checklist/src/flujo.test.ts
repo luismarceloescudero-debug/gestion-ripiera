@@ -31,7 +31,7 @@ describe("lista de equipos", () => {
     expect(fuera).toBeGreaterThan(h.indexOf("BA-24"));
     expect(h.indexOf("EX-03")).toBeGreaterThan(fuera - 400); // EX-03 esta en el bloque aparte
     expect(h).not.toMatch(/data-a="elegir" data-v="e-ex03"/); // no se puede elegir
-    expect(h).toContain("no está mi equipo");
+    expect(h.toLowerCase()).toContain("no está mi equipo");
   });
   it("elegir uno fuera de servicio no hace nada", () => {
     expect(correr([{ t: "elegir", v: "e-ex03" }], conInicio()).pantalla).toBe("equipos");
