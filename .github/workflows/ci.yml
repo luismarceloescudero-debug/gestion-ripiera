@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }} # el PR cerrado usa la ref de main: sin el evento, cancelaba la revision de main
   cancel-in-progress: true
 jobs:
   verificar:
