@@ -1,4 +1,4 @@
-// Equipos en una sola lista: grupos por prefijo, «interno + dominio», combustible y checklist (spec docs/specs/equipos-una-lista.md).
+// Equipos en una sola lista: grupos por prefijo, «interno + dominio», combustible (spec docs/specs/equipos-una-lista.md).
 import { clase, type Conjunto, type EquipoConjunto, type EstadoEquipo, type VistaConjuntos } from "./conjuntos";
 
 export type EquipoLista = Omit<EquipoConjunto, "ejes" | "capacidad" | "estadoDesde" | "nota"> & {
@@ -69,23 +69,4 @@ export function combustiblePorEquipo(registros: Registro[], hoy: string): Record
     salida[r.equipo_id] = s;
   }
   return salida;
-}
-
-export const ITEMS_CHECKLIST = ["aceite", "agua", "luces", "frenos", "neumáticos", "fugas"] as const;
-/** Clave «dia|equipo» → puntos tildados. Solo se guarda el dia de hoy. */
-export type Checklist = Record<string, string[]>;
-
-export function leerChecklist(json: string | null): Checklist {
-  try {
-    const o = JSON.parse(json ?? "{}");
-    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
-    return Object.fromEntries(Object.entries(o).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).filter((x): x is string => typeof x === "string")]));
-  } catch { return {}; }
-}
-export const itemsTildados = (c: Checklist, equipoId: string, dia: string) => c[`${dia}|${equipoId}`] ?? [];
-
-export function alternarItem(c: Checklist, equipoId: string, dia: string, item: string): Checklist {
-  const hoy = Object.fromEntries(Object.entries(c).filter(([k]) => k.startsWith(`${dia}|`)));
-  const actual = itemsTildados(hoy, equipoId, dia);
-  return { ...hoy, [`${dia}|${equipoId}`]: actual.includes(item) ? actual.filter((x) => x !== item) : [...actual, item] };
 }

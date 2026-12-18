@@ -1,3 +1,4 @@
+import { armarChecklistDia } from "./checklist-vista";
 import { armarConjuntos } from "../../../core/conjuntos";
 import { combustiblePorEquipo } from "../../../core/grupos";
 import type { TramoDb } from "./rendimiento";
@@ -68,6 +69,15 @@ export const consultasDemo: Consultas = {
       { planta: "Dibacco PA04", material: "arena lavada", cantidad: 300, unidad: "tn", tn: 300 }, { planta: "Dibacco PA07", material: "arena lavada", cantidad: 250, unidad: "tn", tn: 250 },
       { planta: "Dibacco PA07", material: "ripio 6/25", cantidad: 90, unidad: "m3", tn: null },
     ];
+  },
+  // Check list de ejemplo (inventado): VL-10 todo bien, CF-27 con una falla leve. VL-09 queda sin check list.
+  async checklistDelDia() {
+    const f = (interno: string, hora: string, fallas: number) => ({ hecho_id: `demo-${interno}`, interno, hora, quien: "Juan", fallas, graves: 0 });
+    return armarChecklistDia([f("VL-10", "2026-12-18T09:12:00Z", 0), f("CF-27", "2026-12-18T09:40:00Z", 1)], [
+      ...Array.from({ length: 10 }, (_, i) => ({ hecho_id: "demo-VL-10", punto: `Punto ${i + 1}`, estado: "bien", grave: false, nota: null, foto: null })),
+      ...Array.from({ length: 8 }, (_, i) => ({ hecho_id: "demo-CF-27", punto: `Punto ${i + 1}`, estado: "bien", grave: false, nota: null, foto: null })),
+      { hecho_id: "demo-CF-27", punto: "Frenos", estado: "falla", grave: false, nota: "pierde un poco de aire", foto: "demo.jpg" },
+    ]);
   },
   // Datos de ejemplo (la maqueta no toca la base): un dia pasado templado con una tormenta corta a la tarde.
   async climaDiario(fecha) {

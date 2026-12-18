@@ -1,5 +1,6 @@
 // Mapa orbital del detalle (pedido del dueño 17/12): cada nivel muestra el dato al centro y una corona de íconos con lo que sigue.
 // Sin dato no hay ícono: nada inventado. Spec: docs/specs/tarjetas-con-detalle.md §4.
+import { iconoChecklist, ultimoDe, type ChecklistDia } from "./checklist-vista";
 import { formatearLitros, formatearViajes, numero } from "./formato";
 import type { TramoDb } from "./rendimiento";
 import type { VistaDia } from "./ripiera";
@@ -10,7 +11,7 @@ export type Nodo =
   | { k: "viajes"; q?: string } | { k: "destino"; q: string } | { k: "hora"; t: string } | { k: "material"; q: string }
   | { k: "paradas"; q: string } | { k: "mantenimiento"; q: string };
 export type Sat = { nodo: Nodo; icono: string; etiqueta: string; dato: string | null };
-export type Ctx = { r: VistaDia; tramos: TramoDb[]; regs: RegistroDia[]; prod: ProduccionMaterial[] };
+export type Ctx = { r: VistaDia; tramos: TramoDb[]; regs: RegistroDia[]; prod: ProduccionMaterial[]; checklist?: ChecklistDia };
 
 export const MAX_SATELITES = 8;
 export const ICONOS: Record<Nodo["k"], string> = { produccion: "⛏", planta: "🏭", equipo: "🚜", combustible: "⛽", viajes: "🚛", destino: "📍", hora: "🕒", material: "🪨", paradas: "⚠️", mantenimiento: "🔧" };
@@ -35,7 +36,7 @@ const destino = (q: string, dato: string | null): Sat => ({ nodo: { k: "destino"
 const EQUIPO_DE_PLANTA = /ZARANDA|TRITUR|TORNILLO|LAVAD/i;
 
 export function satelites(n: Nodo, c: Ctx): Sat[] {
-  const { r, tramos, regs, prod } = c;
+  const { r, tramos, regs, prod, checklist } = c;
   const out: Sat[] = [];
   switch (n.k) {
     case "produccion": {
@@ -60,6 +61,10 @@ export function satelites(n: Nodo, c: Ctx): Sat[] {
       if (paró) out.push({ nodo: { k: "paradas", q }, icono: ICONOS.paradas, etiqueta: "Paradas y roturas", dato: null });
       const mant = regs.filter((x) => x.interno === q && ["service", "aceite", "rotura"].includes(x.tipo));
       if (mant.length > 0) out.push({ nodo: { k: "mantenimiento", q }, icono: ICONOS.mantenimiento, etiqueta: "Mantenimiento", dato: String(mant.length) });
+      // Sin check list no hay ícono (nada de «todo bien» sin dato); el ícono abre el mantenimiento, donde está el detalle.
+      const chk = checklist ? ultimoDe(checklist, q) : undefined;
+      const icono = iconoChecklist(chk);
+      if (chk && icono) out.push({ nodo: { k: "mantenimiento", q }, icono, etiqueta: "Check list", dato: hhmm(chk.hora) });
       if (g?.tramos[0]) out.push({ nodo: { k: "hora", t: g.tramos[0].desde }, icono: ICONOS.hora, etiqueta: "Arranque", dato: g.tramos[0].horario.slice(0, 5) });
       if (n.k === "planta") for (const p of prod.filter((x) => x.planta === q)) out.push({ nodo: { k: "material", q: p.material }, icono: ICONOS.material, etiqueta: p.material, dato: `${numero(p.cantidad)} ${p.unidad}` });
       break;

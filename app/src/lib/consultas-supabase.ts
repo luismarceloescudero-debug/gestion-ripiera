@@ -6,6 +6,7 @@ import {
   aConjunto, armarChat, armarFlota, filtrarEquipos, armarPesadas, armarRequerimientoDia, hoy, traerTodo, type Consultas, type EquipoFila, type EstadoEquipo, type GuiaDb, type ParadaMotivo,
   type MensajeChatDb, type PesadaDb, type Planta, type ProduccionDia, type ProduccionDiaDb, type RecetaDb, type RegistroDb, type RequerimientoDb, type ResumenDia, type RevisarFila,
 } from "./consultas";
+import { armarChecklistDia, esTablaFaltante, SIN_CHECKLIST, type FilaRespuesta, type FilaVista } from "./checklist-vista";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
 import type { TramoDb } from "./rendimiento";
 import { esParadaDePlanta, type ConsumoDb, type ParadaDb, type ViajeDb } from "./ripiera";
@@ -40,6 +41,17 @@ export function consultasSupabase(db: SupabaseClient): Consultas {
     async ultimoDia() {
       const f = dato<{ fecha: string }[]>(await db.from("jornadas").select("fecha").order("fecha", { ascending: false }).limit(1), []);
       return f[0]?.fecha ?? null;
+    },
+
+    async checklistDelDia(fecha) {
+      // La 0022 puede no estar aplicada todavia: tabla o vista inexistente = «sin check list», nunca un error en pantalla.
+      const v = (await db.from("checklist_del_dia").select("hecho_id, interno, hora, quien, fallas, graves").eq("fecha", fecha).order("hora")) as Resp<FilaVista[]>;
+      if (esTablaFaltante(v.error)) return SIN_CHECKLIST;
+      const vista = dato<FilaVista[]>(v, []);
+      if (vista.length === 0) return SIN_CHECKLIST;
+      const r = (await db.from("checklist_respuestas").select("hecho_id, punto, estado, grave, nota, foto").in("hecho_id", vista.map((x) => x.hecho_id))) as Resp<FilaRespuesta[]>;
+      if (esTablaFaltante(r.error)) return SIN_CHECKLIST;
+      return armarChecklistDia(vista, dato<FilaRespuesta[]>(r, []));
     },
 
     async climaDiario(fecha) {

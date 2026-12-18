@@ -5,6 +5,8 @@ import { Orbita } from '@/components/orbita';
 import { useTono } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
+import { useChecklistDia } from '@/hooks/use-checklist';
+import { arranquesSinTramo, fallasParaAtender, textoChecklist, ultimoDe, type ChecklistDia } from '@/lib/checklist-vista';
 import { formatearHoras, formatearLitros, formatearM3, formatearTn, formatearViajes, nombreMotivo, numero } from '@/lib/formato';
 import { armarRendimiento } from '@/lib/rendimiento';
 import type { VistaDia } from '@/lib/ripiera';
@@ -53,12 +55,21 @@ const Hora = ({ desde, d }: { desde: string; d: Datos }) => <Enlace titulo={`A l
 export function Tramos({ d, solo, titulo = 'Por hora' }: { d: Datos; solo?: string[]; titulo?: string }) {
   const datos = useTramos(d.fecha);
   const grupos = datos.datos ? tramosPorEquipo(datos.datos.tramos, solo) : [];
+  // Equipos con check list pero sin horarios: su arranque es la hora del check list (nunca pisa un tramo real).
+  const chk = useChecklistDia(d.fecha);
+  const sinTramo = datos.datos && !solo ? arranquesSinTramo(chk.dia, datos.datos.tramos.flatMap((t) => (t.equipo ? [t.equipo.interno] : []))) : [];
   return (
     <View style={s.bloque}>
       <Titulo>{titulo}</Titulo>
       {datos.cargando ? <Vacio>Buscando los horarios…</Vacio> : null}
       {datos.error ? <Vacio>No pude traer los horarios.</Vacio> : null}
       {!datos.cargando && !datos.error && grupos.length === 0 ? <Vacio>Todavía no hay horarios cargados de este día.</Vacio> : null}
+      {sinTramo.map((a) => (
+        <View key={a.interno} style={s.grupo}>
+          <QuienEs quien={a.interno} esPlanta={false} d={d} />
+          <Fila>Arranque: {a.texto} (sin horarios cargados)</Fila>
+        </View>
+      ))}
       {grupos.map((g) => (
         <View key={g.quien} style={s.grupo}>
           <QuienEs quien={g.quien} esPlanta={g.esPlanta} d={d} />
@@ -77,6 +88,8 @@ export function Tramos({ d, solo, titulo = 'Por hora' }: { d: Datos; solo?: stri
 export function VistaEquipo({ interno, r, fecha }: { interno: string } & Datos) {
   const datos = useTramos(fecha);
   const regs = useCarga(() => consultas.registrosDelDia(fecha), [fecha]);
+  const chk = useChecklistDia(fecha);
+  const arranque = arranquesSinTramo(chk.dia, datos.datos?.tramos.flatMap((t) => (t.equipo ? [t.equipo.interno] : [])) ?? []).find((a) => a.interno === interno);
   const cargas = registrosDeEquipo(regs.datos ?? [], interno);
   const e = resumenDeEquipo(r, datos.datos?.tramos ?? [], interno);
   const d = { r, fecha };
@@ -113,6 +126,7 @@ export function VistaEquipo({ interno, r, fecha }: { interno: string } & Datos) 
         <Titulo>Hora por hora</Titulo>
         {datos.cargando ? <Vacio>Buscando los horarios…</Vacio> : null}
         {!datos.cargando && e.tramos.length === 0 ? <Vacio>Sin horarios cargados de este equipo.</Vacio> : null}
+        {!datos.cargando && e.tramos.length === 0 && arranque ? <Fila>Arranque: {arranque.texto}</Fila> : null}
         {e.tramos.map((t, i) => <Fila key={i}><Hora desde={t.desde} d={d} />{t.horario.slice(5)} · {t.estado}{t.lugar ? ` · ${t.lugar}` : ''} · {formatearHoras(t.horas)}</Fila>)}
       </View>
       {vacio && !datos.cargando ? <Vacio>La base no tiene nada de este equipo en este día.</Vacio> : null}
@@ -234,16 +248,17 @@ export function Nodo({ n, r, fecha, enTotal }: { n: NodoMapa; enTotal?: boolean 
   const tr = useTramos(fecha);
   const regs = useCarga(() => consultas.registrosDelDia(fecha), [fecha]);
   const prod = useCarga(() => consultas.produccionDelDia(fecha), [fecha]);
-  const sats = satelites(n, { r, tramos: tr.datos?.tramos ?? [], regs: regs.datos ?? [], prod: prod.datos ?? [] });
+  const chk = useChecklistDia(fecha);
+  const sats = satelites(n, { r, tramos: tr.datos?.tramos ?? [], regs: regs.datos ?? [], prod: prod.datos ?? [], checklist: chk.dia });
   return (
     <>
       <Orbita icono={ICONOS[n.k]} etiqueta={tituloDe(n)} sats={sats} onElegir={(s) => ir?.(tituloDe(s.nodo), <Nodo n={s.nodo} r={r} fecha={fecha} />)} />
-      <TextoNodo n={n} r={r} fecha={fecha} enTotal={enTotal ?? r.viajes_ruta.length > 0} regs={regs.datos ?? []} />
+      <TextoNodo n={n} r={r} fecha={fecha} enTotal={enTotal ?? r.viajes_ruta.length > 0} regs={regs.datos ?? []} fallaChecklist={chk.error} checklist={chk.dia} />
     </>
   );
 }
 
-function TextoNodo({ n, r, fecha, enTotal, regs }: { n: NodoMapa; enTotal: boolean; regs: Parameters<typeof registrosDeEquipo>[0] } & Datos) {
+function TextoNodo({ n, r, fecha, enTotal, regs, checklist, fallaChecklist }: { n: NodoMapa; enTotal: boolean; regs: Parameters<typeof registrosDeEquipo>[0]; checklist: ChecklistDia; fallaChecklist?: string } & Datos) {
   const d = { r, fecha };
   switch (n.k) {
     case 'produccion': return <TextoProduccion {...d} />;
@@ -255,7 +270,7 @@ function TextoNodo({ n, r, fecha, enTotal, regs }: { n: NodoMapa; enTotal: boole
     case 'viajes': return n.q ? <VistaViajesDe interno={n.q} {...d} /> : <TextoViajes {...d} enTotal={enTotal} />;
     case 'combustible': return <VistaCombustible q={n.q} regs={regs} {...d} />;
     case 'paradas': return <VistaParadas interno={n.q} {...d} />;
-    case 'mantenimiento': return <VistaMantenimiento interno={n.q} regs={regs} />;
+    case 'mantenimiento': return <VistaMantenimiento interno={n.q} regs={regs} checklist={checklist} fallo={!!fallaChecklist} />;
   }
 }
 
@@ -301,13 +316,13 @@ function VistaParadas({ interno, r, fecha }: { interno: string } & Datos) {
   );
 }
 
-function VistaMantenimiento({ interno, regs }: { interno: string; regs: Parameters<typeof registrosDeEquipo>[0] }) {
+function VistaMantenimiento({ interno, regs, checklist, fallo }: { interno: string; regs: Parameters<typeof registrosDeEquipo>[0]; checklist: ChecklistDia; fallo: boolean }) {
   const lineas = registrosDeEquipo(regs.filter((x) => ['service', 'aceite', 'rotura'].includes(x.tipo)), interno);
   return (
     <View style={s.bloque}>
       {lineas.length === 0 ? <Vacio>Sin service, aceite ni roturas cargados.</Vacio> : null}
       {lineas.map((l, i) => <Fila key={i}>{l}</Fila>)}
-      <Vacio>El check list todavía no se carga; cuando exista va a aparecer acá.</Vacio>
+      {fallo ? <Vacio>No pude traer el check list.</Vacio> : <Fila fuerte={!!ultimoDe(checklist, interno)}>{textoChecklist(checklist, interno)}</Fila>}
     </View>
   );
 }
@@ -383,6 +398,7 @@ export function DetalleStock({ r, fecha }: Datos) {
 
 export function DetalleAtender({ r, fecha }: Datos) {
   const d = { r, fecha };
+  const fallas = fallasParaAtender(useChecklistDia(fecha).dia);
   return (
     <>
       <View style={s.bloque}>
@@ -391,6 +407,12 @@ export function DetalleAtender({ r, fecha }: Datos) {
           <Fila key={e.equipo} fuerte><QuienEs quien={e.equipo} esPlanta={false} d={d} />{': '}{e.estado.replace(/_/g, ' ')}{e.desde ? ` · desde ${new Date(e.desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Mendoza' })}` : ''}</Fila>
         ))}
       </View>
+      {fallas.length > 0 ? (
+        <View style={s.bloque}>
+          <Titulo>Fallas del check list de hoy</Titulo>
+          {fallas.map((f) => <Fila key={f}>{f}</Fila>)}
+        </View>
+      ) : null}
       <Tramos d={d} solo={r.roturas_abiertas.map((e) => e.equipo)} titulo="Por hora de hoy (esos equipos)" />
     </>
   );

@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { TarjetaConjunto } from '@/components/conjuntos';
-import { TarjetaEquipo, useChecklist } from '@/components/lista-equipos';
+import { TarjetaEquipo } from '@/components/lista-equipos';
 import { Pantalla } from '@/components/pantalla';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
+import { useChecklistDia } from '@/hooks/use-checklist';
 import { useTheme } from '@/hooks/use-theme';
 import { hoy } from '@/lib/consultas';
 import { consultas } from '@/lib/supabase';
@@ -23,7 +24,7 @@ export function Equipos() {
   const t = useTheme();
   const [f, setF] = useState<Filtros>(SIN_FILTROS);
   const dia = hoy();
-  const checklist = useChecklist(dia);
+  const checklist = useChecklistDia(dia);
   const datos = useCarga(async () => ({ equipos: await consultas.equipos(), vista: await consultas.conjuntos(), combustible: await consultas.combustible(), flota: await consultas.flota() }), []);
   const secciones = datos.datos ? armarLista(datos.datos.equipos, datos.datos.vista, f) : [];
   const tipos: [string, string][] = [['todas', 'Todos'], ['conjuntos', 'Conjuntos'], ...(datos.datos ? familiasDe(datos.datos.equipos) : [])];
@@ -45,7 +46,7 @@ export function Equipos() {
         <View key={s.grupo} style={styles.grupo}>
           <Text style={[styles.titulo, { color: t.textSecondary }]}>{s.titulo}</Text>
           {s.conjuntos.map((c) => <TarjetaConjunto key={c.tractor.id} c={c} />)}
-          {s.equipos.map((e) => <TarjetaEquipo key={e.id} e={e} combustible={datos.datos?.combustible[e.id]} lectura={datos.datos?.flota.find((f) => f.id === e.id)} dia={dia} checklist={checklist} />)}
+          {s.equipos.map((e) => <TarjetaEquipo key={e.id} e={e} combustible={datos.datos?.combustible[e.id]} lectura={datos.datos?.flota.find((f) => f.id === e.id)} checklist={checklist.dia} />)}
         </View>
       ))}
     </Pantalla>
