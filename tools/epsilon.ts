@@ -90,3 +90,18 @@ export async function traerTickets(url: string, token: string, desde: string, ha
     if (pagina >= d.paginate.paginasTotales) return todos;
   }
 }
+
+export type ResumenCamion = { patente: string; dias: number; diasConGuia: number; diasSinGuia: number; tnBalanza: number; tnBalanzaConGuia: number; tnGuia: number };
+
+/** Junta el cruce por camion: toneladas de la balanza vs las de la guia solo en los dias que tienen guia (los dias sin guia se cuentan aparte, no se comparan). */
+export function resumirPorCamion(cruce: CruceGuia[]): ResumenCamion[] {
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const por = new Map<string, ResumenCamion>();
+  for (const c of cruce) {
+    const x = por.get(c.patente) ?? { patente: c.patente, dias: 0, diasConGuia: 0, diasSinGuia: 0, tnBalanza: 0, tnBalanzaConGuia: 0, tnGuia: 0 };
+    x.dias++; x.tnBalanza += c.tnBalanza;
+    if (c.tnGuia === null) x.diasSinGuia++; else { x.diasConGuia++; x.tnBalanzaConGuia += c.tnBalanza; x.tnGuia += c.tnGuia; }
+    por.set(c.patente, x);
+  }
+  return [...por.values()].map((x) => ({ ...x, tnBalanza: r(x.tnBalanza), tnBalanzaConGuia: r(x.tnBalanzaConGuia), tnGuia: r(x.tnGuia) })).sort((a, b) => b.dias - a.dias);
+}

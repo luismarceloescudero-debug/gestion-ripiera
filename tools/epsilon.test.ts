@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONSULTA_TICKETS, cruzarConGuias, diaLocal, esArido, ticketAPesada, traerTickets, type TicketEpsilon } from "./epsilon";
+import { CONSULTA_TICKETS, cruzarConGuias, resumirPorCamion, diaLocal, esArido, ticketAPesada, traerTickets, type TicketEpsilon } from "./epsilon";
 
 const t = (o: Partial<TicketEpsilon> = {}): TicketEpsilon => ({
   id: "9001", typeMovement: "OUT", status: "CLOSED", Model: { nombre: "BATEAS" },
@@ -79,5 +79,17 @@ describe("traerTickets", () => {
   it("si la API contesta con error, lo dice", async () => {
     const f = (async () => ({ json: async () => ({ errors: [{ message: "no autorizado" }] }) })) as unknown as typeof fetch;
     await expect(traerTickets("http://x:4000/", "T", "a", "b", f)).rejects.toThrow("no autorizado");
+  });
+});
+
+describe("resumirPorCamion", () => {
+  it("compara solo los dias con guia y cuenta aparte los dias sin guia", () => {
+    const r = resumirPorCamion([
+      { patente: "AA1", dia: "2026-12-01", pesadas: 2, tnBalanza: 50, tnGuia: 48, difTn: 2 },
+      { patente: "AA1", dia: "2026-12-02", pesadas: 1, tnBalanza: 25, tnGuia: null, difTn: null },
+      { patente: "BB2", dia: "2026-12-01", pesadas: 1, tnBalanza: 24, tnGuia: 24, difTn: 0 },
+    ]);
+    expect(r[0]).toEqual({ patente: "AA1", dias: 2, diasConGuia: 1, diasSinGuia: 1, tnBalanza: 75, tnBalanzaConGuia: 50, tnGuia: 48 });
+    expect(r[1].diasSinGuia).toBe(0);
   });
 });

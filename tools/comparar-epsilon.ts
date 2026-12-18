@@ -3,7 +3,7 @@
 // La clave la pone el dueño (variable de entorno o archivo privado/epsilon.env con una linea EPSILON_TOKEN=...). Nunca se imprime.
 import postgres from "postgres";
 import { readFileSync, existsSync } from "node:fs";
-import { cruzarConGuias, esArido, ticketAPesada, traerTickets, type Guia } from "./epsilon";
+import { cruzarConGuias, esArido, resumirPorCamion, ticketAPesada, traerTickets, type Guia } from "./epsilon";
 
 function token(): string {
   if (process.env.EPSILON_TOKEN) return process.env.EPSILON_TOKEN;
@@ -41,6 +41,7 @@ try {
     const conGuia = cruce.filter((c) => c.tnGuia !== null);
     console.log(`Camion+dia pesados: ${cruce.length}; con guia: ${conGuia.length}; sin guia: ${cruce.length - conGuia.length}`);
     if (conGuia.length) console.log(`Diferencia balanza-guia (tn): max ${Math.max(...conGuia.map((c) => Math.abs(c.difTn!))).toFixed(1)}`);
+    if (process.argv.includes("--camiones")) for (const c of resumirPorCamion(cruce)) console.log(`${c.patente}: ${c.dias} dias (${c.diasConGuia} con guia, ${c.diasSinGuia} sin) balanza=${c.tnBalanza} tn; en dias con guia balanza=${c.tnBalanzaConGuia} vs guia=${c.tnGuia} tn`);
     if (detalle) for (const c of cruce) console.log(`${c.dia} ${c.patente} pesadas=${c.pesadas} balanza=${c.tnBalanza} guia=${c.tnGuia ?? "-"}`);
   });
 } catch (e) {
