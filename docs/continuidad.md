@@ -616,15 +616,10 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
 **No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> origin/main
 ## 17/12/2026 - Bloque 3 parte B: Flota pasa a «Infraestructura»
 **Hecho:** la pestaña Flota ahora es «Infraestructura» (`app/src/screens/infraestructura.tsx`, datos en `core/infraestructura.ts`): Dibacco PA04/PA07, tolvas, cintas y bandas, zarandas, trituradora, tornillos de lavado y motores, con **valores de referencia ya cargados** (marcados «referencia»; lo del esquema del dueño dice «del esquema»: modelos DB600/DB900, mallas 6 y 25, tornillos 110/110/180 m3 por turno). El dueño los corrige en la app (queda «editado»; «Volver a la referencia»). Se guarda **en el aparato**, sin migración (clave `ripiera.infraestructura.v1`). Km, horas y service de la vieja Flota pasaron a la tarjeta de cada equipo en Equipos. Spec `docs/specs/infraestructura.md`.
 **Importante:** los valores de referencia son típicos del rubro, **no están medidos en la Ripiera**.
 **Falta:** el visto bueno del dueño con capturas; si quiere ver lo mismo en celular y compu, tabla nueva con RLS (migración con su OK). Este PR va apilado sobre el de Equipos (parte A).
-<<<<<<< HEAD
 
 ## 17/12/2026 - Equipos: tres filtros que se combinan (pedido del dueño)
 **Hecho:** Equipos arranca en Todos y tiene tres filas de chips combinables: Lugar (Mendoza, San Juan), Tipo (Conjuntos o familia: Tractores, Bateas, Cargadoras frontales, Volcadores, Regadores…) y Estado (Operativos, En taller, Fuera de servicio, De baja). Se sacó «Con problemas» (lo cubren En taller / Fuera de servicio / De baja). Se corrigió el rótulo de CF: son **cargadoras frontales**, no camionetas. Lógica en `core/grupos.ts` (`armarLista`, `familiasDe`, `Filtros`); plan `docs/planes/2026-12-17-equipos-filtros.md`.
@@ -635,13 +630,10 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** `base` aplicó `0014_conjuntos.sql` y recargó `politicas.sql`. Verificado solo lectura: tabla `conjuntos` creada (0 filas), `equipos.ejes` y `equipos.baja_en` existen, 1 política en `conjuntos`. Las demás migraciones ya estaban.
 **Falta:** los conjuntos están vacíos: cargarlos con `privado/cargar-conjuntos.ts` (simula) y `--cargar` (guarda), con el OK del dueño; 2 conjuntos esperan equipos que faltan en la base. Mergear en orden los PR 51, 52 y 53 (retargetear cada uno a `main`) y cerrar el 24. No hay que redesplegar el bot por esto.
 
-=======
-=======
 ## 17/12/2026 - Vistas previas con datos reales
 **Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
 **Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
 **Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
-<<<<<<< HEAD
 
 ## 17/12/2026 - Bloque 2: tarjetas de Hoy claras y con detalle
 **Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests). Recorrido enlazado (pedido del dueño): en el detalle, equipo/planta/destino/hora/material son enlaces que abren un nivel más con zoom (botón ⌂ Inicio y camino de migas; equipo: viajes, consumos, cargas de Flota, paradas y horas; producto: patio ← producción ← camiones ← inicio; consultas nuevas `registrosDelDia` y `produccionDelDia`; `useIr` en `detalle-tarjeta.tsx`, vistas en `detalle-contenido.tsx`).
@@ -653,10 +645,6 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** tras ver 4 alternativas (artefacto «Zoom hiperbólico») el dueño eligió la A, más limpia y «hacia adentro». Spec §4 de `tarjetas-con-detalle.md`. `app/src/lib/mapa.ts` (`satelites`, puro y con tests) arma una sola corona de hasta 8 íconos por nivel; `orbita.tsx` la dibuja; `Nodo` en `detalle-contenido.tsx` = órbita + el texto de antes. Recorrido: Producción → plantas, zarandas, trituradora → ⛽ combustible / ⚠️ paradas / 🔧 mantenimiento / 🚛 viajes → equipo → destino → hora… Sin dato no hay ícono.
 **Vistas previas con datos reales:** PR 54 y 55 (workflow + test guardia). El PR 54 se mergeó con la CI pendiente y rompió un test; lo arregló el PR 55. Las vistas piden usuario y clave: para capturas sin clave armar local con `EXPO_PUBLIC_DEMO=1 npx expo export --platform web`.
 **Falta:** visto bueno del dueño con datos reales; check list de equipos (no existe en la base); el bot debería guardar el equipo al cargar gasoil.
-=======
->>>>>>> origin/main
->>>>>>> origin/main
->>>>>>> origin/main
 
 ## 17/12/2026 (noche) - Merge de 51, 52 y 53 y carga de conjuntos reales
 **Hecho (sesión del bloque 2, a pedido del dueño):** PR 51, 52 y 53 mergeados por **squash** (el 51 trae un commit de merge y `--rebase` no podía; desvío avisado al dueño); PR 24 cerrado («incluido en #51»); ramas y worktrees viejos limpiados (respaldo en `archivo/respaldo/...`). Con el OK del dueño se cargaron los **conjuntos reales** con `privado/cargar-conjuntos.ts --cargar` (6 conjuntos TR+BA vigentes desde 15/12, TR-23 fuera de servicio, BA-21 de baja; anotado en `cambios_admin`).
