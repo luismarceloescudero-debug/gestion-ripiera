@@ -697,3 +697,6 @@ Informe en `docs/planes/2026-12-18-whatsapp-sin-api.md` (solo lectura, nada inst
 ## 18/12/2026 - Check list T1: migración 0022 (sin aplicar)
 **Hecho:** `supabase/migrations/0022_checklist.sql`: tablas `checklist_puntos` (carga inicial del plan, editable, baja = `activo=false`), `checklist_hechos` (id del celular), `checklist_respuestas` (falla pide nota o foto; grave solo si falla), `checklist_enlaces` (código personal, secreto) y vista `checklist_del_dia`. RLS en `politicas.sql`: la app solo lee puntos, hechos, respuestas y la vista; los enlaces no se leen; nadie escribe directo. Tests: `tests/db/checklist.test.ts`.
 **Falta:** aplicar a la base real solo con el OK textual del dueño (lo maneja la sesión 15). Supuesto simple: `turno` es texto libre como en `jornadas`; `tarde` lo calcula la función.
+
+## 18/12/2026 - Check list T2: logica pura en core/checklist-equipo.ts
+Tipos, tipoDeEquipo, plantillaPara, nuevoHecho, validar, consecuencias, esTarde, cola sin senal (encolar, quitarEnviado, leerCola) y leerTexto (plan B). Sin base ni red; 29 tests. No toca core/checklist.ts (recorrido del bot /jornada). Lo usan T3 (funcion), T4 (pagina) y T5 (app).
