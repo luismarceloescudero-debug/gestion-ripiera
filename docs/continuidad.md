@@ -658,3 +658,9 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 ## 18/12/2026 - Bloque 4: plan de Pesadas (solo documentación)
 **Hecho:** `docs/planes/2026-12-17-pesadas.md`: 4 opciones (red local, exportar a mano, informe periódico, API) con costo, riesgo y quién hace qué; datos y cruce con viajes/despachos; 10 preguntas al dueño. **Recomendación:** seguir con la exportación a mano (el importador `tools/importar-pesadas.ts` ya existe), preguntar por envío programado o API del proveedor, y dejar la conexión por red local para el final (necesita un puente en una PC de la Ripiera).
 **Falta:** respuestas del dueño; primer paso: que exporte un reporte de ticketControl de varias semanas para simular el cruce. Sin código ni claves.
+
+## 18/12/2026 - Pesadas: la balanza tiene API GraphQL (probada solo lectura)
+**Hecho:** se leyó el manual de la API (en `privado/`, fuera de git) y se probó la consulta de tickets: funciona en vivo y trae patente, producto, pesos y hora; **no trae origen/destino** (sale de los viajes). Detalle en `docs/planes/2026-12-17-pesadas.md` §7.
+**Importante:** la clave nunca va a git; solo consultas, ninguna `mutation` (hay operaciones que deshabilitan vehículos). Filtrar solo áridos.
+**Falta:** script de lectura que compare el último mes con `pesadas` y viajes; spec y visto bueno del dueño; preguntas de la §5 sin responder.
+
