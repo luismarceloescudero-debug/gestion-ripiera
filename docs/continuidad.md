@@ -616,10 +616,15 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
 **No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> origin/main
 ## 17/12/2026 - Bloque 3 parte B: Flota pasa a «Infraestructura»
 **Hecho:** la pestaña Flota ahora es «Infraestructura» (`app/src/screens/infraestructura.tsx`, datos en `core/infraestructura.ts`): Dibacco PA04/PA07, tolvas, cintas y bandas, zarandas, trituradora, tornillos de lavado y motores, con **valores de referencia ya cargados** (marcados «referencia»; lo del esquema del dueño dice «del esquema»: modelos DB600/DB900, mallas 6 y 25, tornillos 110/110/180 m3 por turno). El dueño los corrige en la app (queda «editado»; «Volver a la referencia»). Se guarda **en el aparato**, sin migración (clave `ripiera.infraestructura.v1`). Km, horas y service de la vieja Flota pasaron a la tarjeta de cada equipo en Equipos. Spec `docs/specs/infraestructura.md`.
 **Importante:** los valores de referencia son típicos del rubro, **no están medidos en la Ripiera**.
 **Falta:** el visto bueno del dueño con capturas; si quiere ver lo mismo en celular y compu, tabla nueva con RLS (migración con su OK). Este PR va apilado sobre el de Equipos (parte A).
+<<<<<<< HEAD
 
 ## 17/12/2026 - Equipos: tres filtros que se combinan (pedido del dueño)
 **Hecho:** Equipos arranca en Todos y tiene tres filas de chips combinables: Lugar (Mendoza, San Juan), Tipo (Conjuntos o familia: Tractores, Bateas, Cargadoras frontales, Volcadores, Regadores…) y Estado (Operativos, En taller, Fuera de servicio, De baja). Se sacó «Con problemas» (lo cubren En taller / Fuera de servicio / De baja). Se corrigió el rótulo de CF: son **cargadoras frontales**, no camionetas. Lógica en `core/grupos.ts` (`armarLista`, `familiasDe`, `Filtros`); plan `docs/planes/2026-12-17-equipos-filtros.md`.
@@ -630,3 +635,11 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** `base` aplicó `0014_conjuntos.sql` y recargó `politicas.sql`. Verificado solo lectura: tabla `conjuntos` creada (0 filas), `equipos.ejes` y `equipos.baja_en` existen, 1 política en `conjuntos`. Las demás migraciones ya estaban.
 **Falta:** los conjuntos están vacíos: cargarlos con `privado/cargar-conjuntos.ts` (simula) y `--cargar` (guarda), con el OK del dueño; 2 conjuntos esperan equipos que faltan en la base. Mergear en orden los PR 51, 52 y 53 (retargetear cada uno a `main`) y cerrar el 24. No hay que redesplegar el bot por esto.
 
+=======
+=======
+## 17/12/2026 - Vistas previas con datos reales
+**Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
+**Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
+**Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
+>>>>>>> origin/main
+>>>>>>> origin/main
