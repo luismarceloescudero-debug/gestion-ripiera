@@ -674,3 +674,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** el dueño corre el `.ps1` (usuario y clave); aplicar `0020` en producción con su OK; primera carga (`--simular` y después real); cruce con la balanza. Hasta que cargue los secretos, el workflow falla a propósito cada mañana (y manda mail).
 **No probado contra Minería:** no hay clave en la sesión; los tests usan respuestas simuladas.
 
+## 18/12/2026 - Migración 0020 aplicada en producción (con el OK textual del dueño)
+**Hecho:** `npm run configurar base` aplicó `0020_guias_minero.sql` y recargó `politicas.sql`. Verificado solo lectura: `guias` tiene las columnas nuevas (`guia_id`, `batea`, `mineral`, `origen`, `destino`, `depto`, `provincia_destino`, `hora`, `bruto_tn`, `tara_tn`, `actualizada_en`), el índice único `guias_guia_id_key` y su política; 0 filas.
+**Falta:** que el dueño corra `tools/cargar-secretos-minero.ps1 -ConBase`; después `npx tsx --env-file=.env tools/cargar-guias-minero.ts --simular` y la carga real.
+
