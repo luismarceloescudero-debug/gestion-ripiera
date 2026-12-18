@@ -1,5 +1,5 @@
 // Vistas previas por PR en GitHub Pages (lo usa .github/workflows/pages.yml).
-// La app de main vive en la raíz del sitio y cada PR abierto en /pr-<N>/, con datos de ejemplo.
+// La app de main vive en la raíz del sitio y cada PR abierto en /pr-<N>/, con los datos reales (tras usuario y clave).
 // Corre con Node 24 tal cual (sin compilar): node tools/vista-previa.ts <orden> ...
 //   lista <prs.json>                         -> "<N> <sha>" por línea (solo PR del mismo repo)
 //   404 <carpeta dist> <repo>                -> escribe 404.html = index.html + redirección de PRs
@@ -64,7 +64,7 @@ export function comentarioVista(d: { estado: Estado; numero: number; sha: string
     `**Vista previa en vivo**: [${enlace}](${enlace})`,
     "",
     `- Commit \`${corto}\`. Se vuelve a armar sola con cada cambio del PR (tarda unos 5 minutos).`,
-    "- Usa **datos de ejemplo**, nunca la base real.",
+    "- Muestra los **datos reales** y pide usuario y clave (la misma sesión de la app principal). Ojo: es la base real, no cargues nada de prueba.",
     "- Para pedir cambios: comentá acá o en la sesión. Para confirmar: «OK» y se mergea. Para volver atrás: se cierra el PR y la vista se borra.",
   ].join("\n");
 }
