@@ -716,3 +716,11 @@ Tipos, tipoDeEquipo, plantillaPara, nuevoHecho, validar, consecuencias, esTarde,
 - Pantalla Equipos: se sacó el checklist del aparato (`ITEMS_CHECKLIST`, `AsyncStorage` `ripiera.checklist.v1`); ahora «Check list de hoy: 06:12 ✓ / ⚠️ 1 falla / sin check list».
 - Si la 0022 todavía no está aplicada, la consulta devuelve vacío y se ve «sin check list» (no se rompe). Otros errores (red) sí se avisan.
 **Qué falta:** visto bueno del dueño sobre las capturas; aplicar la 0022 (OK textual del dueño). **No rehacer:** no volver a guardar el check list en el aparato.
+
+## 18/12/2026 - Check list T4: pagina del chofer en checklist/
+**Hecho:** pagina liviana (HTML + TypeScript, sin React ni Expo, ~18 KB, un solo `index.html`) que importa `core/checklist-equipo.ts`. Pantallas: equipos (el ultimo primero, fuera de servicio aparte, «no esta mi equipo») → km/horometro (pide confirmar si es menor) → puntos (todo «Bien», un boton «Todo bien → Enviar») → falla (¿se puede trabajar igual?, nota o foto achicada a ~200 KB) → enviado. Cola en `localStorage` desde el primer toque, reintento solo (al volver la senal y cada 20 s), mismo id = no duplica. Enlace invalido: «Pedile al encargado tu enlace».
+- Codigo: `checklist/src/` (`flujo.ts` maquina de estados pura, `vista.ts`, `cola.ts`, `api.ts`, `demo.ts`, `app.ts` pegamento, `foto.ts`), `checklist/build.ts` (esbuild, que ya viene con vitest/tsx).
+- Configuracion al armar: `CHECKLIST_FUNCION_URL` (variable del repo; si falta usa `EXPO_PUBLIC_SUPABASE_URL`) y `CHECKLIST_ANON_KEY` (clave publica, opcional). Prueba sin funcion: `?demo=1` (`&sinsenal=1` simula sin senal).
+- Publicacion: `pages.yml` arma `checklist/` en `/checklist/` del mismo sitio (solo desde main; los PR no tienen vista previa de esta pagina).
+- Decisiones: acoplados no piden km; si el equipo es tractor (TR) se ofrece «check list del acoplado» y se elige de la lista de BA/ST/TO (el contrato no dice cual es su acoplado). «No esta mi equipo» solo muestra el cartel «avisale al encargado»: el contrato no tiene accion de aviso.
+- Falta: visto bueno del dueño (visible), T3 desplegada y probar con un enlace real.
