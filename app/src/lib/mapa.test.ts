@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { armarChecklistDia } from "./checklist-vista";
 import { satelites, tituloDe, type Ctx } from "./mapa";
 
 const t = (interno: string | null, tipo: string, desde: string, hasta: string, estado = "trabajando", planta = "Dibacco PA04") =>
@@ -39,6 +40,21 @@ describe("satelites", () => {
   it("nunca más de 8", () => {
     const muchos = Array.from({ length: 12 }, (_, i) => t(`EQ-${i}`, "ZARANDA", "07:00", "12:00"));
     expect(satelites({ k: "produccion" }, ctx({ tramos: muchos })).length).toBe(8);
+  });
+});
+
+describe("satelites: check list", () => {
+  const hecho = (interno: string, extra = {}) => ({ hecho_id: `h-${interno}`, interno, hora: "2026-12-18T09:12:00Z", quien: "Juan", fallas: 0, graves: 0, ...extra });
+  const chk = (filas: ReturnType<typeof hecho>[], fallas: string[] = []) => armarChecklistDia(filas, fallas.map((p) => ({ hecho_id: filas[0].hecho_id, punto: p, estado: "falla", grave: false, nota: "n", foto: null })));
+  const icono = (c: Ctx["checklist"], q = "VL-09") => satelites({ k: "equipo", q }, ctx({ checklist: c })).filter((s) => ["✅", "⚠️"].includes(s.icono) && s.etiqueta === "Check list");
+  it("sin check list: no hay ícono (ni ✅)", () => { expect(icono(undefined)).toEqual([]); expect(icono(chk([hecho("CF-27")]))).toEqual([]); });
+  it("todo bien: ✅ con la hora", () => expect(icono(chk([hecho("VL-09")])).map((s) => [s.icono, s.dato])).toEqual([["✅", "06:12"]]));
+  it("con fallas: ⚠️", () => expect(icono(chk([hecho("VL-09", { fallas: 1 })], ["Frenos"])).map((s) => s.icono)).toEqual(["⚠️"]));
+  it("el ícono abre el mantenimiento del equipo", () => expect(icono(chk([hecho("VL-09")]))[0].nodo).toEqual({ k: "mantenimiento", q: "VL-09" }));
+  it("nunca más de 8, con el check list incluido", () => {
+    const muchos = Array.from({ length: 12 }, (_, i) => t(`EQ-${i}`, "ZARANDA", "07:00", "12:00"));
+    expect(satelites({ k: "produccion" }, ctx({ tramos: muchos, checklist: chk([hecho("EQ-0")]) })).length).toBeLessThanOrEqual(8);
+    expect(satelites({ k: "equipo", q: "VL-09" }, ctx({ checklist: chk([hecho("VL-09")]) })).length).toBeLessThanOrEqual(8);
   });
 });
 
