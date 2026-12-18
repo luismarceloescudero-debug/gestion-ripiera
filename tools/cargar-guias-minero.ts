@@ -5,7 +5,7 @@
 // Usuario y clave: GUIAS_EMAIL y GUIAS_PASSWORD (variables, o privado/guias.env). Nunca se imprimen.
 import postgres from "postgres";
 import { existsSync, readFileSync } from "node:fs";
-import { ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero, type FilaGuia, type GuiaMinero } from "./minero";
+import { conEjesDelVehiculo, ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero, type FilaGuia, type GuiaMinero } from "./minero";
 
 function credencial(nombre: "GUIAS_EMAIL" | "GUIAS_PASSWORD"): string {
   if (process.env[nombre]) return process.env[nombre]!;
@@ -45,15 +45,30 @@ try {
   const fechas = filas.map((f) => f.fecha).sort();
   console.log(`Validas: ${filas.length} (del ${fechas[0]} al ${fechas.at(-1)}), ${filas.reduce((s, f) => s + f.tn, 0).toFixed(1)} tn en total.`);
   for (const [m, c] of rechazadas) console.log(`  rechazadas (${m}): ${c}`);
-  const dudosas = filas.filter((f) => f.duda);
-  console.log(`  con duda (se guardan marcadas y los cruces las ignoran): ${dudosas.length}; buenas: ${filas.length - dudosas.length}`);
-  if (bandera("simular")) { console.log("Simulacion: no se escribio nada."); process.exit(0); }
 
+  // Los ejes (y el tope) salen del VEHICULO de la flota, no de lo que dice la guia. La base se lee aun simulando (solo lectura).
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
   try {
+    const equipos = await sql`select interno, dominio, ejes from equipos where dominio is not null`;
+    const porPatente = new Map(equipos.map((e) => [String(e.dominio).replace(/\s/g, "").toUpperCase(), { interno: String(e.interno), ejes: e.ejes === null ? null : Number(e.ejes) }]));
+    const conVehiculo: FilaGuia[] = [];
+    const desconocidas = new Map<string, number>();
+    for (const f of filas) {
+      const r = conEjesDelVehiculo(f, porPatente);
+      if ("desconocido" in r) desconocidas.set(r.desconocido, (desconocidas.get(r.desconocido) ?? 0) + 1);
+      else conVehiculo.push(r);
+    }
+    if (desconocidas.size) {
+      console.log(`  vehiculo desconocido (no es de la flota o no tiene ejes cargados; se saltean, preguntar al dueño): ${[...desconocidas.values()].reduce((a, b) => a + b, 0)} guias`);
+      for (const [p, c] of [...desconocidas].sort((a, b) => b[1] - a[1])) console.log(`    ${p}: ${c}`);
+    }
+    const dudosas = conVehiculo.filter((f) => f.duda);
+    const porEjes = conVehiculo.filter((f) => f.duda?.includes("no coinciden con el conjunto")).length;
+    console.log(`  con duda (se guardan marcadas y los cruces las ignoran): ${dudosas.length} (${porEjes} por ejes distintos al conjunto); buenas: ${conVehiculo.length - dudosas.length}`);
     const ejesOk = new Set((await sql`select ejes from configuraciones_eje`).map((r) => Number(r.ejes)));
-    const aGuardar = filas.filter((f) => ejesOk.has(f.ejes));
-    if (aGuardar.length < filas.length) console.log(`  sin configuracion de ejes en la base: ${filas.length - aGuardar.length} (se saltean)`);
+    const aGuardar = conVehiculo.filter((f) => ejesOk.has(f.ejes));
+    if (aGuardar.length < conVehiculo.length) console.log(`  sin configuracion de ejes en la base (falta aplicar una migracion): ${conVehiculo.length - aGuardar.length} (se saltean)`);
+    if (bandera("simular")) { console.log(`Simulacion: se guardarian ${aGuardar.length}; no se escribio nada.`); process.exit(0); }
     const antes = (await sql`select count(*)::int n from guias`)[0].n as number;
     await sql.begin(async (tx) => {
       for (const f of aGuardar) {
