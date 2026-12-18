@@ -691,3 +691,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **No se guardaron 202 guías de camiones de 2, 3 y 4 ejes** (38, 9 y 155): `configuraciones_eje` solo tiene 5 ejes (tope 42 tn) y 6 ejes (45 tn) y `guias.ejes` tiene clave foránea. No se inventó el tope: hace falta que el dueño diga cuánto cargan; después se cargan las filas en `configuraciones_eje` y se vuelve a correr (no duplica).
 **Falta:** (1) topes de 2, 3 y 4 ejes; (2) el dueño corre `tools/cargar-secretos-minero.ps1 -ConBase` para que GitHub haga el vigía y la carga semanal solos (hoy solo existe `privado/guias.env` en su PC); (3) cruce balanza ↔ guía con `tools/comparar-epsilon.ts` (usa solo `duda is null`); (4) cargar las 438 pesadas de áridos de la balanza que faltan en `pesadas`. Supuesto abierto: que en el formato viejo (hasta junio) `peso` sea el neto.
 
+## 18/12/2026 - Tope de 2 ejes (15 tn) y lo que falta de 3 y 4 ejes
+**Dueño:** 2 ejes = 15 tn; 2+3 (5 ejes) = 42 tn; 3+3 (6 ejes) = 45 tn. `core/tn.ts` ahora acepta `Ejes = 2 | 5 | 6` (antes `topeGuiaTn` fallaba con 2 y la pantalla de Pesadas se habría roto con una guía de 2 ejes). Migración `0022_ejes_2.sql`.
+**Falta:** el tope de **3 y 4 ejes** (9 y 155 guías sin cargar): no se inventa. Con el dato: agregar a `TOPES`, al tipo `Ejes` y a una migración, y volver a correr `tools/cargar-guias-minero.ts` (no duplica). Después de aplicar 0022, correrlo también para cargar las 38 de 2 ejes.
+

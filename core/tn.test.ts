@@ -23,6 +23,7 @@ describe("topes de guia de mineria", () => {
   it("6 ejes = 45 tn y 5 ejes = 42 tn", () => {
     expect(topeGuiaTn(6)).toBe(45);
     expect(topeGuiaTn(5)).toBe(42);
+    expect(topeGuiaTn(2)).toBe(15);
   });
   it("otra cantidad de ejes lanza error", () => {
     expect(() => topeGuiaTn(4 as never)).toThrow();

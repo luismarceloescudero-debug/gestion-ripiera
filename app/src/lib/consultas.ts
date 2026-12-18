@@ -1,4 +1,4 @@
-import { estadoCarga, topeGuiaTn, type EstadoCarga } from "../../../core/tn";
+import { estadoCarga, topeGuiaTn, type Ejes, type EstadoCarga } from "../../../core/tn";
 import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/informe-chat";
 import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
 import type { DetalleDia } from "./ripiera";
@@ -24,10 +24,10 @@ export type EquipoFila = {
   estadoDesde?: string | null; nota?: string | null; ejes?: number | null; capacidad?: string | null;
 };
 export type PesadaDb = { numero: number; producto: string; patente: string; chofer: string; neto_kg: number; apertura: string };
-export type GuiaDb = { patente: string; ejes: 5 | 6; fecha: string };
+export type GuiaDb = { patente: string; ejes: Ejes; fecha: string };
 export type PesadaFila = {
   numero: number; producto: string; patente: string; chofer: string; netoKg: number; apertura: string;
-  ejes: 5 | 6 | null; tope: number | null; estado: EstadoCarga | "sin_guia";
+  ejes: Ejes | null; tope: number | null; estado: EstadoCarga | "sin_guia";
 };
 export type RevisarFila = { id: string; texto: string; recibido_en: string; confianza: number | null };
 export type ProduccionDia = { fecha: string; tn: number };
