@@ -32,5 +32,5 @@ if ($ConBase) {
 }
 
 $clave = $null; $segura.Dispose()
-Write-Host "Listo. Secretos cargados en $Repo:" -ForegroundColor Green
+Write-Host "Listo. Secretos cargados en ${Repo}:" -ForegroundColor Green
 gh secret list -R $Repo
