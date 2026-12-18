@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErrorMinero, guiaAFila, revisarForma, traerGuiasMinero } from "./minero";
+import { ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero } from "./minero";
 
 const guia = (o: Record<string, unknown> = {}) => ({
   _id: "g1", numeroGuia: "1234", dominio: "ab 123 cd", cantidadEjes: 5, camion: { patentePrincipal: "AB123CD", patenteAcoplado: "xy 987 zw" },
@@ -22,6 +22,26 @@ describe("guiaAFila", () => {
     expect(guiaAFila(guia({ cantidadEjes: null }))).toEqual({ motivo: "ejes ilegibles" });
     expect(guiaAFila(guia({ diaMovimiento: "ayer" }))).toEqual({ motivo: "fecha ilegible" });
     expect(guiaAFila(guia({ _id: "" }))).toEqual({ motivo: "sin id" });
+  });
+});
+
+describe("formato viejo y fechas raras", () => {
+  it("sin pesoNeto ni tara, `peso` es la carga: neto = peso y no hay bruto ni tara", () => {
+    expect(guiaAFila(guia({ pesoNeto: undefined, tara: undefined, peso: 27 }))).toMatchObject({ tn: 27, bruto_tn: null, tara_tn: null });
+  });
+  it("con tara pero sin neto no se adivina", () => {
+    expect(guiaAFila(guia({ pesoNeto: undefined }))).toEqual({ motivo: "neto ilegible o cero" });
+  });
+  it("un año imposible (error de carga en Mineria) se rechaza", () => {
+    expect(guiaAFila(guia({ diaMovimiento: "0005-05-04T00:00:00.000Z" }))).toEqual({ motivo: "fecha fuera de rango (error de carga en Mineria)" });
+  });
+  it("masRecientes deja las mas nuevas y el vigia no se queja de las viejas", () => {
+    const viejas = Array.from({ length: 100 }, (_, i) => guia({ _id: `v${i}`, pesoNeto: undefined, tara: undefined, diaMovimiento: "2026-03-01T12:00:00.000Z" }));
+    const nuevas = Array.from({ length: 50 }, (_, i) => guia({ _id: `n${i}`, diaMovimiento: "2026-12-01T12:00:00.000Z" }));
+    expect(revisarForma([...viejas, ...nuevas]).ok).toBe(false);
+    const r = masRecientes([...viejas, ...nuevas], 50);
+    expect(r.every((g) => g._id.startsWith("n"))).toBe(true);
+    expect(revisarForma(r).ok).toBe(true);
   });
 });
 

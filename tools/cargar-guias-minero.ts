@@ -5,7 +5,7 @@
 // Usuario y clave: GUIAS_EMAIL y GUIAS_PASSWORD (variables, o privado/guias.env). Nunca se imprimen.
 import postgres from "postgres";
 import { existsSync, readFileSync } from "node:fs";
-import { ErrorMinero, guiaAFila, revisarForma, traerGuiasMinero, type FilaGuia, type GuiaMinero } from "./minero";
+import { ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero, type FilaGuia, type GuiaMinero } from "./minero";
 
 function credencial(nombre: "GUIAS_EMAIL" | "GUIAS_PASSWORD"): string {
   if (process.env[nombre]) return process.env[nombre]!;
@@ -23,7 +23,8 @@ const n = bandera("vigia") ? 50 : Number(nArg?.slice(4) ?? 5000);
 
 try {
   const crudo = await traerGuiasMinero(credencial("GUIAS_EMAIL"), credencial("GUIAS_PASSWORD"), n);
-  const forma = revisarForma(crudo);
+  // El vigia mira las 50 mas recientes: las guias viejas (hasta mediados de junio) traen otro formato y es normal.
+  const forma = Array.isArray(crudo) ? revisarForma(masRecientes(crudo as GuiaMinero[], 50)) : revisarForma(crudo);
   for (const a of forma.avisos) console.warn(`AVISO: ${a}`);
   if (!forma.ok) {
     console.error("VIGIA: la respuesta de Mineria cambio. NO se guardo nada.\n- " + forma.problemas.join("\n- "));

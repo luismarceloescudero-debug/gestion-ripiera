@@ -678,3 +678,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** `npm run configurar base` aplicó `0020_guias_minero.sql` y recargó `politicas.sql`. Verificado solo lectura: `guias` tiene las columnas nuevas (`guia_id`, `batea`, `mineral`, `origen`, `destino`, `depto`, `provincia_destino`, `hora`, `bruto_tn`, `tara_tn`, `actualizada_en`), el índice único `guias_guia_id_key` y su política; 0 filas.
 **Falta:** que el dueño corra `tools/cargar-secretos-minero.ps1 -ConBase`; después `npx tsx --env-file=.env tools/cargar-guias-minero.ts --simular` y la carga real.
 
+## 18/12/2026 - Guías de Minería: primera lectura real y formato viejo
+**Hecho:** con la clave del dueño (en `privado/guias.env`) se leyeron **2724 guías** (04/02 al 18/12). Hasta mediados de junio las guías vienen en **formato viejo**: sin `pesoNeto` ni `tara`, y `peso` es la carga (ej. 27 tn); desde fines de junio traen `pesoNeto`, `peso` (bruto) y `tara`. `guiaAFila` toma `peso` como neto en el formato viejo (bruto y tara quedan en null: así se distinguen). 28 guías con año imposible (0005, 0026) se rechazan. El vigía ahora mira solo las 50 guías más recientes (`masRecientes`): antes frenaba por las viejas.
+**Supuesto a confirmar con el dueño:** que en el formato viejo `peso` sea el neto.
+
