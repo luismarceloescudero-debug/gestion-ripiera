@@ -1,22 +1,24 @@
 // Equipos en una sola lista: grupos por prefijo, «interno + dominio», combustible y checklist (spec docs/specs/equipos-una-lista.md).
-import { clase, type Conjunto, type EquipoConjunto, type VistaConjuntos } from "./conjuntos";
+import { clase, type Conjunto, type EquipoConjunto, type EstadoEquipo, type VistaConjuntos } from "./conjuntos";
 
 export type EquipoLista = Omit<EquipoConjunto, "ejes" | "capacidad" | "estadoDesde" | "nota"> & {
   ejes?: number | null; capacidad?: string | null; estadoDesde?: string | null; nota?: string | null;
   ubicacion: string | null; tipo?: string; marca?: string | null; modelo?: string | null;
 };
-export type FiltroLista = "todos" | "San Juan" | "Mendoza" | "conjuntos" | "operativos" | "problemas";
+export type Filtros = { ubicacion: "todas" | "San Juan" | "Mendoza"; familia: string; estado: "todos" | EstadoEquipo };
+export const SIN_FILTROS: Filtros = { ubicacion: "todas", familia: "todas", estado: "todos" };
 export type Seccion = { grupo: string; titulo: string; conjuntos: Conjunto[]; equipos: EquipoLista[] };
 
 /** Equipos que cambiaron de funcion: MX-63 y MX-89 son los regadores de agua (dueño, 17/12). Para cambiar uno, editar esta tabla. */
 export const FUNCION_ACTUAL: Record<string, string> = { "MX-63": "AG", "MX-89": "AG" };
 
-/** Orden de la lista y nombre de cada grupo. */
-export const GRUPOS: [string, string][] = [
-  ["TR+BA", "Tractor + batea"], ["TR+ST", "Tractor + semi tanque"], ["TR+TO", "Tractor + tolva"],
-  ["TR", "Tractores sueltos"], ["BA", "Bateas sueltas"], ["ST", "Semi tanques sueltos"], ["TO", "Tolvas sueltas"],
-  ["CF", "Camionetas (CF)"], ["EX", "Excavadoras (EX)"], ["GE", "Grupos electrógenos (GE)"], ["VL", "Volcadores (VL)"],
-  ["MX", "Mixers (MX)"], ["TP", "Topadoras (TP)"], ["CH", "Chatas (CH)"], ["CM", "Camiones (CM)"], ["AG", "Agua (regadores)"], ["OTROS", "Otros"],
+/** Orden de la lista: codigo, titulo de la seccion y nombre corto de la familia (para el filtro). */
+export const GRUPOS: [string, string, string][] = [
+  ["TR+BA", "Tractor + batea", ""], ["TR+ST", "Tractor + semi tanque", ""], ["TR+TO", "Tractor + tolva", ""],
+  ["TR", "Tractores sueltos", "Tractores"], ["BA", "Bateas sueltas", "Bateas"], ["ST", "Semi tanques sueltos", "Semi tanques"], ["TO", "Tolvas sueltas", "Tolvas"],
+  ["CF", "Cargadoras frontales (CF)", "Cargadoras frontales"], ["EX", "Excavadoras (EX)", "Excavadoras"], ["GE", "Grupos electrógenos (GE)", "Grupos electrógenos"],
+  ["VL", "Volcadores (VL)", "Volcadores"], ["MX", "Mixers (MX)", "Mixers"], ["TP", "Topadoras (TP)", "Topadoras"], ["CH", "Chatas (CH)", "Chatas"],
+  ["CM", "Camiones (CM)", "Camiones"], ["AG", "Agua (regadores)", "Regadores"], ["OTROS", "Otros", "Otros"],
 ];
 const CONOCIDOS = new Set(GRUPOS.map(([g]) => g));
 
@@ -30,22 +32,24 @@ export function grupoDe(interno: string): string {
 /** «MX-63 OXZ911»; sin dominio, solo «CF-27». */
 export const etiquetaEquipo = (interno: string, dominio: string | null | undefined) => (dominio?.trim() ? `${interno} ${dominio.trim()}` : interno);
 
-export function armarLista(equipos: EquipoLista[], vista: VistaConjuntos, filtro: FiltroLista): Seccion[] {
+/** Familias que hay en los datos (para los chips), en el orden de GRUPOS. Los conjuntos tienen su propio chip. */
+export const familiasDe = (equipos: EquipoLista[]): [string, string][] =>
+  GRUPOS.filter(([g, , corto]) => corto && equipos.some((e) => grupoDe(e.interno) === g)).map(([g, , corto]) => [g, corto]);
+
+/** Los tres filtros se combinan. Conjuntos solo si la familia es Todas o Conjuntos y el estado es Todos u Operativos. */
+export function armarLista(equipos: EquipoLista[], vista: VistaConjuntos, f: Filtros): Seccion[] {
   const ubic = new Map(equipos.map((e) => [e.id, e.ubicacion]));
-  const enConjunto = new Set(vista.conjuntos.flatMap((c) => [c.tractor.id, c.acoplado.id]));
-  const pasaEquipo = (e: EquipoLista) =>
-    filtro === "operativos" ? e.estado === "operativo" : filtro === "problemas" ? e.estado !== "operativo"
-      : filtro === "San Juan" || filtro === "Mendoza" ? e.ubicacion === filtro : true;
-  const pasaConjunto = (c: Conjunto) =>
-    filtro === "operativos" ? c.completo : filtro === "problemas" ? !c.completo
-      : filtro === "San Juan" || filtro === "Mendoza" ? ubic.get(c.tractor.id) === filtro : true;
-  const claseGrupo = (g: string) => g === "TR" || g === "BA" || g === "ST" || g === "TO" || g.startsWith("TR+");
+  const aqui = (u: string | null | undefined) => f.ubicacion === "todas" || u === f.ubicacion;
+  const hayConjuntos = (f.familia === "todas" || f.familia === "conjuntos") && (f.estado === "todos" || f.estado === "operativo");
+  const mostrados = hayConjuntos ? vista.conjuntos.filter((c) => aqui(ubic.get(c.tractor.id)) && (f.estado !== "operativo" || c.completo)) : [];
+  const ocultos = new Set(f.familia === "todas" ? mostrados.flatMap((c) => [c.tractor.id, c.acoplado.id]) : []);
+  const pasa = (e: EquipoLista) => f.familia !== "conjuntos" && (f.familia === "todas" || grupoDe(e.interno) === f.familia)
+    && aqui(e.ubicacion) && (f.estado === "todos" || e.estado === f.estado) && !ocultos.has(e.id);
   return GRUPOS.map(([grupo, titulo]) => ({
     grupo, titulo,
-    conjuntos: vista.conjuntos.filter((c) => `TR+${c.acoplado.interno.slice(0, 2).toUpperCase()}` === grupo && pasaConjunto(c)),
-    equipos: equipos.filter((e) => grupoDe(e.interno) === grupo && !enConjunto.has(e.id) && pasaEquipo(e)),
-  })).filter((s) => (s.conjuntos.length > 0 || s.equipos.length > 0) && (filtro !== "conjuntos" || claseGrupo(s.grupo)))
-    .map((s) => ({ ...s, equipos: s.equipos.sort((a, b) => a.interno.localeCompare(b.interno)) }));
+    conjuntos: mostrados.filter((c) => `TR+${c.acoplado.interno.slice(0, 2).toUpperCase()}` === grupo),
+    equipos: equipos.filter((e) => grupoDe(e.interno) === grupo && pasa(e)).sort((a, b) => a.interno.localeCompare(b.interno)),
+  })).filter((s) => s.conjuntos.length > 0 || s.equipos.length > 0);
 }
 
 // Se usa clase() para que TO, BA y ST sean acoplados en un solo lugar.
