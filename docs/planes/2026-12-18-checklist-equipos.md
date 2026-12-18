@@ -1,6 +1,17 @@
 # Check list de equipos: app complementaria (plan 18/12/2026)
 
-Estado: **plan, espera el visto bueno del dueño.** Nada construido, nada en la base real.
+Estado: **aprobado por el dueño el 18/12 con los cambios de abajo.** Nada en la base real todavía (las migraciones esperan su OK textual).
+
+## Decisiones del dueño (18/12) — mandan sobre el resto del plan
+1. **Falla grave:** el equipo queda «fuera de servicio» **y** se avisa.
+2. **Aviso a un grupo**, no a personas sueltas: un grupo de Telegram (el id del grupo va en un secreto, no en git).
+3. **Señal:** poca, pero hay internet. Hoy los choferes mandan sus mensajes por un **grupo de WhatsApp**; se pensaba mudarlo a Telegram, pero el dueño quiere evaluar un repo nuevo que usa WhatsApp **sin la API oficial**. Por eso:
+   - El check list **no depende de Telegram**: es una página web propia que se abre con un **enlace personal** (un código por persona, como las invitaciones del bot) que se puede mandar por WhatsApp o por Telegram. Abrirla como Mini App de Telegram queda como extra.
+   - Los avisos salen por un **«avisador»** con una sola función (`avisar(texto, foto?)`): hoy manda al grupo de Telegram; si la evaluación de WhatsApp da bien, se cambia solo esa pieza.
+   - La evaluación del repo de WhatsApp es una tarea aparte (T0), **solo lectura: no se instala nada** sin la ficha `decision-del-dueno` y su OK.
+4. **Edición total desde la app:** los puntos del check list, los productos y los equipos se agregan, quitan (dar de baja, nunca borrar), renombran y ordenan **desde la app**, no solo desde el bot. Tarea nueva T7.
+
+**Cambios que esto trae al resto del plan:** donde dice «firma de Telegram» se lee «enlace personal (código por persona)»; donde dice «el bot avisa al encargado y al dueño» se lee «el avisador manda al grupo». T6 (bot) queda chica: mandar el enlace personal y el recordatorio.
 
 ## Lo que hay hoy (punto de partida)
 - `registros_equipo` (migración 0006): combustible, aceite, service, lectura (km/horas) y rotura. Lo carga el bot (`/flota`).
@@ -99,7 +110,10 @@ Cada una en su propia sesión y worktree, con commits chicos, tests en rojo ante
 | T5 | gestion-ripiera lee el check list: mantenimiento y satélite en el mapa, «Hay que atender», Equipos sin `AsyncStorage`. **Visible:** capturas y visto bueno. | `app/`, `core/mapa.ts` | Sonnet | T1 |
 | T6 | Bot: botón «Check list» que abre la Mini App, recordatorio al inicio del turno y plan B `/checklist` por texto. | `supabase/functions/telegram-bot/` | Sonnet | T3 |
 
-**Orden:** T1 y T2 a la vez → T3, T4 y T5 a la vez → T6 → con el OK del dueño: aplicar `0022`, desplegar función y bot, y una prueba real con un chofer.
+| T0 | Evaluar el repo de WhatsApp sin API oficial (y alternativas): riesgo de bloqueo del número, términos de WhatsApp, licencia, actividad, qué haría falta correr. Solo lectura, sin instalar. Informe en `docs/planes/2026-12-18-whatsapp-sin-api.md`. | `docs/` | Sonnet | — |
+| T7 | Edición total desde la app: puntos del check list, productos y equipos (agregar, dar de baja, renombrar, ordenar). Una sola puerta de escritura (función que verifica login + `es_admin` y anota en `cambios_admin`). Spec propia antes del código. **Visible.** | `app/`, `supabase/functions/` | Sonnet | T1 |
+
+**Orden:** T0, T1 y T2 a la vez → T3, T4, T5 y T7 → T6 → con el OK del dueño: aplicar `0022`, desplegar función y bot, y una prueba real con un chofer.
 
 ## Preguntas al dueño (con la opción que recomiendo)
 1. **Falla grave:** ¿deja el equipo «fuera de servicio» solo, o solo avisa y el encargado decide? *Recomiendo: lo deja fuera de servicio y avisa* (es más seguro; el encargado lo vuelve a habilitar con un toque).
