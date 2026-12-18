@@ -12,7 +12,7 @@ name: Publicar app web
 on:
   push:
     branches: [main]
-    paths: ["app/**", "core/**", ".github/workflows/pages.yml", "tools/vista-previa.ts"]
+    paths: ["app/**", "core/**", "checklist/**", ".github/workflows/pages.yml", "tools/vista-previa.ts"]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -42,8 +42,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            app/package-lock.json
+            package-lock.json
       - run: npm ci --prefix app
+      - run: npm ci --ignore-scripts
       - name: Armar la versión web (main)
         working-directory: app
         env:
@@ -53,6 +56,12 @@ jobs:
         run: |
           npx expo export --platform web --output-dir dist
           touch dist/.nojekyll
+      - name: Armar la pagina del chofer (/checklist/)
+        env:
+          # La direccion de la funcion y la clave publica salen de variables del repo (no son secretos, pero no van en git).
+          CHECKLIST_FUNCION_URL: ${{ vars.CHECKLIST_FUNCION_URL || vars.EXPO_PUBLIC_SUPABASE_URL }}
+          CHECKLIST_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx tsx checklist/build.ts app/dist/checklist
       - name: Listar los PR abiertos
         env:
           GH_TOKEN: ${{ github.token }}
