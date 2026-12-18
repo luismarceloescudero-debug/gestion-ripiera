@@ -24,15 +24,21 @@ const txt = (v: unknown): string | null => (typeof v === "string" && v.trim() ? 
 /** Una guia valida es una fila para la base; si falta algo esencial, devuelve el motivo (no se inventa nada). */
 export function guiaAFila(g: GuiaMinero): FilaGuia | { motivo: string } {
   const patente = (txt(g.dominio) ?? txt(g.camion?.patentePrincipal) ?? "").replace(/\s/g, "").toUpperCase();
-  const ejes = num(g.cantidadEjes), tn = num(g.pesoNeto);
+  const ejes = num(g.cantidadEjes);
+  // Formato nuevo (desde fines de junio): `pesoNeto` + `peso` (bruto) + `tara`. Formato viejo (hasta mediados de junio): solo `peso`,
+  // que es la carga (ej. 27 tn) y no trae tara; se lo toma como neto y bruto/tara quedan vacios (asi se distingue).
+  const viejo = num(g.pesoNeto) === null && num(g.tara) === null && (num(g.peso) ?? 0) > 0;
+  const tn = viejo ? num(g.peso) : num(g.pesoNeto);
   if (!g._id) return { motivo: "sin id" };
   if (!patente) return { motivo: "sin patente del tractor" };
   if (ejes === null || !Number.isInteger(ejes)) return { motivo: "ejes ilegibles" };
   if (tn === null || tn <= 0) return { motivo: "neto ilegible o cero" };
   if (!g.diaMovimiento || Number.isNaN(new Date(g.diaMovimiento).getTime())) return { motivo: "fecha ilegible" };
+  const anio = new Date(g.diaMovimiento).getUTCFullYear();
+  if (anio < 2020 || anio > new Date().getUTCFullYear() + 1) return { motivo: "fecha fuera de rango (error de carga en Mineria)" };
   return {
     guia_id: g._id, numero: txt(g.numeroGuia), patente, batea: txt(g.camion?.patenteAcoplado)?.replace(/\s/g, "").toUpperCase() ?? null,
-    ejes, tn, bruto_tn: num(g.peso), tara_tn: num(g.tara), fecha: diaLocal(g.diaMovimiento), hora: txt(g.horaMovimiento),
+    ejes, tn, bruto_tn: viejo ? null : num(g.peso), tara_tn: viejo ? null : num(g.tara), fecha: diaLocal(g.diaMovimiento), hora: txt(g.horaMovimiento),
     mineral: txt(g.mineral), origen: txt(g.origen), destino: txt(g.destino), depto: txt(g.depto), provincia_destino: txt(g.provinciaDestino),
   };
 }
@@ -60,6 +66,12 @@ export function revisarForma(respuesta: unknown, minimo = 0.95): { ok: boolean; 
   // Los campos que no usamos no son un problema (la API tiene muchos); solo se cuentan para que se note si de golpe aparecen muchos.
   if (nuevos.size > 40) avisos.push(`aparecieron ${nuevos.size} campos que no usamos`);
   return { ok: problemas.length === 0, problemas, avisos };
+}
+
+/** Las `n` guias de fecha mas reciente: el vigia mira solo estas, porque las viejas tienen otro formato y no cuentan como cambio. */
+export function masRecientes(guias: GuiaMinero[], n = 50): GuiaMinero[] {
+  const valida = (g: GuiaMinero) => { const t = new Date(g.diaMovimiento ?? "").getTime(); return Number.isNaN(t) ? 0 : t; };
+  return [...guias].sort((a, b) => valida(b) - valida(a)).slice(0, n);
 }
 
 export type Dep = { fetch?: typeof fetch; esperar?: (ms: number) => Promise<void>; url?: string };
