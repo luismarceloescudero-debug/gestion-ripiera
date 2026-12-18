@@ -694,3 +694,6 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 
 ## 18/12/2026 - T0: evaluación de WhatsApp sin API oficial
 Informe en `docs/planes/2026-12-18-whatsapp-sin-api.md` (solo lectura, nada instalado). Conclusión: va contra los términos de WhatsApp y el número se puede bloquear; recomendado **Telegram ya** para los avisos del check list. Si el dueño quiere WhatsApp: WAHA/OpenWA con whatsapp-web.js, chip aparte, solo mandar. Falta que el dueño confirme cuál repo vio.
+## 18/12/2026 - Check list T1: migración 0022 (sin aplicar)
+**Hecho:** `supabase/migrations/0022_checklist.sql`: tablas `checklist_puntos` (carga inicial del plan, editable, baja = `activo=false`), `checklist_hechos` (id del celular), `checklist_respuestas` (falla pide nota o foto; grave solo si falla), `checklist_enlaces` (código personal, secreto) y vista `checklist_del_dia`. RLS en `politicas.sql`: la app solo lee puntos, hechos, respuestas y la vista; los enlaces no se leen; nadie escribe directo. Tests: `tests/db/checklist.test.ts`.
+**Falta:** aplicar a la base real solo con el OK textual del dueño (lo maneja la sesión 15). Supuesto simple: `turno` es texto libre como en `jornadas`; `tarde` lo calcula la función.
