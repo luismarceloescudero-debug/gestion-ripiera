@@ -691,3 +691,6 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **No se guardaron 202 guías de camiones de 2, 3 y 4 ejes** (38, 9 y 155): `configuraciones_eje` solo tiene 5 ejes (tope 42 tn) y 6 ejes (45 tn) y `guias.ejes` tiene clave foránea. No se inventó el tope: hace falta que el dueño diga cuánto cargan; después se cargan las filas en `configuraciones_eje` y se vuelve a correr (no duplica).
 **Falta:** (1) topes de 2, 3 y 4 ejes; (2) el dueño corre `tools/cargar-secretos-minero.ps1 -ConBase` para que GitHub haga el vigía y la carga semanal solos (hoy solo existe `privado/guias.env` en su PC); (3) cruce balanza ↔ guía con `tools/comparar-epsilon.ts` (usa solo `duda is null`); (4) cargar las 438 pesadas de áridos de la balanza que faltan en `pesadas`. Supuesto abierto: que en el formato viejo (hasta junio) `peso` sea el neto.
 
+
+## 18/12/2026 - T0: evaluación de WhatsApp sin API oficial
+Informe en `docs/planes/2026-12-18-whatsapp-sin-api.md` (solo lectura, nada instalado). Conclusión: va contra los términos de WhatsApp y el número se puede bloquear; recomendado **Telegram ya** para los avisos del check list. Si el dueño quiere WhatsApp: WAHA/OpenWA con whatsapp-web.js, chip aparte, solo mandar. Falta que el dueño confirme cuál repo vio.
