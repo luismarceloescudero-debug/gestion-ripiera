@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  consecuencias, encolar, esTarde, leerCola, leerTexto, nuevoHecho, plantillaPara, quitarEnviado, tipoDeEquipo, validar,
+  consecuencias, encolar, esTarde, leerCola, leerTexto, nuevoHecho, plantillaDeEquipo, plantillaPara, quitarEnviado, tipoDeEquipo, validar,
   type Hecho, type Punto,
 } from "./checklist-equipo";
 
@@ -31,6 +31,21 @@ describe("plantillaPara", () => {
     expect(plantillaPara("camion", puntos).map((p) => p.punto)).toEqual(["Aceite motor", "Frenos"]);
   });
   it("tipo sin puntos da lista vacia", () => expect(plantillaPara("grupo", puntos)).toEqual([]));
+});
+
+// La migracion 0022 guarda los puntos por codigo de grupo (TR, VL, BA, CF...), no por familia.
+describe("plantillaDeEquipo (puntos como los guarda la base)", () => {
+  const deLaBase: Punto[] = [
+    { tipo: "TR", punto: "Frenos", orden: 2, activo: true },
+    { tipo: "TR", punto: "Aceite motor", orden: 1, activo: true },
+    { tipo: "AG", punto: "Bomba de agua", orden: 1, activo: true },
+    { tipo: "BA", punto: "Enganche y perno", orden: 1, activo: true },
+  ];
+  it("un tractor trae los puntos de TR en orden", () =>
+    expect(plantillaDeEquipo("TR-01", deLaBase).map((p) => p.punto)).toEqual(["Aceite motor", "Frenos"]));
+  it("un regador (MX-63 pasa a AG) trae los puntos de AG", () =>
+    expect(plantillaDeEquipo("MX-63", deLaBase).map((p) => p.punto)).toEqual(["Bomba de agua"]));
+  it("una batea trae los de BA", () => expect(plantillaDeEquipo("BA-24", deLaBase)).toHaveLength(1));
 });
 
 describe("nuevoHecho", () => {
