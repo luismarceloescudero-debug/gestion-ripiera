@@ -649,3 +649,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 ## 17/12/2026 (noche) - Merge de 51, 52 y 53 y carga de conjuntos reales
 **Hecho (sesión del bloque 2, a pedido del dueño):** PR 51, 52 y 53 mergeados por **squash** (el 51 trae un commit de merge y `--rebase` no podía; desvío avisado al dueño); PR 24 cerrado («incluido en #51»); ramas y worktrees viejos limpiados (respaldo en `archivo/respaldo/...`). Con el OK del dueño se cargaron los **conjuntos reales** con `privado/cargar-conjuntos.ts --cargar` (6 conjuntos TR+BA vigentes desde 15/12, TR-23 fuera de servicio, BA-21 de baja; anotado en `cambios_admin`).
 **Datos reales de producción:** ya estaban en la base hasta el 16/12 (44 jornadas, 178 de producción, 470 tramos, 77 equipos); no hay chat nuevo posterior. `registros_equipo` está en 0: la Flota real (combustible, service, lecturas) todavía no tiene fuente.
+
+## 17/12/2026 (cierre) - Bloque 2 mergeado (PR 50)
+**Hecho:** el dueño vio el mapa orbital con datos reales y dio el OK («el zoom parece estar bien»). PR 50 mergeado por **squash** (`--rebase` no podía: la rama traía un commit de merge de `main`).
+**Falta (tarea programada 19/12 09:00, `revision-diseno-app-antes-de-prueba-real`):** revisar el diseño de toda la app antes del despliegue de prueba real y afinar el zoom a más detalle (hasta el último dato, check list y combustible cuando existan datos). Informe primero, cambios visibles con visto bueno del dueño.
+**Pendientes:** check list de equipos (no existe en la base); el bot debe guardar el equipo al cargar gasoil; texto «datos de ejemplo» del comentario del bot de vistas previas (`tools/vista-previa.ts:67` y su test).
