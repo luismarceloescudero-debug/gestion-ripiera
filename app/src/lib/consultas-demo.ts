@@ -57,6 +57,18 @@ const dias = (desde: string, hasta: string): string[] => {
 
 export const consultasDemo: Consultas = {
   async ultimoDia() { return hoy(); },
+  async registrosDelDia() {
+    return [
+      { interno: "VL-10", tipo: "combustible", cantidad: 120, servicio: null, km: null, horas: null }, { interno: "VL-10", tipo: "lectura", cantidad: null, servicio: null, km: 85000, horas: null },
+      { interno: "VL-09", tipo: "rotura", cantidad: null, servicio: null, km: null, horas: null, nota: "pinchadura" }, { interno: "CF-27", tipo: "service", cantidad: null, servicio: "Frenos", km: null, horas: null },
+    ];
+  },
+  async produccionDelDia() {
+    return [
+      { planta: "Dibacco PA04", material: "arena lavada", cantidad: 300, unidad: "tn", tn: 300 }, { planta: "Dibacco PA07", material: "arena lavada", cantidad: 250, unidad: "tn", tn: 250 },
+      { planta: "Dibacco PA07", material: "ripio 6/25", cantidad: 90, unidad: "m3", tn: null },
+    ];
+  },
   // Datos de ejemplo (la maqueta no toca la base): un dia pasado templado con una tormenta corta a la tarde.
   async climaDiario(fecha) {
     return fecha < hoy() ? { fecha, t_max: 31, t_min: 15, lluvia_mm: 3.2, viento_max_kmh: 24, nublado: true, horas: 24, fuente: "ejemplo" } : null;
@@ -93,8 +105,14 @@ export const consultasDemo: Consultas = {
         ...(plantaIds.includes("demo-lavado") ? [{ motivo: "mantenimiento", desde: h("13:00"), hasta: h("14:30"), equipo: null, plantaId: "demo-lavado" }] : []),
         ...(plantaIds.includes("demo-pa04") ? [{ motivo: "rotura", desde: h("15:45"), hasta: h("19:00"), equipo: { interno: "TRIT-PA04", tipo: "TRITURADORA" } }] : []),
       ],
-      viajes: [{ origen: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "VL-10", destino: "zaranda", cantidad: 53 }, { origen: "VL-10", destino: "acopio", cantidad: 4 }],
-      consumos: plantaIds.includes("demo-pa07") ? [{ tipo: "agua", cantidad: 3, unidad: "viajes" }, { tipo: "gasoil", cantidad: 234, unidad: "litros" }] : [],
+      viajes: [
+        { origen: "pozo", interno: "VL-09", destino: "zaranda", cantidad: 16 }, { origen: "pozo", interno: "VL-10", destino: "zaranda", cantidad: 53 },
+        { origen: "pozo", interno: "VL-10", destino: "acopio", cantidad: 4 }, { origen: "pozo", interno: "VL-09", destino: "destape", cantidad: 9 },
+      ],
+      consumos: plantaIds.includes("demo-pa07") ? [
+        { tipo: "agua", cantidad: 3, unidad: "viajes", equipo: { interno: "MX-63" } },
+        { tipo: "gasoil", cantidad: 134, unidad: "litros", equipo: { interno: "CF-27" } }, { tipo: "gasoil", cantidad: 100, unidad: "litros", equipo: null },
+      ] : [],
     };
   },
   async viajesPorDia(desde, hasta) {
@@ -146,6 +164,7 @@ export const consultasDemo: Consultas = {
     const CF = "PALA CARGADORA FRONTAL SOBRE RUEDAS", VL = "CAMIÓN VOLCADOR";
     const tramos: TramoDb[] = [
         ...["Dibacco PA04", "Dibacco PA07"].flatMap((p) => [t(p, null, "07:00", "07:20", "mantenimiento", "revisión"), ...dia(p, null, "07:20", "18:00", null), t(p, null, "18:00", "19:00", "mantenimiento")]),
+        ...dia("ZARANDA 1", "ZARANDA", "07:20", "18:00", null), ...dia("ZARANDA 2", "ZARANDA", "07:30", "17:30", null),
         ...dia("TRIT-PA04", "TRITURADORA", "07:20", "15:45", null).slice(0, 5), t("TRIT-PA04", "TRITURADORA", "15:45", "19:00", "rotura"),
         ...dia("EX-01", "EXCAVADORA SOBRE ORUGAS", "07:00", "18:15", "pozo"), ...dia("CF-25", CF, "08:00", "18:30", "plantas"), ...dia("CF-37", CF, "07:00", "18:30", "plantas"),
         ...dia("VL-10", VL, "07:00", "18:30", "pozo"), ...dia("VL-09", VL, "07:00", "18:30", "desacopio arena lavada", ["12:20", "14:20"]),

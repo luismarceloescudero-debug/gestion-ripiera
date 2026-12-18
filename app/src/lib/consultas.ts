@@ -3,6 +3,7 @@ import { anonimizar, armarInforme, type InformeAnonimo } from "../../../core/inf
 import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
 import type { DetalleDia } from "./ripiera";
 import type { DatosRendimiento } from "./rendimiento";
+import type { ProduccionMaterial, RegistroDia } from "./tarjetas";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
 import type { EstadoEquipo, VistaConjuntos } from "../../../core/conjuntos";
 import type { Combustible } from "../../../core/grupos";
@@ -71,6 +72,10 @@ export interface Consultas {
   rendimiento(fecha: string): Promise<DatosRendimiento>;
   /** Ultimo dia con jornada cargada (null si no hay ninguno). Las pantallas abren ahi y no en un hoy vacio. */
   ultimoDia(): Promise<string | null>;
+  /** Cargas y revisiones de equipos del día (combustible, aceite, service, lectura, rotura), con el interno. */
+  registrosDelDia(fecha: string): Promise<RegistroDia[]>;
+  /** Producción del día por planta y material (para recorrer un producto hacia atrás). */
+  produccionDelDia(fecha: string): Promise<ProduccionMaterial[]>;
   /** Clima que guardó la base de ese día (null si no hay). */
   climaDiario(fecha: string): Promise<FilaClimaDia | null>;
   /** Horas de clima guardadas entre dos instantes (ISO). */
