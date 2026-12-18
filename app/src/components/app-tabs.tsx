@@ -13,7 +13,7 @@ const PANTALLAS: { name: string; title: string; dibujo: NombreDibujo }[] = [
   { name: 'historico', title: 'Historia', dibujo: 'historico' },
   { name: 'equipos', title: 'Equipos', dibujo: 'equipos' },
   { name: 'rendimiento', title: 'Rendimiento', dibujo: 'reloj' },
-  { name: 'flota', title: 'Flota', dibujo: 'flota' },
+  { name: 'infraestructura', title: 'Infra', dibujo: 'flota' },
   { name: 'pesadas', title: 'Pesadas', dibujo: 'pesadas' },
   { name: 'requerimiento', title: 'Hormigón', dibujo: 'hormigon' },
   { name: 'chat', title: 'Chat', dibujo: 'chat' },

@@ -425,6 +425,15 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 - Parte del 15/12 releído: queda jornada 12 h, paradas 15:45-18:00 y 18:00-19:00, gasoil 234 L. Lo que dijo el dueño (viajes VL-09 16 y VL-10 53 a zaranda, MX-63 3 de agua, trituradora parada hasta las 19:00) se carga a mano en la sesión de carga, no lo saca el lector.
 - Sigue abierto: paladas de 00 a 06 h (Sergio Brino); «arena 05/07» de Cristian ahora se lee como arena común (si eran plantas, avisar).
 
+## 16/12/2026 (madrugada) - Equipos con estado y conjuntos tractor + acoplado (tarea programada 4): PR 24 ABIERTO, espera visto bueno
+
+**Qué se hizo** (spec `docs/specs/equipos-conjuntos.md`, plan `docs/planes/2026-12-16-equipos-conjuntos.md`)
+- Pantalla Equipos: estado con fecha (Operativo / En taller / Fuera de servicio / Baja) y nota; filtro «Solo operativos»; vista «Conjuntos» con tractor + acoplado (batea o semi tanque), ejes sumados, chofer, Completo/Incompleto y «Disponibles para armar conjunto».
+- Migración `supabase/migrations/0014_conjuntos.sql` (**NO aplicada**): `equipos.ejes`, `equipos.baja_en`, tabla `conjuntos` con `desde`/`hasta` y `cambiar_conjunto` (cierra el anterior, nunca borra, anota en `cambios_admin`). Política: la app lee `conjuntos` y no escribe.
+- Estado de cada equipo sin columna nueva: novedad abierta de `novedades_equipo` (taller / fuera de servicio, con `abierta_en` y `nota`) o `activo = false` con `baja_en`.
+- Carga de los conjuntos reales: script en `privado/` (no va a git), por defecto solo simula. Las guías de Telegram quedan para después (otra tabla, comparada con `conjuntos` por fecha).
+- Ojo: la app publicada lee `ejes` y `baja_en`: **aplicar la 0014 antes de mergear el PR 24**.
+
 **Evidencia**
 | Qué | Cómo | Resultado |
 |---|---|---|
@@ -584,10 +593,55 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta:** que el dueño mire la vista previa del PR 49 y diga si se mergea; antes del 10/11 solo hay NASA.
 **No rehacer:** la carga del pasado (ya está; el cron sigue guardando cada hora con MET Norway).
 
+| Plan | `npm run plan -- revisar docs/planes/2026-12-16-equipos-conjuntos.md` | OK |
+| Tests en rojo antes del código | `npx vitest run core/conjuntos.test.ts tests/db/conjuntos.test.ts tests/db/politicas.test.ts` | 3 archivos fallan (commit `test:` aparte). El test de `filtrarEquipos` se escribió después del código (no se vio en rojo) |
+| Todos los tests | `npx vitest run` | 694 pasan; 1 falla conocida de fines de línea (`preparar-despliegue`, Windows) |
+| Tipos y app | `npm run tipos`; `cd app && npx tsc --noEmit`; `npx @expo/agent-cli lint` | sin errores (salvo los 2 de `.css` que ya estaban en main) |
+| Topes | `npm run plan -- medir` | 8/8 archivos, 296/300 líneas |
+| Migración contra la base real | `privado/probar-0014.ts`, transacción deshecha | tabla creada, cambiar → repetir «sin cambios» → cambiar cierra con `hasta`; equipo inexistente da error; la base no cambió |
+| Carga simulada | `privado/cargar-conjuntos.ts --con-migracion` | 4 conjuntos; 2 no se cargan porque faltan equipos en la base; 2 dominios no coinciden (ver `privado/continuidad.md`) |
+| Capturas DEMO | Playwright, celular 390x844 y compu 1366x768 | `privado/capturas-equipos-conjuntos/`, sin errores de consola |
+| CI | `gh pr checks 24 --watch` | verificar pass (2m37s) |
+| App con datos reales | — | **sin verificar**: falta aplicar la 0014 y cargar |
+
+**Qué tiene que hacer el dueño a la mañana** (detalle con nombres en `privado/continuidad.md`)
+1. Mirar las capturas en `privado/capturas-equipos-conjuntos/` (empezar por `celular-conjuntos.png` y `compu-conjuntos.png`).
+2. Dar el visto bueno al PR 24: https://github.com/luismarceloescudero-debug/gestion-ripiera/pull/24
+3. Confirmar lo dudoso (lista en la continuidad privada).
+4. Dar el OK para aplicar la migración y cargar. La 0014 se aplica desde la carpeta del PR (`../gr-conjuntos`, que se deja a propósito hasta el merge): `npx tsx --env-file=../gestion-ripiera/.env tools/configurar-cli.ts base`; después, desde la carpeta principal, `npx tsx --env-file=.env privado/cargar-conjuntos.ts` (simula) y `... --cargar` (guarda). Recién ahí se mergea el PR 24 (`gh pr merge 24 --rebase`) y se borra el worktree.
+
+## 17/12/2026 - Bloque 3 parte A: Equipos en una sola lista (retoma el PR 24)
+**Hecho:** pantalla Equipos = una lista con chips Todos · San Juan · Mendoza · Conjuntos · Operativos (+ Con problemas), agrupada TR+BA, TR+ST, TR+TO, TR, BA, ST, TO, CF, EX, GE, VL, MX, TP, CH, CM, Agua, Otros. «interno + dominio» (MX-63 OXZ911; sin dominio solo el interno). Combustible por equipo (última carga y litros de 30 días, de `registros_equipo`) y checklist del día (6 puntos, guardado en el aparato como el esquema, sin migración). Spec `docs/specs/equipos-una-lista.md`, plan `docs/planes/2026-12-17-equipos-una-lista.md`, lógica en `core/grupos.ts`.
+**Supuestos a confirmar con el dueño:** MX-63 y MX-89 son «Agua (regadores)» (tabla `FUNCION_ACTUAL` en `core/grupos.ts`); las tolvas TO ahora entran a los conjuntos (TR+TO).
+**Falta:** la migración **0014** (conjuntos) sigue sin aplicar: espera «OK aplicar 0014» textual; sin ella la app no ve `ejes`, `baja_en` ni `conjuntos`. Este PR incluye el trabajo del PR 24 (quedó en conflicto con main: se resolvió acá); al mergear este, cerrar el PR 24.
+**No rehacer:** los conjuntos (PR 24 + 0014). La parte B (Infraestructura, ex Flota) va en otro PR.
+
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> origin/main
+## 17/12/2026 - Bloque 3 parte B: Flota pasa a «Infraestructura»
+**Hecho:** la pestaña Flota ahora es «Infraestructura» (`app/src/screens/infraestructura.tsx`, datos en `core/infraestructura.ts`): Dibacco PA04/PA07, tolvas, cintas y bandas, zarandas, trituradora, tornillos de lavado y motores, con **valores de referencia ya cargados** (marcados «referencia»; lo del esquema del dueño dice «del esquema»: modelos DB600/DB900, mallas 6 y 25, tornillos 110/110/180 m3 por turno). El dueño los corrige en la app (queda «editado»; «Volver a la referencia»). Se guarda **en el aparato**, sin migración (clave `ripiera.infraestructura.v1`). Km, horas y service de la vieja Flota pasaron a la tarjeta de cada equipo en Equipos. Spec `docs/specs/infraestructura.md`.
+**Importante:** los valores de referencia son típicos del rubro, **no están medidos en la Ripiera**.
+**Falta:** el visto bueno del dueño con capturas; si quiere ver lo mismo en celular y compu, tabla nueva con RLS (migración con su OK). Este PR va apilado sobre el de Equipos (parte A).
+<<<<<<< HEAD
+
+## 17/12/2026 - Equipos: tres filtros que se combinan (pedido del dueño)
+**Hecho:** Equipos arranca en Todos y tiene tres filas de chips combinables: Lugar (Mendoza, San Juan), Tipo (Conjuntos o familia: Tractores, Bateas, Cargadoras frontales, Volcadores, Regadores…) y Estado (Operativos, En taller, Fuera de servicio, De baja). Se sacó «Con problemas» (lo cubren En taller / Fuera de servicio / De baja). Se corrigió el rótulo de CF: son **cargadoras frontales**, no camionetas. Lógica en `core/grupos.ts` (`armarLista`, `familiasDe`, `Filtros`); plan `docs/planes/2026-12-17-equipos-filtros.md`.
+**Por qué «Operativos» parecía no hacer nada:** solo oculta lo que no está operativo; si casi todo está operativo en los datos reales, la lista no cambia. Ahora hay un filtro por cada estado para ver lo contrario.
+**Falta:** visto bueno del dueño. Este PR va apilado sobre el de Infraestructura (parte B), que va sobre el de Equipos (parte A).
+
+## 17/12/2026 - Migración 0014 aplicada en producción (con el OK textual del dueño)
+**Hecho:** `base` aplicó `0014_conjuntos.sql` y recargó `politicas.sql`. Verificado solo lectura: tabla `conjuntos` creada (0 filas), `equipos.ejes` y `equipos.baja_en` existen, 1 política en `conjuntos`. Las demás migraciones ya estaban.
+**Falta:** los conjuntos están vacíos: cargarlos con `privado/cargar-conjuntos.ts` (simula) y `--cargar` (guarda), con el OK del dueño; 2 conjuntos esperan equipos que faltan en la base. Mergear en orden los PR 51, 52 y 53 (retargetear cada uno a `main`) y cerrar el 24. No hay que redesplegar el bot por esto.
+
+=======
+=======
 ## 17/12/2026 - Vistas previas con datos reales
 **Hecho:** `pages.yml` arma cada vista previa de PR con la URL y la clave publica de Supabase (variables del repo, las mismas de la raiz) en vez de `EXPO_PUBLIC_DEMO=1`. Pide usuario y clave; la sesion se comparte con la raiz (mismo sitio). Solo PR de este repo, no de forks.
 **Riesgo aceptado por el dueño:** un PR malicioso del propio repo podria leer la sesion (mismo origen).
 **Deshacer:** volver a poner `EXPO_PUBLIC_DEMO: "1"` en el paso de las vistas previas.
+<<<<<<< HEAD
 
 ## 17/12/2026 - Bloque 2: tarjetas de Hoy claras y con detalle
 **Hecho:** spec `docs/specs/tarjetas-con-detalle.md`. `armarVistaDia` trae `viajes_ruta` (camión × origen × destino), `gasoil_por_equipo` y `agua_por_equipo`; `consultas-supabase` lee el equipo de cada consumo. `Tarjeta` acepta `detalle` y se abre con zoom (`DetalleTarjeta`, `detalle-contenido.tsx`); respeta «reducir movimiento». Textos puros en `app/src/lib/tarjetas.ts` (con tests). Recorrido enlazado (pedido del dueño): en el detalle, equipo/planta/destino/hora/material son enlaces que abren un nivel más con zoom (botón ⌂ Inicio y camino de migas; equipo: viajes, consumos, cargas de Flota, paradas y horas; producto: patio ← producción ← camiones ← inicio; consultas nuevas `registrosDelDia` y `produccionDelDia`; `useIr` en `detalle-tarjeta.tsx`, vistas en `detalle-contenido.tsx`).
@@ -599,3 +653,11 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** tras ver 4 alternativas (artefacto «Zoom hiperbólico») el dueño eligió la A, más limpia y «hacia adentro». Spec §4 de `tarjetas-con-detalle.md`. `app/src/lib/mapa.ts` (`satelites`, puro y con tests) arma una sola corona de hasta 8 íconos por nivel; `orbita.tsx` la dibuja; `Nodo` en `detalle-contenido.tsx` = órbita + el texto de antes. Recorrido: Producción → plantas, zarandas, trituradora → ⛽ combustible / ⚠️ paradas / 🔧 mantenimiento / 🚛 viajes → equipo → destino → hora… Sin dato no hay ícono.
 **Vistas previas con datos reales:** PR 54 y 55 (workflow + test guardia). El PR 54 se mergeó con la CI pendiente y rompió un test; lo arregló el PR 55. Las vistas piden usuario y clave: para capturas sin clave armar local con `EXPO_PUBLIC_DEMO=1 npx expo export --platform web`.
 **Falta:** visto bueno del dueño con datos reales; check list de equipos (no existe en la base); el bot debería guardar el equipo al cargar gasoil.
+=======
+>>>>>>> origin/main
+>>>>>>> origin/main
+>>>>>>> origin/main
+
+## 17/12/2026 (noche) - Merge de 51, 52 y 53 y carga de conjuntos reales
+**Hecho (sesión del bloque 2, a pedido del dueño):** PR 51, 52 y 53 mergeados por **squash** (el 51 trae un commit de merge y `--rebase` no podía; desvío avisado al dueño); PR 24 cerrado («incluido en #51»); ramas y worktrees viejos limpiados (respaldo en `archivo/respaldo/...`). Con el OK del dueño se cargaron los **conjuntos reales** con `privado/cargar-conjuntos.ts --cargar` (6 conjuntos TR+BA vigentes desde 15/12, TR-23 fuera de servicio, BA-21 de baja; anotado en `cambios_admin`).
+**Datos reales de producción:** ya estaban en la base hasta el 16/12 (44 jornadas, 178 de producción, 470 tramos, 77 equipos); no hay chat nuevo posterior. `registros_equipo` está en 0: la Flota real (combustible, service, lecturas) todavía no tiene fuente.

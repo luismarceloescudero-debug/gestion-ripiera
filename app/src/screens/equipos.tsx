@@ -1,62 +1,62 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chip, Etiqueta } from '@/components/chip';
+import { Chip } from '@/components/chip';
+import { TarjetaConjunto } from '@/components/conjuntos';
+import { TarjetaEquipo, useChecklist } from '@/components/lista-equipos';
 import { Pantalla } from '@/components/pantalla';
-import { Tarjeta } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
 import { useTheme } from '@/hooks/use-theme';
-import type { EstadoEquipo } from '@/lib/consultas';
+import { hoy } from '@/lib/consultas';
 import { consultas } from '@/lib/supabase';
+import { armarLista, familiasDe, type Filtros, SIN_FILTROS } from '../../../core/grupos';
 
-const FILTROS = [
-  { id: 'todos', texto: 'Todos' },
-  { id: 'problemas', texto: 'Con problemas' },
-  { id: 'San Juan', texto: 'San Juan' },
-  { id: 'Mendoza', texto: 'Mendoza' },
+const LUGARES: { id: Filtros['ubicacion']; texto: string }[] = [{ id: 'todas', texto: 'Todos' }, { id: 'Mendoza', texto: 'Mendoza' }, { id: 'San Juan', texto: 'San Juan' }];
+const ESTADOS: { id: Filtros['estado']; texto: string }[] = [
+  { id: 'todos', texto: 'Todos' }, { id: 'operativo', texto: 'Operativos' }, { id: 'en_reparacion', texto: 'En taller' },
+  { id: 'fuera_de_servicio', texto: 'Fuera de servicio' }, { id: 'baja', texto: 'De baja' },
 ];
-const ESTADO: Record<EstadoEquipo, { texto: string; tono: 'ok' | 'alerta' | 'aviso' }> = {
-  operativo: { texto: 'Operativo', tono: 'ok' },
-  en_reparacion: { texto: 'En reparación', tono: 'aviso' },
-  fuera_de_servicio: { texto: 'Fuera de servicio', tono: 'alerta' },
-};
 
+/** Una sola lista de equipos, agrupada. Tres filtros que se combinan: lugar, tipo (conjuntos o familia) y estado. */
 export function Equipos() {
   const t = useTheme();
-  const [filtro, setFiltro] = useState('todos');
-  const lista = useCarga(
-    () => consultas.equipos({ soloConProblemas: filtro === 'problemas', ubicacion: filtro === 'San Juan' || filtro === 'Mendoza' ? filtro : undefined }),
-    [filtro],
+  const [f, setF] = useState<Filtros>(SIN_FILTROS);
+  const dia = hoy();
+  const checklist = useChecklist(dia);
+  const datos = useCarga(async () => ({ equipos: await consultas.equipos(), vista: await consultas.conjuntos(), combustible: await consultas.combustible(), flota: await consultas.flota() }), []);
+  const secciones = datos.datos ? armarLista(datos.datos.equipos, datos.datos.vista, f) : [];
+  const tipos: [string, string][] = [['todas', 'Todos'], ['conjuntos', 'Conjuntos'], ...(datos.datos ? familiasDe(datos.datos.equipos) : [])];
+  const fila = (rotulo: string, chips: [string, string][], actual: string, poner: (id: string) => void) => (
+    <View style={styles.bloque}>
+      <Text style={[styles.rotulo, { color: t.textSecondary }]}>{rotulo}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila}>{chips.map(([id, texto]) => <Chip key={id} texto={texto} activo={id === actual} onPress={() => poner(id)} />)}</ScrollView>
+    </View>
   );
 
   return (
     <Pantalla titulo="Equipos">
-      <View style={styles.fila}>
-        {FILTROS.map((f) => (
-          <Chip key={f.id} texto={f.texto} activo={f.id === filtro} onPress={() => setFiltro(f.id)} />
-        ))}
-      </View>
-      {lista.error ? <Text style={[styles.cuerpo, { color: t.alerta }]}>No pude cargar: {lista.error}</Text> : null}
-      {lista.datos?.length === 0 ? <Text style={[styles.cuerpo, { color: t.text }]}>No hay equipos con este filtro.</Text> : null}
-      {lista.datos?.map((e) => (
-        <Tarjeta key={e.id} tono={e.estado === 'operativo' ? 'normal' : e.estado === 'en_reparacion' ? 'aviso' : 'alerta'}>
-          <Text style={[styles.interno, { color: t.text }]}>{e.interno}</Text>
-          <Text style={[styles.cuerpo, { color: t.textSecondary }]}>
-            {[e.tipo, e.marca, e.modelo, e.dominio].filter(Boolean).join(' · ')}
-          </Text>
-          <View style={styles.fila}>
-            <Etiqueta texto={ESTADO[e.estado].texto} tono={ESTADO[e.estado].tono} />
-            {e.ubicacion ? <Etiqueta texto={e.ubicacion} tono="neutro" /> : null}
-          </View>
-        </Tarjeta>
+      {fila('Lugar', LUGARES.map((x) => [x.id, x.texto]), f.ubicacion, (id) => setF({ ...f, ubicacion: id as Filtros['ubicacion'] }))}
+      {fila('Tipo', tipos, f.familia, (id) => setF({ ...f, familia: id }))}
+      {fila('Estado', ESTADOS.map((x) => [x.id, x.texto]), f.estado, (id) => setF({ ...f, estado: id as Filtros['estado'] }))}
+      {datos.error ? <Text style={[styles.cuerpo, { color: t.alerta }]}>No pude cargar: {datos.error}</Text> : null}
+      {datos.datos && secciones.length === 0 ? <Text style={[styles.cuerpo, { color: t.text }]}>No hay equipos con este filtro.</Text> : null}
+      {secciones.map((s) => (
+        <View key={s.grupo} style={styles.grupo}>
+          <Text style={[styles.titulo, { color: t.textSecondary }]}>{s.titulo}</Text>
+          {s.conjuntos.map((c) => <TarjetaConjunto key={c.tractor.id} c={c} />)}
+          {s.equipos.map((e) => <TarjetaEquipo key={e.id} e={e} combustible={datos.datos?.combustible[e.id]} lectura={datos.datos?.flota.find((f) => f.id === e.id)} dia={dia} checklist={checklist} />)}
+        </View>
       ))}
     </Pantalla>
   );
 }
 
 const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  interno: { fontFamily: Fuentes.display, fontSize: 26, textTransform: 'uppercase' },
+  bloque: { gap: 6 },
+  rotulo: { fontFamily: Fuentes.textoFuerte, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.6 },
+  fila: { flexDirection: 'row', gap: 10 },
+  grupo: { gap: 12 },
+  titulo: { fontFamily: Fuentes.display, fontSize: 22, textTransform: 'uppercase', letterSpacing: 0.6 },
   cuerpo: { fontFamily: Fuentes.textoFuerte, fontSize: 18, lineHeight: 26 },
 });

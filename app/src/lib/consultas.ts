@@ -5,6 +5,9 @@ import type { DetalleDia } from "./ripiera";
 import type { DatosRendimiento } from "./rendimiento";
 import type { ProduccionMaterial, RegistroDia } from "./tarjetas";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
+import type { EstadoEquipo, VistaConjuntos } from "../../../core/conjuntos";
+import type { Combustible } from "../../../core/grupos";
+export type { EstadoEquipo, VistaConjuntos };
 
 export type Planta = { id: string; nombre: string };
 export type ResumenDia = {
@@ -14,10 +17,11 @@ export type ResumenDia = {
   stock: { material: string; m3: number | null; tn: number | null }[];
   roturas_abiertas: { equipo: string; estado: string; desde: string }[];
 };
-export type EstadoEquipo = "operativo" | "en_reparacion" | "fuera_de_servicio";
 export type EquipoFila = {
   id: string; interno: string; tipo: string; marca: string | null; modelo: string | null;
   dominio: string | null; ubicacion: string | null; estado: EstadoEquipo;
+  /** Desde cuando esta en taller, fuera de servicio o de baja (YYYY-MM-DD), y la nota de la novedad. */
+  estadoDesde?: string | null; nota?: string | null; ejes?: number | null; capacidad?: string | null;
 };
 export type PesadaDb = { numero: number; producto: string; patente: string; chofer: string; neto_kg: number; apertura: string };
 export type GuiaDb = { patente: string; ejes: 5 | 6; fecha: string };
@@ -52,7 +56,11 @@ export interface Consultas {
   detalleDia(plantaIds: string[], fecha: string): Promise<DetalleDia>;
   /** Viajes de volcadores (movimientos en viajes) por dia y destino. */
   viajesPorDia(desde: string, hasta: string): Promise<{ fecha: string; destino: string; cantidad: number | string | null }[]>;
-  equipos(filtro?: { ubicacion?: string; soloConProblemas?: boolean }): Promise<EquipoFila[]>;
+  equipos(filtro?: { ubicacion?: string; soloConProblemas?: boolean; soloOperativos?: boolean }): Promise<EquipoFila[]>;
+  /** Conjuntos tractor + acoplado vigentes y los equipos disponibles para armar otro. */
+  conjuntos(): Promise<VistaConjuntos>;
+  /** Ultima carga de combustible y litros de 30 dias por equipo (id del equipo). */
+  combustible(): Promise<Record<string, Combustible>>;
   pesadas(dia: string): Promise<PesadaFila[]>;
   aRevisar(): Promise<RevisarFila[]>;
   flota(): Promise<FlotaFila[]>;
@@ -120,6 +128,18 @@ export function armarFlota(equipos: { id: string; interno: string; tipo: string 
     })
     .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.interno.localeCompare(b.interno));
 }
+
+/** Aplica los filtros de la pantalla Equipos sobre la lista completa. */
+export function filtrarEquipos(lista: EquipoFila[], filtro?: { ubicacion?: string; soloConProblemas?: boolean; soloOperativos?: boolean }): EquipoFila[] {
+  return lista.filter((e) => (!filtro?.ubicacion || e.ubicacion === filtro.ubicacion)
+    && (!filtro?.soloConProblemas || e.estado !== "operativo") && (!filtro?.soloOperativos || e.estado === "operativo"));
+}
+
+/** Pasa un equipo de la pantalla a la forma que usa armarConjuntos. */
+export const aConjunto = (e: EquipoFila) => ({
+  id: e.id, interno: e.interno, dominio: e.dominio, ejes: e.ejes ?? null, capacidad: e.capacidad ?? null,
+  estado: e.estado, estadoDesde: e.estadoDesde ?? null, nota: e.nota ?? null,
+});
 
 /** Trae todas las filas de una consulta por paginas (Supabase devuelve como maximo 1000 por pedido). Corta cuando una pagina viene incompleta o al llegar al maximo. */
 export async function traerTodo<T>(pedir: (desde: number, hasta: number) => Promise<T[]>, tam = 1000, maxPaginas = 20): Promise<T[]> {

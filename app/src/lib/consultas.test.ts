@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, traerTodo, type GuiaDb, type PesadaDb, type RegistroDb } from "./consultas";
+import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, filtrarEquipos, traerTodo, type EquipoFila, type GuiaDb, type PesadaDb, type RegistroDb } from "./consultas";
 
 const pesada = (numero: number, patente: string, netoKg: number, apertura = "2026-11-17T10:00:00-03:00"): PesadaDb => ({
   numero, producto: "RIPIO 06/20", patente, chofer: "X", neto_kg: netoKg, apertura,
@@ -116,5 +116,18 @@ describe("armarChat", () => {
     ], ["TR-18"]);
     expect(c).toMatchObject({ mensajes: 2, autores: 2, internos: [{ interno: "TR-18", menciones: 1 }] });
     expect(JSON.stringify(c)).not.toMatch(/uuid-1|lluvia/);
+  });
+});
+
+describe("filtrarEquipos", () => {
+  // Datos inventados.
+  const e = (interno: string, estado: EquipoFila["estado"], ubicacion = "Mendoza"): EquipoFila =>
+    ({ id: interno, interno, tipo: "X", marca: null, modelo: null, dominio: null, ubicacion, estado });
+  const lista = [e("A-1", "operativo"), e("A-2", "en_reparacion"), e("A-3", "baja", "San Juan"), e("A-4", "operativo", "San Juan")];
+  it("solo operativos deja los que andan; con problemas, el resto; ubicacion filtra por lugar", () => {
+    expect(filtrarEquipos(lista, { soloOperativos: true }).map((x) => x.interno)).toEqual(["A-1", "A-4"]);
+    expect(filtrarEquipos(lista, { soloConProblemas: true }).map((x) => x.interno)).toEqual(["A-2", "A-3"]);
+    expect(filtrarEquipos(lista, { ubicacion: "San Juan", soloOperativos: true }).map((x) => x.interno)).toEqual(["A-4"]);
+    expect(filtrarEquipos(lista)).toHaveLength(4);
   });
 });
