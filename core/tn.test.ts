@@ -20,9 +20,10 @@ describe("factoresPorViaje", () => {
 });
 
 describe("topes de guia de mineria", () => {
-  it("6 ejes = 45 tn y 5 ejes = 42 tn", () => {
+  it("6 ejes = 45 tn, 5 ejes = 42 tn y 2 ejes (volcador suelto VL-11) = 15 tn", () => {
     expect(topeGuiaTn(6)).toBe(45);
     expect(topeGuiaTn(5)).toBe(42);
+    expect(topeGuiaTn(2)).toBe(15);
   });
   it("otra cantidad de ejes lanza error", () => {
     expect(() => topeGuiaTn(4 as never)).toThrow();
@@ -32,5 +33,7 @@ describe("topes de guia de mineria", () => {
     expect(estadoCarga(42000, 5)).toBe("ok");
     expect(estadoCarga(42001, 5)).toBe("excedido");
     expect(estadoCarga(45000, 6)).toBe("ok");
+    expect(estadoCarga(15001, 2)).toBe("excedido");
+    expect(estadoCarga(14000, 2)).toBe("ok");
   });
 });

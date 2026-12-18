@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero } from "./minero";
+import { ejesDelConjunto, ErrorMinero, guiaAFila, masRecientes, revisarForma, traerGuiasMinero, conEjesDelVehiculo, type FilaGuia } from "./minero";
 
 const guia = (o: Record<string, unknown> = {}) => ({
   _id: "g1", numeroGuia: "1234", dominio: "ab 123 cd", cantidadEjes: 5, camion: { patentePrincipal: "AB123CD", patenteAcoplado: "xy 987 zw" },
@@ -120,5 +120,34 @@ describe("traerGuiasMinero", () => {
   it("si el login ya no trae el id del concesionario, lo dice (la API cambio)", async () => {
     const f = (async () => respuesta({ token: jwt({ otra: 1 }) })) as unknown as typeof fetch;
     await expect(traerGuiasMinero("a", "b", 10, { fetch: f, esperar: sinEspera })).rejects.toThrow(/API puede haber cambiado/);
+  });
+});
+
+describe("ejes y tope salen del vehiculo, no de la guia (dueño, 18/12)", () => {
+  it("tractor de 2 ejes + batea (cualquiera) = 5; de 3 ejes = 6; volcador suelto = sus ejes; sin dato = null", () => {
+    expect(ejesDelConjunto({ interno: "TR-14", ejes: 2 })).toBe(5);
+    expect(ejesDelConjunto({ interno: "TR-21", ejes: 3 })).toBe(6);
+    expect(ejesDelConjunto({ interno: "VL-11", ejes: 2 })).toBe(2);
+    expect(ejesDelConjunto({ interno: "TR-26", ejes: null })).toBeNull();
+    expect(ejesDelConjunto({ interno: "MX-102", ejes: 3 })).toBeNull();
+  });
+  const vehiculos = new Map([["AB123CD", { interno: "TR-14", ejes: 2 }], ["OJV377", { interno: "VL-11", ejes: 2 }], ["AA111AA", { interno: "TR-26", ejes: null }]]);
+  const fila = (o: Partial<FilaGuia> = {}) => ({ ...(guiaAFila(guia()) as FilaGuia), ...o });
+  it("si coinciden, queda igual y sin duda nueva", () => {
+    expect(conEjesDelVehiculo(fila(), vehiculos)).toMatchObject({ ejes: 5, duda: null });
+  });
+  it("guia con «2» en un tractor 2+3: se guarda con 5 ejes y con duda", () => {
+    expect(conEjesDelVehiculo(fila({ ejes: 2 }), vehiculos)).toMatchObject({ ejes: 5, duda: "ejes de la guia (2) no coinciden con el conjunto (5)" });
+  });
+  it("suma la duda a la que ya tenia", () => {
+    expect(conEjesDelVehiculo(fila({ ejes: 6, duda: "neto menor a 10 tn" }), vehiculos))
+      .toMatchObject({ ejes: 5, duda: "neto menor a 10 tn; ejes de la guia (6) no coinciden con el conjunto (5)" });
+  });
+  it("el volcador VL-11 queda con 2 ejes", () => {
+    expect(conEjesDelVehiculo(fila({ patente: "OJV377", ejes: 2 }), vehiculos)).toMatchObject({ ejes: 2, duda: null });
+  });
+  it("patente que no es de la flota, o tractor sin ejes cargados: desconocido (se saltea)", () => {
+    expect(conEjesDelVehiculo(fila({ patente: "ZZZ999" }), vehiculos)).toEqual({ desconocido: "ZZZ999" });
+    expect(conEjesDelVehiculo(fila({ patente: "AA111AA" }), vehiculos)).toEqual({ desconocido: "AA111AA" });
   });
 });

@@ -13,10 +13,11 @@ describe("esquema de la ripiera", () => {
     expect(r.rows[0].n).toBe(1);
   });
 
-  it("los topes de guia son 6 ejes = 45 tn y 5 ejes = 42 tn", async () => {
+  // 2 ejes = 15 tn (0024): solo el volcador suelto VL-11; los ejes de la guia salen del vehiculo, no de lo que dice la guia.
+  it("los topes de guia son 6 ejes = 45 tn, 5 ejes = 42 tn y 2 ejes = 15 tn", async () => {
     const db = await nuevaDb();
     const r = await db.query<{ ejes: number; tope: number }>("select ejes, tope_tn::int as tope from configuraciones_eje order by ejes");
-    expect(r.rows).toEqual([{ ejes: 5, tope: 42 }, { ejes: 6, tope: 45 }]);
+    expect(r.rows).toEqual([{ ejes: 2, tope: 15 }, { ejes: 5, tope: 42 }, { ejes: 6, tope: 45 }]);
   });
 
   it("hay 9 materiales iniciales (con tierra de embanque y crudo) y 3 plantas (las dos Dibacco y el lavado; Tecmaq ya no)", async () => {
