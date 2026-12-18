@@ -62,7 +62,8 @@ describe("comentarioVista", () => {
     expect(texto.startsWith(MARCA)).toBe(true);
     expect(texto).toContain(`${BASE}/pr-32/`);
     expect(texto).toContain("0123456");
-    expect(texto).toContain("datos de ejemplo");
+    expect(texto).toContain("datos reales");
+    expect(texto).not.toContain("datos de ejemplo");
   });
   it("falló: lo dice y apunta a la corrida", () => {
     const texto = comentarioVista({ estado: "fallo", numero: 32, sha, base: BASE, corrida: "https://x/run/1" });
