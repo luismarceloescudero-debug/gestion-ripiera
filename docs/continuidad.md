@@ -700,3 +700,8 @@ Informe en `docs/planes/2026-12-18-whatsapp-sin-api.md` (solo lectura, nada inst
 
 ## 18/12/2026 - Check list T2: logica pura en core/checklist-equipo.ts
 Tipos, tipoDeEquipo, plantillaPara, nuevoHecho, validar, consecuencias, esTarde, cola sin senal (encolar, quitarEnviado, leerCola) y leerTexto (plan B). Sin base ni red; 29 tests. No toca core/checklist.ts (recorrido del bot /jornada). Lo usan T3 (funcion), T4 (pagina) y T5 (app).
+
+## 18/12/2026 - Check list de equipos: orquestacion (sesion 15)
+**Hecho:** plan aprobado con las decisiones del dueño (`docs/planes/2026-12-18-checklist-equipos.md`, PR 66). T0 informe WhatsApp (PR 68), T2 logica (PR 69), T1 migracion 0022 (PR 70). Al juntar T1 y T2 se encontro que la base guarda los puntos por codigo (TR, BA, CF...) y la logica buscaba por familia (camion, maquina): un TR salia sin puntos. Arreglo: `plantillaDeEquipo(interno, puntos)` con test en rojo primero (PR 71). **Usar `plantillaDeEquipo`, no `plantillaPara(tipoDeEquipo(...))`.**
+**En curso:** T3 funcion `checklist` (sesion 19), T4 pagina del chofer en `checklist/` (sesion 20, espera visto bueno), T5 la app lee el check list (sesion 21, espera visto bueno).
+**Falta:** T6 bot (enlace personal y recordatorio) y T7 edicion total desde la app (puntos, productos, equipos); aplicar 0022 (y 0023 si T3 la crea) y desplegar la funcion solo con el OK textual del dueño; confirmar con el dueño cual repo de WhatsApp vio (candidato: OpenWA). Worktrees de las sesiones 16, 17 y 18 a la Papelera al archivarlas (Windows los tiene tomados).
