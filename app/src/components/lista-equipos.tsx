@@ -7,11 +7,13 @@ import { EstadoEquipoVista } from '@/components/conjuntos';
 import { Tarjeta } from '@/components/tarjeta';
 import { Fuentes } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { FlotaFila } from '@/lib/consultas';
 import {
   alternarItem, etiquetaEquipo, ITEMS_CHECKLIST, itemsTildados, leerChecklist, type Checklist, type Combustible, type EquipoLista,
 } from '../../../core/grupos';
 
 const CLAVE = 'ripiera.checklist.v1';
+const numero = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n);
 const dm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
 
 /** Checklist del dia por equipo: se guarda en el aparato (como el esquema), sin base de datos. */
@@ -23,10 +25,10 @@ export function useChecklist(dia: string) {
   return { lista, alternar: (id: string, item: string) => setLista((l) => alternarItem(l, id, dia, item)) };
 }
 
-type Props = { e: EquipoLista; combustible?: Combustible; dia: string; checklist: ReturnType<typeof useChecklist> };
+type Props = { e: EquipoLista; combustible?: Combustible; lectura?: FlotaFila; dia: string; checklist: ReturnType<typeof useChecklist> };
 
 /** Un equipo suelto: interno + dominio, estado, ultima carga de combustible y checklist del dia. */
-export function TarjetaEquipo({ e, combustible, dia, checklist }: Props) {
+export function TarjetaEquipo({ e, combustible, lectura, dia, checklist }: Props) {
   const t = useTheme();
   const [abierto, setAbierto] = useState(false);
   const tildados = itemsTildados(checklist.lista, e.id, dia);
@@ -42,6 +44,13 @@ export function TarjetaEquipo({ e, combustible, dia, checklist }: Props) {
       </View>
       <Text style={[styles.cuerpo, { color: t.text }]}>
         {combustible ? `Combustible: ${combustible.ultima.litros} L el ${dm(combustible.ultima.fecha)} · ${combustible.litros30} L en 30 días` : 'Combustible: sin cargas en 30 días'}
+      </Text>
+      <Text style={[styles.cuerpo, { color: t.textSecondary }]}>
+        {[
+          lectura?.ultimoKm != null ? `${numero(lectura.ultimoKm)} km` : null,
+          lectura?.ultimasHoras != null ? `${numero(lectura.ultimasHoras)} h` : null,
+          lectura?.ultimoService ? `Service: ${lectura.ultimoService.servicio} (${dm(lectura.ultimoService.fecha)})` : null,
+        ].filter(Boolean).join(' · ') || 'Sin lecturas ni service cargados'}
       </Text>
       <Chip texto={`Checklist ${tildados.length}/${ITEMS_CHECKLIST.length}`} activo={abierto} onPress={() => setAbierto(!abierto)} />
       {abierto ? (

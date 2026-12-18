@@ -23,7 +23,7 @@ export function Equipos() {
   const [filtro, setFiltro] = useState<FiltroLista>('todos');
   const dia = hoy();
   const checklist = useChecklist(dia);
-  const datos = useCarga(async () => ({ equipos: await consultas.equipos(), vista: await consultas.conjuntos(), combustible: await consultas.combustible() }), []);
+  const datos = useCarga(async () => ({ equipos: await consultas.equipos(), vista: await consultas.conjuntos(), combustible: await consultas.combustible(), flota: await consultas.flota() }), []);
   const secciones = datos.datos ? armarLista(datos.datos.equipos, datos.datos.vista, filtro) : [];
 
   return (
@@ -37,7 +37,7 @@ export function Equipos() {
         <View key={s.grupo} style={styles.grupo}>
           <Text style={[styles.titulo, { color: t.textSecondary }]}>{s.titulo}</Text>
           {s.conjuntos.map((c) => <TarjetaConjunto key={c.tractor.id} c={c} />)}
-          {s.equipos.map((e) => <TarjetaEquipo key={e.id} e={e} combustible={datos.datos?.combustible[e.id]} dia={dia} checklist={checklist} />)}
+          {s.equipos.map((e) => <TarjetaEquipo key={e.id} e={e} combustible={datos.datos?.combustible[e.id]} lectura={datos.datos?.flota.find((f) => f.id === e.id)} dia={dia} checklist={checklist} />)}
         </View>
       ))}
     </Pantalla>
