@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { createElement } from 'react';
+// @ts-ignore: sin tipos de react-dom en la app (solo se usa en esta prueba)
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+// @ts-ignore: react-native-web no trae tipos
 vi.mock('react-native', async () => await import('react-native-web'));
 vi.mock('react-native-reanimated', async () => {
+  // @ts-ignore: react-native-web no trae tipos
   const { View } = await import('react-native-web');
   const anim = { delay: () => anim, duration: () => anim, reduceMotion: () => anim };
   return { default: { View }, FadeIn: anim, FadeInDown: anim, ReduceMotion: { System: 'system' } };
@@ -35,7 +38,7 @@ function botonesAnidados(html: string): number {
 
 describe('Tarjeta con detalle y ayuda', () => {
   it('el botón «?» no queda adentro del botón de la tarjeta', () => {
-    const html = renderToStaticMarkup(createElement(Tarjeta, { titulo: 'Equipos', ayuda: 'texto', detalle: createElement('div') }, createElement('div', null, 'hola')));
+    const html = renderToStaticMarkup(createElement(Tarjeta, { titulo: 'Equipos', ayuda: 'texto', detalle: createElement('div'), children: createElement('div', null, 'hola') }));
     expect(html).toContain('Explicámelo');
     expect(html).toContain('Ver el detalle de Equipos');
     expect(botonesAnidados(html)).toBe(0);
