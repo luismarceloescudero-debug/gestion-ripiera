@@ -45,6 +45,7 @@ export function Tarjeta({
   const c = coloresDe(tono, t, chapas);
   const [abierta, setAbierta] = useState(false);
   const [verDetalle, setVerDetalle] = useState(false);
+  const [altoCabecera, setAltoCabecera] = useState(48);
   const conDetalle = Boolean(detalle && titulo);
   return (
     <TonoCtx.Provider value={c}>
@@ -58,22 +59,13 @@ export function Tarjeta({
           onPress={() => setVerDetalle(true)}
           style={styles.interior}>
         {titulo ? (
-          <View style={styles.cabecera}>
+          <View style={styles.cabecera} onLayout={(e) => setAltoCabecera(e.nativeEvent.layout.height)}>
             {dibujo ? <Dibujo nombre={dibujo} tamano={48} trazo={c.dibujo} acento={c.claro ? chapas.tinta : c.acento} /> : null}
             <View style={styles.titulos}>
               <Text accessibilityRole="header" style={[styles.titulo, { color: c.titulo }]}>{titulo}</Text>
               {explica ? <Text style={[styles.explica, { color: c.suave }]}>{explica}</Text> : null}
             </View>
-            {ayuda ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={abierta ? 'Cerrar la explicación' : 'Explicámelo'}
-                accessibilityState={{ expanded: abierta }}
-                onPress={() => setAbierta((a) => !a)}
-                style={({ pressed }) => [styles.ayuda, { backgroundColor: c.texto, transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
-                <Text style={[styles.ayudaTexto, { color: c.fondo }]}>{abierta ? '×' : '?'}</Text>
-              </Pressable>
-            ) : null}
+            {ayuda ? <View style={styles.hueco} /> : null}
           </View>
         ) : null}
         {ayuda && abierta ? (
@@ -84,6 +76,16 @@ export function Tarjeta({
         {children}
         {conDetalle ? <Text style={[styles.verMas, { color: c.suave }]}>Tocá para ver el detalle ›</Text> : null}
         </Pressable>
+        {titulo && ayuda ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={abierta ? 'Cerrar la explicación' : 'Explicámelo'}
+            accessibilityState={{ expanded: abierta }}
+            onPress={() => setAbierta((a) => !a)}
+            style={({ pressed }) => [styles.ayuda, { top: 18 + Math.max(0, (altoCabecera - 40) / 2), backgroundColor: c.texto, transform: [{ scale: pressed ? 0.9 : 1 }] }]}>
+            <Text style={[styles.ayudaTexto, { color: c.fondo }]}>{abierta ? '×' : '?'}</Text>
+          </Pressable>
+        ) : null}
       </Animated.View>
       {conDetalle ? (
         <DetalleTarjeta visible={verDetalle} titulo={titulo!} colores={c} onCerrar={() => setVerDetalle(false)}>{verDetalle ? detalle : null}</DetalleTarjeta>
@@ -100,7 +102,8 @@ const styles = StyleSheet.create({
   titulos: { flex: 1, gap: 2 },
   titulo: { fontFamily: Fuentes.display, fontSize: 28, lineHeight: 30, letterSpacing: 0.4, textTransform: 'uppercase' },
   explica: { fontFamily: Fuentes.texto, fontSize: 16, lineHeight: 22 },
-  ayuda: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  hueco: { width: 40, height: 40 },
+  ayuda: { position: 'absolute', right: 18, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   ayudaTexto: { fontFamily: Fuentes.display, fontSize: 26, lineHeight: 28 },
   globo: { borderRadius: 16, borderCurve: 'continuous', padding: 14 },
   globoTexto: { fontFamily: Fuentes.textoFuerte, fontSize: 16, lineHeight: 23 },
