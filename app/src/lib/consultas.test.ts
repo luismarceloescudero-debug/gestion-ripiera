@@ -4,7 +4,7 @@ import { armarChat, armarFlota, armarPesadas, armarRequerimientoDia, filtrarEqui
 const pesada = (numero: number, patente: string, netoKg: number, apertura = "2026-11-17T10:00:00-03:00"): PesadaDb => ({
   numero, producto: "RIPIO 06/20", patente, chofer: "X", neto_kg: netoKg, apertura,
 });
-const guia = (patente: string, ejes: 5 | 6, fecha: string): GuiaDb => ({ patente, ejes, fecha });
+const guia = (patente: string, ejes: 2 | 5 | 6, fecha: string): GuiaDb => ({ patente, ejes, fecha });
 
 describe("armarPesadas", () => {
   it("30.780 kg con guia de 5 ejes queda por debajo del tope de 42 tn", () => {
@@ -20,6 +20,11 @@ describe("armarPesadas", () => {
   it("45.000 kg con 6 ejes esta justo en el tope", () => {
     const [p] = armarPesadas([pesada(1, "TST002", 45000)], [guia("TST002", 6, "2026-11-17")]);
     expect(p).toMatchObject({ tope: 45, estado: "ok" });
+  });
+
+  it("guia de 2 ejes (volcador VL-11) usa el tope de 15 tn y no rompe la pantalla", () => {
+    const [p] = armarPesadas([pesada(1, "OJV377", 16000)], [guia("OJV377", 2, "2026-11-17")]);
+    expect(p).toMatchObject({ ejes: 2, tope: 15, estado: "excedido" });
   });
 
   it("sin guia para la patente no se puede evaluar", () => {
