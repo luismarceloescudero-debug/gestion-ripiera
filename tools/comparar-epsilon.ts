@@ -35,7 +35,7 @@ try {
     const numeros = new Set(enTabla.map((r) => Number(r.numero)));
     const ya = aridos.filter((p) => numeros.has(p.ticket)).length;
     console.log(`Tabla pesadas: ${enTabla.length} desde ${desde}; de los aridos de Epsilon, ${ya} ya estan (por numero de ticket) y ${aridos.length - ya} faltarian.`);
-    const guias = (await tx.unsafe(`select patente, fecha::text as fecha, tn::float8 as tn from guias where fecha >= '${desde}' and fecha <= '${hasta}'`)) as unknown as Guia[];
+    const guias = (await tx.unsafe(`select patente, fecha::text as fecha, tn::float8 as tn from guias where duda is null and fecha >= '${desde}' and fecha <= '${hasta}'`)) as unknown as Guia[];
     console.log(`Guias de mineria cargadas en el periodo: ${guias.length}${guias.length === 0 ? " (la tabla esta vacia: no hay con que cruzar; cargar las guias primero)" : ""}`);
     const cruce = cruzarConGuias(aridos, guias);
     const conGuia = cruce.filter((c) => c.tnGuia !== null);

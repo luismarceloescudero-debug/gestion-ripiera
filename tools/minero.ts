@@ -9,17 +9,28 @@ export type GuiaMinero = {
   _id: string; numeroGuia?: string | number | null; dominio?: string | null; cantidadEjes?: number | null;
   camion?: { patentePrincipal?: string; patenteAcoplado?: string } | null;
   pesoNeto?: number | string | null; peso?: number | string | null; tara?: number | string | null;
-  diaMovimiento?: string | null; horaMovimiento?: string | null;
+  diaMovimiento?: string | null; horaMovimiento?: string | null; limiteCarga?: boolean | null;
   mineral?: string | null; origen?: string | null; destino?: string | null; depto?: string | null; provinciaDestino?: string | null; localidadDestino?: string | null;
 };
 
 export type FilaGuia = {
   guia_id: string; numero: string | null; patente: string; batea: string | null; ejes: number; tn: number; bruto_tn: number | null; tara_tn: number | null;
-  fecha: string; hora: string | null; mineral: string | null; origen: string | null; destino: string | null; depto: string | null; provincia_destino: string | null;
+  fecha: string; hora: string | null; duda: string | null; mineral: string | null; origen: string | null; destino: string | null; depto: string | null; provincia_destino: string | null;
 };
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const txt = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : v == null || typeof v === "object" ? null : String(v).trim() || null);
+
+const PATENTE_OK = /^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/;
+
+/** Motivos por los que una guia cargada merece desconfianza (pruebas o errores de carga). null = guia buena. Se guardan, pero los cruces las ignoran. */
+export function motivoDeDuda(f: { patente: string; tn: number }, g: GuiaMinero): string | null {
+  const m: string[] = [];
+  if (f.tn < 10) m.push("neto menor a 10 tn");
+  if (g.limiteCarga === true) m.push("supera el tope de carga");
+  if (!PATENTE_OK.test(f.patente)) m.push("patente con formato invalido");
+  return m.length ? m.join("; ") : null;
+}
 
 /** Una guia valida es una fila para la base; si falta algo esencial, devuelve el motivo (no se inventa nada). */
 export function guiaAFila(g: GuiaMinero): FilaGuia | { motivo: string } {
@@ -36,7 +47,9 @@ export function guiaAFila(g: GuiaMinero): FilaGuia | { motivo: string } {
   if (!g.diaMovimiento || Number.isNaN(new Date(g.diaMovimiento).getTime())) return { motivo: "fecha ilegible" };
   const anio = new Date(g.diaMovimiento).getUTCFullYear();
   if (anio < 2020 || anio > new Date().getUTCFullYear() + 1) return { motivo: "fecha fuera de rango (error de carga en Mineria)" };
+  const base = { patente, tn };
   return {
+    duda: motivoDeDuda(base, g),
     guia_id: g._id, numero: txt(g.numeroGuia), patente, batea: txt(g.camion?.patenteAcoplado)?.replace(/\s/g, "").toUpperCase() ?? null,
     ejes, tn, bruto_tn: viejo ? null : num(g.peso), tara_tn: viejo ? null : num(g.tara), fecha: diaLocal(g.diaMovimiento), hora: txt(g.horaMovimiento),
     mineral: txt(g.mineral), origen: txt(g.origen), destino: txt(g.destino), depto: txt(g.depto), provincia_destino: txt(g.provinciaDestino),

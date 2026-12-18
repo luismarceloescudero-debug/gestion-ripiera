@@ -45,6 +45,8 @@ try {
   const fechas = filas.map((f) => f.fecha).sort();
   console.log(`Validas: ${filas.length} (del ${fechas[0]} al ${fechas.at(-1)}), ${filas.reduce((s, f) => s + f.tn, 0).toFixed(1)} tn en total.`);
   for (const [m, c] of rechazadas) console.log(`  rechazadas (${m}): ${c}`);
+  const dudosas = filas.filter((f) => f.duda);
+  console.log(`  con duda (se guardan marcadas y los cruces las ignoran): ${dudosas.length}; buenas: ${filas.length - dudosas.length}`);
   if (bandera("simular")) { console.log("Simulacion: no se escribio nada."); process.exit(0); }
 
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -55,10 +57,10 @@ try {
     const antes = (await sql`select count(*)::int n from guias`)[0].n as number;
     await sql.begin(async (tx) => {
       for (const f of aGuardar) {
-        await tx`insert into guias (guia_id, numero, patente, batea, ejes, tn, bruto_tn, tara_tn, fecha, hora, mineral, origen, destino, depto, provincia_destino, actualizada_en)
-          values (${f.guia_id}, ${f.numero}, ${f.patente}, ${f.batea}, ${f.ejes}, ${f.tn}, ${f.bruto_tn}, ${f.tara_tn}, ${f.fecha}, ${f.hora}, ${f.mineral}, ${f.origen}, ${f.destino}, ${f.depto}, ${f.provincia_destino}, now())
+        await tx`insert into guias (guia_id, numero, patente, batea, ejes, tn, bruto_tn, tara_tn, fecha, hora, duda, mineral, origen, destino, depto, provincia_destino, actualizada_en)
+          values (${f.guia_id}, ${f.numero}, ${f.patente}, ${f.batea}, ${f.ejes}, ${f.tn}, ${f.bruto_tn}, ${f.tara_tn}, ${f.fecha}, ${f.hora}, ${f.duda}, ${f.mineral}, ${f.origen}, ${f.destino}, ${f.depto}, ${f.provincia_destino}, now())
           on conflict (guia_id) do update set numero = excluded.numero, patente = excluded.patente, batea = excluded.batea, ejes = excluded.ejes, tn = excluded.tn,
-            bruto_tn = excluded.bruto_tn, tara_tn = excluded.tara_tn, fecha = excluded.fecha, hora = excluded.hora, mineral = excluded.mineral, origen = excluded.origen,
+            bruto_tn = excluded.bruto_tn, tara_tn = excluded.tara_tn, fecha = excluded.fecha, hora = excluded.hora, duda = excluded.duda, mineral = excluded.mineral, origen = excluded.origen,
             destino = excluded.destino, depto = excluded.depto, provincia_destino = excluded.provincia_destino, actualizada_en = now()`;
       }
     });

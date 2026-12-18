@@ -682,3 +682,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** con la clave del dueño (en `privado/guias.env`) se leyeron **2724 guías** (04/02 al 18/12). Hasta mediados de junio las guías vienen en **formato viejo**: sin `pesoNeto` ni `tara`, y `peso` es la carga (ej. 27 tn); desde fines de junio traen `pesoNeto`, `peso` (bruto) y `tara`. `guiaAFila` toma `peso` como neto en el formato viejo (bruto y tara quedan en null: así se distinguen). 28 guías con año imposible (0005, 0026) se rechazan. El vigía ahora mira solo las 50 guías más recientes (`masRecientes`): antes frenaba por las viejas.
 **Supuesto a confirmar con el dueño:** que en el formato viejo `peso` sea el neto.
 
+## 18/12/2026 - Guías dudosas: se cargan todas y se ignoran las malas (decisión del dueño)
+**Decisión:** «traer todo y las guías que están mal se ignoran». Hay guías de prueba o mal hechas al principio (agosto es el mes raro: 19 guías, 42 % de menos de 10 tn; febrero a mayo con 4-8 % de patentes inválidas). Migración `0021_guias_duda.sql`: columna `guias.duda` (null = buena). Reglas en `motivoDeDuda`: neto < 10 tn, `limiteCarga` verdadero, patente con formato inválido. **Todos los cruces usan `where duda is null`** (ya lo hace `comparar-epsilon.ts`).
+**Ojo:** el peso de la guía es el **declarado** (el bot copia pesos fijos por ejes: 80-90 % «repetidas» son normales), no el real; el real lo da la balanza.
+

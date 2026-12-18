@@ -45,6 +45,22 @@ describe("formato viejo y fechas raras", () => {
   });
 });
 
+describe("duda", () => {
+  it("una guia normal no tiene duda", () => {
+    expect(guiaAFila(guia())).toMatchObject({ duda: null });
+  });
+  it("marca neto bajo, tope superado y patente invalida (y las junta)", () => {
+    expect(guiaAFila(guia({ pesoNeto: 8 }))).toMatchObject({ duda: "neto menor a 10 tn" });
+    expect(guiaAFila(guia({ limiteCarga: true }))).toMatchObject({ duda: "supera el tope de carga" });
+    expect(guiaAFila(guia({ dominio: "ABC12" }))).toMatchObject({ duda: "patente con formato invalido" });
+    expect(guiaAFila(guia({ pesoNeto: 8, limiteCarga: true }))).toMatchObject({ duda: "neto menor a 10 tn; supera el tope de carga" });
+  });
+  it("las dos formas de patente argentina son validas", () => {
+    expect(guiaAFila(guia({ dominio: "AB123CD" }))).toMatchObject({ duda: null });
+    expect(guiaAFila(guia({ dominio: "abc 123" }))).toMatchObject({ duda: null });
+  });
+});
+
 describe("revisarForma (el vigia)", () => {
   it("una lista normal pasa y no avisa", () => {
     expect(revisarForma([guia(), guia({ _id: "g2" })])).toEqual({ ok: true, problemas: [], avisos: [] });
