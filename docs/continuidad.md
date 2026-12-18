@@ -669,3 +669,8 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Falta (con OK del dueño):** cargar las 438 pesadas faltantes; cargar las guías de minería; después, probar el cruce por patente y día. La clave de Epsilon nunca va a git (`EPSILON_TOKEN` o `privado/epsilon.env`).
 **Conexión con el bot de guías (pedido 18/12):** el bot (`guias-minero-bot`) ya avisa cada guía emitida por `POST /api/guia` con clave compartida (`bot/aviso_app.py`), con origen, destino y patentes. Falta una función de Supabase que lo reciba y ampliar `guias`; plan en `docs/planes/2026-12-17-pesadas.md` §9. Necesita el OK del dueño y que él cargue `APP_URL` y `APP_CLAVE` en el repo del bot.
 
+## 18/12/2026 - Guías de Minería: lectura directa de la API + vigía (PR pendiente de merge)
+**Hecho:** `tools/minero.ts`, `tools/cargar-guias-minero.ts`, migración `0020_guias_minero.sql`, workflow `.github/workflows/guias-minero.yml` (vigía diario 08:00, carga los lunes) y `tools/cargar-secretos-minero.ps1`. Decisión del dueño: usuario existente, historial ahora y después semanal; bot y app vieja sin tocar. Detalle en `docs/planes/2026-12-17-pesadas.md` §10.
+**Falta:** el dueño corre el `.ps1` (usuario y clave); aplicar `0020` en producción con su OK; primera carga (`--simular` y después real); cruce con la balanza. Hasta que cargue los secretos, el workflow falla a propósito cada mañana (y manda mail).
+**No probado contra Minería:** no hay clave en la sesión; los tests usan respuestas simuladas.
+
