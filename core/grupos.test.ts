@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { armarConjuntos, type ConjuntoDb, type EquipoConjunto } from "./conjuntos";
-import { alternarItem, armarLista, combustiblePorEquipo, etiquetaEquipo, familiasDe, type Filtros, grupoDe, GRUPOS, SIN_FILTROS, itemsTildados, leerChecklist, type EquipoLista } from "./grupos";
+import { armarLista, combustiblePorEquipo, etiquetaEquipo, familiasDe, type Filtros, grupoDe, GRUPOS, SIN_FILTROS, type EquipoLista } from "./grupos";
 
 const eq = (interno: string, extra: Partial<EquipoLista> = {}): EquipoLista & EquipoConjunto => ({
   id: interno, interno, dominio: null, ejes: null, capacidad: null, estado: "operativo", estadoDesde: null, nota: null, ubicacion: "Mendoza", ...extra,
@@ -127,22 +127,4 @@ describe("combustiblePorEquipo", () => {
     expect(combustiblePorEquipo(regs, "2026-12-17").A).toEqual({ ultima: { litros: 80, fecha: "2026-12-16" }, litros30: 180 });
   });
   it("sin cargas no hay entrada", () => expect(combustiblePorEquipo(regs, "2026-12-17").B).toBeUndefined());
-});
-
-describe("checklist", () => {
-  it("tildar y destildar es reversible", () => {
-    const a = alternarItem({}, "TR-1", "2026-12-17", "aceite");
-    expect(itemsTildados(a, "TR-1", "2026-12-17")).toEqual(["aceite"]);
-    expect(itemsTildados(alternarItem(a, "TR-1", "2026-12-17", "aceite"), "TR-1", "2026-12-17")).toEqual([]);
-  });
-  it("otro dia arranca vacio y se descarta lo viejo", () => {
-    const a = alternarItem({}, "TR-1", "2026-12-16", "aceite");
-    expect(itemsTildados(a, "TR-1", "2026-12-17")).toEqual([]);
-    expect(Object.keys(alternarItem(a, "TR-2", "2026-12-17", "luces"))).toEqual(["2026-12-17|TR-2"]);
-  });
-  it("lo roto o viejo se ignora", () => {
-    expect(leerChecklist(null)).toEqual({});
-    expect(leerChecklist("{no es json")).toEqual({});
-    expect(leerChecklist('{"a":[1,"aceite"],"b":"x"}')).toEqual({ a: ["aceite"] });
-  });
 });

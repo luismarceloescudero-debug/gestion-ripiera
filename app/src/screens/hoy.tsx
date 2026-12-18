@@ -14,6 +14,8 @@ import { SelectorDia } from '@/components/selector-dia';
 import { Tarjeta, useTono } from '@/components/tarjeta';
 import { Capas as COLORES, Fuentes } from '@/constants/theme';
 import { useCarga } from '@/hooks/use-carga';
+import { useChecklistDia } from '@/hooks/use-checklist';
+import { fallasParaAtender } from '@/lib/checklist-vista';
 import { useDiaInicial } from '@/hooks/use-dia-inicial';
 import { useClimaDia } from '@/hooks/use-clima-dia';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -149,6 +151,7 @@ export function Hoy() {
     [lugar?.clave, lugar?.plantaIds, lugar?.anexas, fecha],
   );
   const r = resumen.datos;
+  const fallasChecklist = fallasParaAtender(useChecklistDia(fecha).dia);
   const clima = useClimaDia(coords.lat, coords.lon, fecha, oscuro);
   const [verDetalle, setVerDetalle] = useState(false);
 
@@ -240,13 +243,14 @@ export function Hoy() {
     </Tarjeta>
   ) : null;
 
-  const alerta = r && r.roturas_abiertas.length > 0 ? (
+  const alerta = r && (r.roturas_abiertas.length > 0 || fallasChecklist.length > 0) ? (
     <Tarjeta key="alerta" orden={4} tono="rojo" dibujo="alerta" titulo="Hay que atender" detalle={<DetalleAtender r={r} fecha={fecha} />}
-      ayuda="Estas máquinas están rotas o en reparación. Mientras no se arreglen, la planta produce menos."
+      ayuda="Máquinas rotas o en reparación, y fallas que los choferes marcaron en el check list de hoy. Mientras no se arreglen, la planta produce menos."
       explica="Máquinas que hoy no están andando bien.">
       {r.roturas_abiertas.map((e) => (
         <Linea key={e.equipo} fuerte>{e.equipo}: {e.estado.replace(/_/g, ' ')}</Linea>
       ))}
+      {fallasChecklist.map((f) => <Linea key={f}>Check list · {f}</Linea>)}
     </Tarjeta>
   ) : null;
 

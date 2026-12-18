@@ -4,6 +4,7 @@ import { armarDia, type DiaRequerimiento } from "../../../core/requerimiento";
 import type { DetalleDia } from "./ripiera";
 import type { DatosRendimiento } from "./rendimiento";
 import type { ProduccionMaterial, RegistroDia } from "./tarjetas";
+import type { ChecklistDia } from "./checklist-vista";
 import type { FilaClimaDia, FilaClimaHora } from "./clima";
 import type { EstadoEquipo, VistaConjuntos } from "../../../core/conjuntos";
 import type { Combustible } from "../../../core/grupos";
@@ -76,6 +77,8 @@ export interface Consultas {
   registrosDelDia(fecha: string): Promise<RegistroDia[]>;
   /** Producción del día por planta y material (para recorrer un producto hacia atrás). */
   produccionDelDia(fecha: string): Promise<ProduccionMaterial[]>;
+  /** Check list de los equipos de ese día (vacío si todavía no hay tabla o nadie lo hizo). Solo lectura. */
+  checklistDelDia(fecha: string): Promise<ChecklistDia>;
   /** Clima que guardó la base de ese día (null si no hay). */
   climaDiario(fecha: string): Promise<FilaClimaDia | null>;
   /** Horas de clima guardadas entre dos instantes (ISO). */
