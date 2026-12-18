@@ -664,3 +664,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Importante:** la clave nunca va a git; solo consultas, ninguna `mutation` (hay operaciones que deshabilitan vehículos). Filtrar solo áridos.
 **Falta:** script de lectura que compare el último mes con `pesadas` y viajes; spec y visto bueno del dueño; preguntas de la §5 sin responder.
 
+## 18/12/2026 - Pesadas: script de comparación balanza ↔ base (solo lectura)
+**Hecho:** `tools/epsilon.ts` + `tools/comparar-epsilon.ts` (10 tests de `epsilon.test.ts`): baja los tickets de Epsilon por GraphQL (solo `query`), deja los áridos y los compara con `pesadas` y con las guías. Resultado en `docs/planes/2026-12-17-pesadas.md` §8: 460 pesadas de áridos en un mes, solo 22 cargadas; 96 % con peso manual; **la tabla `guias` está vacía**, y el cruce con viajes no corresponde (los viajes son de volcadores internos).
+**Falta (con OK del dueño):** cargar las 438 pesadas faltantes; cargar las guías de minería; después, probar el cruce por patente y día. La clave de Epsilon nunca va a git (`EPSILON_TOKEN` o `privado/epsilon.env`).
+
