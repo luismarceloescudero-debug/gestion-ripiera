@@ -708,3 +708,11 @@ Tipos, tipoDeEquipo, plantillaPara, nuevoHecho, validar, consecuencias, esTarde,
 
 ## 18/12/2026 - Check list T3: función `checklist` (sin desplegar)
 `supabase/functions/checklist/` (handler, avisador, index) y migración `0023_checklist_fotos.sql` (depósito privado, sin aplicar). Contrato `inicio`/`guardar`/`foto` fijo; 23 tests con base en memoria (idempotencia, una sola novedad y un solo aviso, aviso caído no rompe lo guardado, 401). **Falta:** aplicar 0022 y 0023, desplegar con `--no-verify-jwt` y probar en Deno (`index.ts` sin probar), con OK del dueño. Cómo: `docs/despliegue.md` §D.
+
+## 18/12/2026 - Check list de equipos, T5: la app lo muestra (PR abierto, espera visto bueno del dueño)
+**Qué se hizo** (plan `docs/planes/2026-12-18-checklist-equipos.md`): la app solo LEE el check list (vista `checklist_del_dia` y `checklist_respuestas`).
+- `app/src/lib/checklist-vista.ts` (textos, íconos, fallas para «Hay que atender», arranque por check list) + consulta `checklistDelDia` en `consultas-supabase.ts` y demo.
+- Mapa de zoom: mantenimiento dice «Check list 06:12 · Juan · 14 bien, 1 falla (Frenos: nota, con foto)» o «Sin check list hoy»; el equipo suma ✅ o ⚠️ (sin dato, sin ícono; máximo 8). «Hay que atender» lista las fallas (grave/leve). Sin tramo cargado, el arranque es «check list 06:12».
+- Pantalla Equipos: se sacó el checklist del aparato (`ITEMS_CHECKLIST`, `AsyncStorage` `ripiera.checklist.v1`); ahora «Check list de hoy: 06:12 ✓ / ⚠️ 1 falla / sin check list».
+- Si la 0022 todavía no está aplicada, la consulta devuelve vacío y se ve «sin check list» (no se rompe). Otros errores (red) sí se avisan.
+**Qué falta:** visto bueno del dueño sobre las capturas; aplicar la 0022 (OK textual del dueño). **No rehacer:** no volver a guardar el check list en el aparato.
