@@ -654,3 +654,7 @@ Abrir https://claude.ai/artifact/FxPfMFuZ34hpS1YsBSNYXX y recorrer el árbol bus
 **Hecho:** el dueño vio el mapa orbital con datos reales y dio el OK («el zoom parece estar bien»). PR 50 mergeado por **squash** (`--rebase` no podía: la rama traía un commit de merge de `main`).
 **Falta (tarea programada 19/12 09:00, `revision-diseno-app-antes-de-prueba-real`):** revisar el diseño de toda la app antes del despliegue de prueba real y afinar el zoom a más detalle (hasta el último dato, check list y combustible cuando existan datos). Informe primero, cambios visibles con visto bueno del dueño.
 **Pendientes:** check list de equipos (no existe en la base); el bot debe guardar el equipo al cargar gasoil; texto «datos de ejemplo» del comentario del bot de vistas previas (`tools/vista-previa.ts:67` y su test).
+
+## 18/12/2026 - Bloque 4: plan de Pesadas (solo documentación)
+**Hecho:** `docs/planes/2026-12-17-pesadas.md`: 4 opciones (red local, exportar a mano, informe periódico, API) con costo, riesgo y quién hace qué; datos y cruce con viajes/despachos; 10 preguntas al dueño. **Recomendación:** seguir con la exportación a mano (el importador `tools/importar-pesadas.ts` ya existe), preguntar por envío programado o API del proveedor, y dejar la conexión por red local para el final (necesita un puente en una PC de la Ripiera).
+**Falta:** respuestas del dueño; primer paso: que exporte un reporte de ticketControl de varias semanas para simular el cruce. Sin código ni claves.
