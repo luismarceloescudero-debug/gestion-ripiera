@@ -6,6 +6,7 @@ export type TicketEpsilon = {
   Model: { nombre: string };
   Producto: { nombre: string } | null;
   Vehiculo: { patente: string } | null;
+  Chofer?: { nombre: string } | null; // solo el nombre: NUNCA se pide el documento
   campoAdicional1: string | null; // REMITO
   pesadaApertura: { fechaHora: string; peso: number; tipoPesada: string } | null;
   pesadaCierre: { fechaHora: string; peso: number; tipoPesada: string } | null;
@@ -13,7 +14,7 @@ export type TicketEpsilon = {
 
 export type PesadaEpsilon = {
   ticket: number; modelo: string; movimiento: "IN" | "OUT"; producto: string; patente: string; interno: string | null;
-  inicio: string; fin: string; brutoKg: number; taraKg: number; netoKg: number; manual: boolean; remito: string | null;
+  chofer: string | null; inicio: string; fin: string; brutoKg: number; taraKg: number; netoKg: number; manual: boolean; remito: string | null;
 };
 
 /** Aridos que le sirven a la Ripiera. Hormigon (H-xx), cemento, gasoil, agua y demas quedan afuera. */
@@ -34,6 +35,7 @@ export function ticketAPesada(t: TicketEpsilon): PesadaEpsilon | null {
   return {
     ticket: n, modelo: t.Model.nombre, movimiento: t.typeMovement, producto: t.Producto.nombre.trim(),
     patente: partes[partes.length - 1], interno: partes.length > 1 ? partes[0] : null,
+    chofer: t.Chofer?.nombre?.split(" - ")[0].trim() || null,
     inicio: t.pesadaApertura.fechaHora, fin: t.pesadaCierre.fechaHora,
     brutoKg: bruto, taraKg: tara, netoKg: bruto - tara,
     manual: t.pesadaApertura.tipoPesada === "MANUAL" || t.pesadaCierre.tipoPesada === "MANUAL",
@@ -67,7 +69,7 @@ export function cruzarConGuias(pesadas: PesadaEpsilon[], guias: Guia[]): CruceGu
 
 export const CONSULTA_TICKETS = `query($p: PaginationInput!) { PesajeModule_TicketControl_findAll(paginate: $p) {
   paginate { paginasTotales resultadosTotales }
-  tickets { id typeMovement status Model { nombre } Producto { nombre } Vehiculo { patente } campoAdicional1
+  tickets { id typeMovement status Model { nombre } Producto { nombre } Vehiculo { patente } Chofer { nombre } campoAdicional1
     pesadaApertura { fechaHora peso tipoPesada } pesadaCierre { fechaHora peso tipoPesada } } } }`;
 
 type Fetch = typeof fetch;

@@ -28,6 +28,12 @@ describe("ticketAPesada", () => {
     expect(ticketAPesada(t({ pesadaCierre: { fechaHora: "y", peso: 15000, tipoPesada: "AUTO" } }))).toBeNull();
     expect(ticketAPesada(t({ Vehiculo: null }))).toBeNull();
   });
+  it("el chofer es solo el nombre (sin documento) y puede faltar", () => {
+    expect(ticketAPesada(t({ Chofer: { nombre: "JUAN PEREZ - 11111111" } }))!.chofer).toBe("JUAN PEREZ");
+    expect(ticketAPesada(t())!.chofer).toBeNull();
+    expect(CONSULTA_TICKETS).toContain("Chofer { nombre }");
+    expect(CONSULTA_TICKETS).not.toMatch(/documento|dni/i);
+  });
   it("el remito «-» es vacio", () => {
     expect(ticketAPesada(t())!.remito).toBeNull();
     expect(ticketAPesada(t({ campoAdicional1: "0806-123" }))!.remito).toBe("0806-123");
