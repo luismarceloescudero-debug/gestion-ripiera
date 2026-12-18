@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { ErrorMinero, guiaAFila, revisarForma, traerGuiasMinero } from "./minero";
+
+const guia = (o: Record<string, unknown> = {}) => ({
+  _id: "g1", numeroGuia: "1234", dominio: "ab 123 cd", cantidadEjes: 5, camion: { patentePrincipal: "AB123CD", patenteAcoplado: "xy 987 zw" },
+  pesoNeto: 27, peso: 45, tara: 18, diaMovimiento: "2026-12-10T12:30:00.000Z", horaMovimiento: "09:30",
+  mineral: "ripio", origen: "pozo", destino: "obra", depto: "Godoy Cruz", provinciaDestino: "Mendoza", dni: "11111111", nombreApellido: "NO SE GUARDA", ...o,
+});
+
+describe("guiaAFila", () => {
+  it("arma la fila en toneladas, con patentes limpias, y no copia DNI ni nombre", () => {
+    const f = guiaAFila(guia());
+    expect(f).toMatchObject({ guia_id: "g1", numero: "1234", patente: "AB123CD", batea: "XY987ZW", ejes: 5, tn: 27, bruto_tn: 45, tara_tn: 18, fecha: "2026-12-10", hora: "09:30", mineral: "ripio", origen: "pozo", destino: "obra" });
+    expect(JSON.stringify(f)).not.toMatch(/11111111|NO SE GUARDA/);
+  });
+  it("la fecha es la del dia argentino: 01:00 UTC todavia es el dia anterior", () => {
+    expect(guiaAFila(guia({ diaMovimiento: "2026-12-11T01:00:00.000Z" }))).toMatchObject({ fecha: "2026-12-10" });
+  });
+  it("no inventa: sin patente, neto, ejes o fecha devuelve el motivo", () => {
+    expect(guiaAFila(guia({ dominio: "", camion: null }))).toEqual({ motivo: "sin patente del tractor" });
+    expect(guiaAFila(guia({ pesoNeto: "abc" }))).toEqual({ motivo: "neto ilegible o cero" });
+    expect(guiaAFila(guia({ cantidadEjes: null }))).toEqual({ motivo: "ejes ilegibles" });
+    expect(guiaAFila(guia({ diaMovimiento: "ayer" }))).toEqual({ motivo: "fecha ilegible" });
+    expect(guiaAFila(guia({ _id: "" }))).toEqual({ motivo: "sin id" });
+  });
+});
+
+describe("revisarForma (el vigia)", () => {
+  it("una lista normal pasa y no avisa", () => {
+    expect(revisarForma([guia(), guia({ _id: "g2" })])).toEqual({ ok: true, problemas: [], avisos: [] });
+  });
+  it("detecta que la respuesta ya no es una lista o vino vacia", () => {
+    expect(revisarForma({ error: "x" }).ok).toBe(false);
+    expect(revisarForma([]).problemas[0]).toMatch(/vacia/);
+  });
+  it("detecta que un campo esencial se renombro", () => {
+    const r = revisarForma([guia({ pesoNeto: undefined, pesoNetoKg: 27 }), guia({ pesoNeto: undefined })]);
+    expect(r.ok).toBe(false);
+    expect(r.problemas.join(" ")).toMatch(/pesoNeto/);
+  });
+  it("tolera algunas guias raras pero no muchas", () => {
+    const muchas = Array.from({ length: 40 }, (_, i) => guia({ _id: `g${i}` }));
+    expect(revisarForma([...muchas, guia({ dominio: undefined })]).ok).toBe(true);
+    expect(revisarForma([...muchas.slice(0, 10), ...Array.from({ length: 10 }, () => guia({ dominio: undefined }))]).ok).toBe(false);
+  });
+  it("avisa (sin frenar) si dejaron de venir origen y destino", () => {
+    const sin = { ...guia() } as Record<string, unknown>; delete sin.origen; delete sin.destino; delete sin.mineral;
+    const r = revisarForma([sin]);
+    expect(r.ok).toBe(true);
+    expect(r.avisos).toHaveLength(3);
+  });
+});
+
+describe("traerGuiasMinero", () => {
+  const jwt = (o: object) => "x." + Buffer.from(JSON.stringify(o)).toString("base64url") + ".y";
+  const respuesta = (cuerpo: unknown, status = 200) => ({ ok: status < 400, status, json: async () => cuerpo });
+  const sinEspera = async () => {};
+
+  it("entra, pide solo /guia por GET con el token y devuelve la lista", async () => {
+    const pedidos: { url: string; metodo: string; cabeza: Record<string, string> }[] = [];
+    const f = (async (url: string, init: RequestInit) => {
+      pedidos.push({ url, metodo: String(init.method), cabeza: init.headers as Record<string, string> });
+      return url.endsWith("/login") ? respuesta({ token: jwt({ _id: "conc1", estado: 1 }) }) : respuesta([guia()]);
+    }) as unknown as typeof fetch;
+    const r = await traerGuiasMinero("a@b.c", "clave-secreta", 200, { fetch: f, esperar: sinEspera, url: "http://min" });
+    expect(r).toHaveLength(1);
+    expect(pedidos.map((p) => p.metodo)).toEqual(["POST", "GET"]);
+    expect(pedidos[1].url).toContain("concesionario=conc1");
+    expect(pedidos[1].url).toContain("n=200");
+    expect(pedidos[1].cabeza["x-access-token"]).toBeTruthy();
+  });
+  it("reintenta si Mineria esta caida y despues avisa que esta caida", async () => {
+    let llamadas = 0;
+    const f = (async () => { llamadas++; return respuesta({}, 503); }) as unknown as typeof fetch;
+    await expect(traerGuiasMinero("a", "b", 10, { fetch: f, esperar: sinEspera })).rejects.toMatchObject({ caido: true });
+    expect(llamadas).toBe(3);
+  });
+  it("clave mala: error claro que no incluye la clave", async () => {
+    const f = (async () => respuesta({}, 401)) as unknown as typeof fetch;
+    const e = (await traerGuiasMinero("a@b.c", "clave-secreta", 10, { fetch: f, esperar: sinEspera }).catch((x: unknown) => x)) as ErrorMinero;
+    expect(e.message).not.toContain("clave-secreta");
+    expect(e.caido).toBe(false);
+  });
+  it("si el login ya no trae el id del concesionario, lo dice (la API cambio)", async () => {
+    const f = (async () => respuesta({ token: jwt({ otra: 1 }) })) as unknown as typeof fetch;
+    await expect(traerGuiasMinero("a", "b", 10, { fetch: f, esperar: sinEspera })).rejects.toThrow(/API puede haber cambiado/);
+  });
+});

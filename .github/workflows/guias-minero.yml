@@ -1,0 +1,48 @@
+name: Guias de Mineria (lectura)
+# Solo LEE las guias de transporteminero.mendoza.gov.ar (nunca crea ni edita) y las guarda en Supabase.
+#  - Vigia: todos los dias revisa que la API de Mineria siga igual. Si cambio, el workflow falla y GitHub le avisa al dueño por mail.
+#  - Carga: los lunes trae las guias y las guarda sin duplicar.
+# Secretos (los carga el dueño con tools/cargar-secretos-minero.ps1): GUIAS_EMAIL, GUIAS_PASSWORD y, para la carga, DATABASE_URL.
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 08:00 Argentina: vigia
+    - cron: "30 11 * * 1"  # lunes 08:30 Argentina: carga
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "vigia = solo revisar; simular = leer sin guardar; cargar = leer y guardar"
+        type: choice
+        options: [vigia, simular, cargar]
+        default: simular
+permissions:
+  contents: read
+concurrency:
+  group: guias-minero
+  cancel-in-progress: false
+jobs:
+  guias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GUIAS_EMAIL: ${{ secrets.GUIAS_EMAIL }}
+      GUIAS_PASSWORD: ${{ secrets.GUIAS_PASSWORD }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MODO: ${{ github.event_name == 'workflow_dispatch' && inputs.modo || (github.event.schedule == '30 11 * * 1' && 'cargar' || 'vigia') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Revisar que esten los secretos
+        run: |
+          if [ -z "$GUIAS_EMAIL" ] || [ -z "$GUIAS_PASSWORD" ]; then echo "Faltan GUIAS_EMAIL / GUIAS_PASSWORD: correr tools/cargar-secretos-minero.ps1"; exit 1; fi
+          if [ "$MODO" = "cargar" ] && [ -z "$DATABASE_URL" ]; then echo "Falta DATABASE_URL para guardar: correr tools/cargar-secretos-minero.ps1 -ConBase"; exit 1; fi
+      - name: Vigia, simulacion o carga
+        run: |
+          case "$MODO" in
+            vigia) npx tsx tools/cargar-guias-minero.ts --vigia ;;
+            simular) npx tsx tools/cargar-guias-minero.ts --simular ;;
+            cargar) npx tsx tools/cargar-guias-minero.ts ;;
+          esac
