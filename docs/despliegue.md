@@ -47,6 +47,16 @@ Estado: el código está probado con datos de ejemplo. Falta conectarlo a un Sup
 8. **/importar e invitaciones** (desde el 19/11, solo administradores y solo por el chat privado con el bot): completá la planilla (`docs/plantillas/plantilla-importacion.xlsx`, o la que armó el proyecto con la base actual) → mandásela al bot con el texto `/importar` como leyenda del archivo → el bot muestra qué va a hacer (nuevos, actualizados, errores con número de fila) → **SÍ** aplica todo o nada. Las personas con `Invitar = SI` y sin Telegram reciben un código: el bot te da un enlace por persona (si cargaste su teléfono, abre WhatsApp con el mensaje listo; si no, el enlace de Telegram para mandárselo vos). Quien toca el enlace y "Iniciar" queda vinculado y habilitado sin que tengas que aprobar. Cada enlace sirve una vez y vence a los 7 días; `/invitar <DNI o nombre>` genera uno nuevo. **Borrá la planilla y los mensajes con enlaces del chat cuando termines** (tienen DNI y teléfonos). Opcional: `TELEGRAM_BOT_USERNAME` en `.env` (si falta, el bot lo averigua solo).
 9. Dos semanas de uso en el grupo de prueba, mirando "A revisar", antes de pasar al grupo real.
 
+## D. Check list de equipos: función `checklist` (T3, sin desplegar todavía)
+
+Código en `supabase/functions/checklist/`. Es la única que escribe `checklist_*`; la página del chofer (`checklist/`) la llama con un código personal, sin login.
+1. Aplicar las migraciones `0022_checklist.sql` y `0023_checklist_fotos.sql` (crea el depósito privado `checklist-fotos`). Solo con el OK del dueño.
+2. Copiar `core/` y `tools/db.ts` junto a la función como se hace con el bot (`.deploy/`) y desplegar **sin verificar JWT**: `supabase functions deploy checklist --no-verify-jwt` (la página no tiene login).
+3. Secretos (solo nombres): `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (los pone Supabase), `TELEGRAM_BOT_TOKEN` (ya existe) y `CHECKLIST_AVISOS_CHAT_ID` (el grupo de avisos; si falta usa `TELEGRAM_GROUP_CHAT_ID`).
+4. Códigos personales: una fila en `checklist_enlaces` por persona (`codigo` de 10 o más caracteres, al azar). Solo entran personas `habilitada` y `activa`.
+5. Contrato (POST JSON a `/functions/v1/checklist`, CORS abierto): `inicio {codigo}`, `guardar {codigo, hecho}`, `foto {codigo, hechoId, punto}`; código inválido: 401 `{errores:["enlace no válido"]}`.
+6. Cambiar de Telegram a WhatsApp = reemplazar `avisador.ts` y la línea `avisar` de `index.ts`.
+
 ## Si algo falla
 
 - `npm run configurar revisar` dice qué falta.
