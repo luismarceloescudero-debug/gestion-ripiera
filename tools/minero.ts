@@ -56,6 +56,29 @@ export function guiaAFila(g: GuiaMinero): FilaGuia | { motivo: string } {
   };
 }
 
+/** Lo que hace falta de un equipo para saber sus ejes: interno (TR-xx, VL-xx) y ejes propios (`equipos.ejes`). */
+export type Vehiculo = { interno: string; ejes: number | null };
+
+/** Ejes del conjunto segun el vehiculo (dueño, 18/12): tractor + batea de 3 ejes (cualquier batea); volcador (VL) suelto = sus ejes.
+ * Sin ejes cargados en el equipo, u otro tipo de equipo: null (no se inventa el tope). */
+export function ejesDelConjunto(v: Vehiculo): number | null {
+  if (v.ejes === null || !Number.isInteger(v.ejes)) return null;
+  if (/^TR-/.test(v.interno)) return v.ejes + 3;
+  if (/^VL-/.test(v.interno)) return v.ejes;
+  return null;
+}
+
+/** Cambia los ejes de la fila por los del conjunto (los de la guia a veces estan mal anotados: «2» es solo el tractor).
+ * Si no coinciden, se guarda igual con duda. Patente fuera de la flota o sin ejes conocidos: `{ desconocido }` (se saltea). */
+export function conEjesDelVehiculo(f: FilaGuia, porPatente: Map<string, Vehiculo>): FilaGuia | { desconocido: string } {
+  const v = porPatente.get(f.patente);
+  const ejes = v ? ejesDelConjunto(v) : null;
+  if (ejes === null) return { desconocido: f.patente };
+  if (ejes === f.ejes) return f;
+  const nueva = `ejes de la guia (${f.ejes}) no coinciden con el conjunto (${ejes})`;
+  return { ...f, ejes, duda: f.duda ? `${f.duda}; ${nueva}` : nueva };
+}
+
 /** VIGIA: ¿la respuesta de Mineria sigue teniendo la forma que esperamos? Si no, devuelve los problemas y NO se escribe nada. */
 export const CAMPOS_ESENCIALES = ["_id", "dominio", "cantidadEjes", "pesoNeto", "diaMovimiento"] as const;
 export const CAMPOS_USADOS = [...CAMPOS_ESENCIALES, "numeroGuia", "camion", "peso", "tara", "horaMovimiento", "mineral", "origen", "destino", "depto", "provinciaDestino"];
