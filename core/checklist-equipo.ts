@@ -27,6 +27,9 @@ export function tipoDeEquipo(interno: string): string {
 export const plantillaPara = (tipo: string, puntos: Punto[]): Punto[] =>
   puntos.filter((p) => p.tipo === tipo && p.activo).sort((a, b) => a.orden - b.orden);
 
+/** Puntos de un equipo tal como los guarda la base (migracion 0022: por codigo de grupo TR, VL, BA, CF...). Usar esta, no tipoDeEquipo. */
+export const plantillaDeEquipo = (interno: string, puntos: Punto[]): Punto[] => plantillaPara(grupoDe(interno), puntos);
+
 const HORAS_TARDE = 12;
 /** Cargado mas de 12 h despues del inicio del turno. Fechas ilegibles: no es tarde. */
 export function esTarde(hora: string, inicioTurno: string): boolean {
