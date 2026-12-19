@@ -743,3 +743,4 @@ En `app/src/components/tarjeta.tsx` el "?" pasó a ser hermano del Pressable de 
 ## 19/12/2026 - Revision de diseno antes de la prueba real (tarea programada)
 **Hecho:** informe con 26 hallazgos en `docs/planes/2026-12-19-revision-diseno.md` (capturas demo celular y compu, zoom recorrido). Lo mas importante: cifras del zoom que no coinciden (PA04 300 tn vs 640 tn), barra de pestañas del celular corta 5 secciones, check list sin resultado ni nivel propio, titulos partidos. **Nada visible cambiado.**
 **Falta:** visto bueno del dueño al informe; despues 3 PR en el orden del informe, con tests y capturas.
+Ademas: `docs/planes/2026-12-19-pendientes-y-decisiones.md` (lo pendiente del plan inicial: la prueba de 2 semanas en grupo de prueba; 8 decisiones que esperan al dueño; plan para investigar WhatsApp con un modelo de IA que propone y la persona confirma). Al 19/12 no hay PR abiertos de otras sesiones; se borraron 8 ramas locales ya mergeadas.
